@@ -21,14 +21,21 @@ const COMMITMENT_GUIDE = 3;
 
 export default async function TodayPage() {
   const timeZone = await getTimezone();
-  const [{ today, atomic, committed, carried, candidates, movedToday }, categories, habits] =
-    await Promise.all([getToday(timeZone), getCategories(), getHabits(timeZone)]);
+  const [
+    { today, atomic, oneOffs, committed, carried, candidates, movedToday },
+    categories,
+    habits,
+  ] = await Promise.all([getToday(timeZone), getCategories(), getHabits(timeZone)]);
 
   // Habits sit under the floor: they are built and measured, not sworn to.
   const dueHabits = habits.filter((habit) => habit.dueToday);
   const habitsDone = dueHabits.filter((habit) => habit.doneToday).length;
 
   const floorDone = atomic.filter((goal) => goal.doneToday).length;
+  // One-offs sit in the same list — they happened today, so they belong on
+  // today's screen — but they are counted apart. The floor is the promise you
+  // keep every day, and a kettlebell workout you did once cannot flatter it.
+  const floorGoals = [...atomic, ...oneOffs];
 
   return (
     <Screen eyebrow={formatDay(today)} title="Run the day.">
@@ -39,17 +46,20 @@ export default async function TodayPage() {
           note={
             atomic.length === 0
               ? undefined
-              : `${floorDone} of ${atomic.length} done — this is what saves the bad days`
+              : `${floorDone} of ${atomic.length} done — this is what saves the bad days` +
+                (oneOffs.length > 0
+                  ? ` · ${oneOffs.length} logged just for today`
+                  : "")
           }
         >
-          {atomic.length === 0 ? (
+          {floorGoals.length === 0 ? (
             <EmptyState
               title="No non-negotiables yet"
               body="Two minutes or less. A gallon of water, a ten-minute walk, five minutes of breathwork."
             />
           ) : (
             <ul className="space-y-2">
-              {atomic.map((goal) => (
+              {floorGoals.map((goal) => (
                 <li key={goal.id}>
                   <form action={toggleHabitDay.bind(null, goal.id, today, false)}>
                     <button
@@ -69,8 +79,13 @@ export default async function TodayPage() {
                             Floor: {goal.floor}
                           </span>
                         ) : null}
+                        {goal.one_off_on ? (
+                          <span className="mt-1 inline-block rounded-full border border-border px-1.5 py-0.5 text-[10px] text-muted">
+                            Just today
+                          </span>
+                        ) : null}
                       </span>
-                      {goal.streak > 0 ? (
+                      {goal.streak > 0 && !goal.one_off_on ? (
                         <span className="shrink-0 text-xs tabular-nums text-muted">
                           {goal.streak}d
                         </span>

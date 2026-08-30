@@ -19,8 +19,9 @@ export function AddGoalForm({
 }) {
   const meta = TIERS[tier];
   const isMacro = tier === "macro";
+  const isAtomic = tier === "atomic";
   // Habits carry a category too, so logged days can be grouped on Evidence.
-  const showsCategory = isMacro || tier === "atomic";
+  const showsCategory = isMacro || isAtomic;
   // Every tier that ends can carry a target. Atomic habits recur, so they
   // have a streak instead of a date.
   const showsDate = tier === "macro" || tier === "micro" || tier === "mini";
@@ -64,6 +65,7 @@ export function AddGoalForm({
             ) : null}
           </>
         )}
+        {isAtomic ? <RecurrenceChoice /> : null}
         {withFloorCeiling ? <FloorCeilingFields /> : null}
         <p className="text-xs text-muted text-pretty">{meta.blurb}</p>
         <button
@@ -74,5 +76,50 @@ export function AddGoalForm({
         </button>
       </form>
     </details>
+  );
+}
+
+/**
+ * Not everything written down as atomic is a vow. A kettlebell workout you did
+ * once deserves to be logged and counted, but it should not be on tomorrow's
+ * floor asking to be done again. Radios rather than a checkbox, so both
+ * outcomes are named on screen instead of one hiding as the unticked default.
+ */
+function RecurrenceChoice() {
+  return (
+    <fieldset>
+      <legend className="mb-1 text-[11px] uppercase tracking-wide text-muted">How often</legend>
+      <div className="grid grid-cols-2 gap-2">
+        <Choice value="daily" label="Every day" defaultChecked />
+        <Choice value="one_off" label="Just today" />
+      </div>
+      <p className="mt-1.5 text-xs text-muted text-pretty">
+        Every day is a non-negotiable — it comes back every morning. Just today logs something you
+        already did: it stacks on Evidence and is gone from the floor tomorrow.
+      </p>
+    </fieldset>
+  );
+}
+
+function Choice({
+  value,
+  label,
+  defaultChecked,
+}: {
+  value: string;
+  label: string;
+  defaultChecked?: boolean;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border text-center text-sm text-muted has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:font-medium has-[:checked]:text-accent-fg has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+      <input
+        type="radio"
+        name="recurrence"
+        value={value}
+        defaultChecked={defaultChecked}
+        className="sr-only"
+      />
+      {label}
+    </label>
   );
 }

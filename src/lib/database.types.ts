@@ -118,6 +118,12 @@ export type GoalRow = {
   floor: string | null;
   ceiling: string | null;
   is_recurring: boolean;
+  /**
+   * Atomic goals only. Set to a date, the habit belongs to that one day: it
+   * shows on Today only then, while its completion stays evidence forever.
+   * Null is a standing non-negotiable that comes back every morning.
+   */
+  one_off_on: string | null;
   board_x: number | null;
   board_y: number | null;
   sort_order: number;

@@ -133,8 +133,8 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
               <DateField name="happened_on" label="When" defaultValue={today} />
             </div>
             <p className="text-xs text-muted text-pretty">
-              For wins that were never on the board. Finished goals and logged habits land here on
-              their own.
+              A one-off: it lands on the stack and never comes back as something to do. Finished
+              goals and logged habits arrive here on their own.
             </p>
             <button
               type="submit"

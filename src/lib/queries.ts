@@ -301,6 +301,11 @@ export type TodayBoard = {
   today: string;
   /** Step one: the floor. Ticked per day, never "finished". */
   atomic: (Labelled & { doneToday: boolean; streak: number })[];
+  /**
+   * Things logged as atomic for today alone — a workout you did once, not a
+   * vow. They sit with the floor today and are gone tomorrow.
+   */
+  oneOffs: (Labelled & { doneToday: boolean; streak: number })[];
   /** Step two: what you committed to today. */
   committed: Labelled[];
   /** Committed to an earlier day and still open — offered forward, not nagged. */
@@ -367,12 +372,17 @@ export async function getToday(timeZone: string): Promise<TodayBoard> {
     doneByGoal.set(completion.goal_id, set);
   }
 
-  const atomic = goals
+  const atomicAll = goals
     .filter((goal) => goal.tier === "atomic" && goal.status === "active")
     .map((goal) => {
       const done = doneByGoal.get(goal.id) ?? new Set<string>();
       return { ...label(goal), doneToday: done.has(today), streak: streakEndingAt(done, today) };
     });
+  // A one-off belongs to the day it was written and no other. Yesterday's is
+  // not deleted — it keeps its completion on Evidence — it simply stops
+  // asking, which is the whole point of logging it as a one-off.
+  const atomic = atomicAll.filter((goal) => goal.one_off_on === null);
+  const oneOffs = atomicAll.filter((goal) => goal.one_off_on === today);
 
   // Only micro and mini goals are day-sized. A macro goal is the thing they
   // ladder up to, so it is never something you "do today".
@@ -436,6 +446,7 @@ export async function getToday(timeZone: string): Promise<TodayBoard> {
   return {
     today,
     atomic,
+    oneOffs,
     committed,
     carried,
     candidates,
@@ -653,7 +664,15 @@ export async function getWeek(timeZone: string): Promise<WeekSummary> {
   const days = recentDays(today, 7).filter((day) => day >= weekStart);
 
   const [goalsResult, completionsResult, reviewResult] = await Promise.all([
-    db.from("goals").select("*").eq("tier", "atomic").eq("status", "active").order("sort_order"),
+    db
+      .from("goals")
+      .select("*")
+      .eq("tier", "atomic")
+      .eq("status", "active")
+      // One-off logs are not part of the weekly floor: counting them would
+      // add opportunities the week never actually asked for.
+      .is("one_off_on", null)
+      .order("sort_order"),
     db.from("goal_completions").select("*").gte("completed_on", weekStart).lte("completed_on", today),
     db.from("weekly_reviews").select("*").eq("week_start", weekStart).maybeSingle(),
   ]);

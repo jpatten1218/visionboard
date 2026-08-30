@@ -67,23 +67,44 @@ export async function createGoal(formData: FormData) {
     targetOn = parent?.target_on ?? null;
   }
 
-  const { error } = await db.from("goals").insert({
-    tier,
-    title,
-    parent_id: parentId,
-    category_id: text(formData.get("category_id")),
-    target_on: targetOn,
-    // A new macro goal is a dream until it has been evaluated. Capturing must
-    // be frictionless; committing must not be.
-    stage: tier === "macro" ? "dream" : "focus",
-    detail: text(formData.get("detail")),
-    floor: text(formData.get("floor")),
-    ceiling: text(formData.get("ceiling")),
-    domain: (text(formData.get("domain")) as GoalDomain | null) ?? "general",
-    // Atomic goals are habits: they are logged per day, never finished once.
-    is_recurring: tier === "atomic",
-  });
+  // "Just today" on an atomic habit: a kettlebell workout you actually did is
+  // worth logging, but it is not a vow, and tomorrow it should not be on the
+  // floor asking again. It is stamped with the day and written down already
+  // done, because you only reach for this after the thing happened.
+  const oneOffOn =
+    tier === "atomic" && formData.get("recurrence") === "one_off"
+      ? todayIn(await getTimezone())
+      : null;
+
+  const { data: created, error } = await db
+    .from("goals")
+    .insert({
+      tier,
+      title,
+      parent_id: parentId,
+      category_id: text(formData.get("category_id")),
+      target_on: targetOn,
+      // A new macro goal is a dream until it has been evaluated. Capturing must
+      // be frictionless; committing must not be.
+      stage: tier === "macro" ? "dream" : "focus",
+      detail: text(formData.get("detail")),
+      floor: text(formData.get("floor")),
+      ceiling: text(formData.get("ceiling")),
+      domain: (text(formData.get("domain")) as GoalDomain | null) ?? "general",
+      // Atomic goals are habits: they are logged per day, never finished once.
+      is_recurring: tier === "atomic",
+      one_off_on: oneOffOn,
+    })
+    .select("id")
+    .single();
   assertOk("Creating the goal", error);
+
+  if (oneOffOn && created) {
+    const { error: logError } = await db
+      .from("goal_completions")
+      .insert({ goal_id: created.id, completed_on: oneOffOn });
+    assertOk("Logging the one-off", logError);
+  }
   refresh();
 }
 
