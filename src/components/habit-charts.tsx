@@ -171,6 +171,9 @@ export function HabitCalendar({
  * no second job. The run you are still on is named in words rather than given
  * a colour of its own.
  */
+/** How many runs get a bar before the rest fold into a list. */
+const TOP_RUNS = 5;
+
 export function StreakRuns({ runs }: { runs: StreakRun[] }) {
   if (runs.length === 0) {
     return (
@@ -180,12 +183,15 @@ export function StreakRuns({ runs }: { runs: StreakRun[] }) {
     );
   }
 
-  // Longest first, so the best run you have ever put together leads. Ten is
-  // plenty on a phone; the tail is counted rather than drawn.
+  // Longest first, so the best run you have ever put together leads. Five is
+  // what a phone can hold without the section turning into a wall; the rest
+  // fold away rather than being thrown out, because a year of ticking would
+  // otherwise bury everything under it.
   const ranked = [...runs].sort((a, b) => b.length - a.length);
-  const shown = ranked.slice(0, 10);
+  const shown = ranked.slice(0, TOP_RUNS);
+  const rest = ranked.slice(TOP_RUNS);
   const longest = ranked[0].length;
-  const hidden = ranked.length - shown.length;
+  const shortest = ranked[ranked.length - 1].length;
 
   return (
     <figure>
@@ -215,10 +221,42 @@ export function StreakRuns({ runs }: { runs: StreakRun[] }) {
           </li>
         ))}
       </ul>
-      {hidden > 0 ? (
-        <figcaption className="mt-2.5 text-xs text-muted text-pretty">
-          {hidden} shorter {hidden === 1 ? "run" : "runs"} not shown.
-        </figcaption>
+      {rest.length > 0 ? (
+        <details className="group mt-2.5">
+          <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-xs text-muted marker:hidden">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+            {rest.length} shorter {rest.length === 1 ? "run" : "runs"}
+            {shortest === 1 ? "" : ` · down to ${shortest} days`}
+          </summary>
+          {/* The tail is a list, not more bars. Past the top five the length
+              is the only thing worth reading, and forty near-identical stubs
+              would say less than the number does. */}
+          <ul className="mt-1 space-y-1 text-xs text-muted">
+            {rest.map((run) => (
+              <li key={run.start} className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate">
+                  {run.length === 1
+                    ? formatDay(run.start)
+                    : `${formatDay(run.start)} – ${formatDay(run.end)}`}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  {run.length} {run.length === 1 ? "day" : "days"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       ) : null}
     </figure>
   );

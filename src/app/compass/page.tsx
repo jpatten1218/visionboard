@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AddGoalForm } from "@/components/add-goal-form";
 import { HabitForm } from "@/components/habit-form";
+import { StravaSettings } from "@/components/strava-settings";
 import { CategorySelect, Field, FloorCeilingFields } from "@/components/goal-card";
 import { EmptyState, Screen } from "@/components/screen";
 import {
@@ -16,17 +17,26 @@ import {
 import { categoryColor } from "@/lib/category-color";
 import { formatDay, getTimezone } from "@/lib/dates";
 import { describeRepeat, SLOT_LABEL } from "@/lib/habits";
-import { getCategories, getHabits, getToday, getUniversalGoals, getWeek } from "@/lib/queries";
+import {
+  getCategories,
+  getHabits,
+  getStravaBoard,
+  getToday,
+  getUniversalGoals,
+  getWeek,
+} from "@/lib/queries";
 import { PULL_QUOTES } from "@/lib/workbook";
 
-export default async function CompassPage() {
+export default async function CompassPage({ searchParams }: PageProps<"/compass">) {
+  const params = await searchParams;
   const timeZone = await getTimezone();
-  const [universal, week, categories, { atomic }, habits] = await Promise.all([
+  const [universal, week, categories, { atomic }, habits, strava] = await Promise.all([
     getUniversalGoals(),
     getWeek(timeZone),
     getCategories(),
     getToday(timeZone),
     getHabits(timeZone),
+    getStravaBoard(),
   ]);
 
   return (
@@ -240,6 +250,21 @@ export default async function CompassPage() {
             <HabitForm categories={categories} />
           </div>
         </details>
+      </section>
+
+      <section className="mt-9">
+        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">Strava</h2>
+        <p className="mb-3 px-1 text-xs text-muted text-pretty">
+          What you already track elsewhere should not be entered twice. Point a sport type at a
+          non-negotiable or a habit and it ticks itself when the activity lands.
+        </p>
+        <StravaSettings
+          board={strava}
+          atomic={atomic}
+          habits={habits}
+          timeZone={timeZone}
+          status={typeof params.strava === "string" ? params.strava : undefined}
+        />
       </section>
 
       <section className="mt-9">

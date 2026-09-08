@@ -184,6 +184,44 @@ export type JournalEntryRow = {
   updated_at: string;
 };
 
+export type StravaAccountRow = {
+  id: string;
+  owner_id: string;
+  athlete_id: number;
+  athlete_name: string | null;
+  access_token: string;
+  refresh_token: string;
+  expires_at: string;
+  scope: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+/** What to tick when a given Strava sport type turns up. */
+export type StravaLinkRow = {
+  id: string;
+  owner_id: string;
+  sport_type: string;
+  /** Exactly one of these is set — a non-negotiable, or a habit. */
+  goal_id: string | null;
+  habit_id: string | null;
+  created_at: string;
+};
+
+export type StravaActivityRow = {
+  /** Strava's own activity id, so re-syncing a day cannot log it twice. */
+  id: number;
+  owner_id: string;
+  sport_type: string;
+  name: string | null;
+  local_date: string;
+  distance_m: number | null;
+  moving_s: number | null;
+  /** Whether this one has already ticked whatever it is linked to. */
+  applied: boolean;
+  created_at: string;
+};
+
 export type ReadingListRow = {
   id: string;
   owner_id: string;
@@ -216,6 +254,9 @@ export type Database = {
       weekly_reviews: TableShape<WeeklyReviewRow, "week_start">;
       journal_entries: TableShape<JournalEntryRow, "prompt_key">;
       reading_list: TableShape<ReadingListRow, "title">;
+      strava_accounts: TableShape<StravaAccountRow, "athlete_id" | "access_token" | "refresh_token" | "expires_at">;
+      strava_links: TableShape<StravaLinkRow, "sport_type">;
+      strava_activities: TableShape<StravaActivityRow, "id" | "sport_type" | "local_date">;
     };
     Views: Record<never, never>;
     Functions: Record<never, never>;

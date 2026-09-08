@@ -9,6 +9,7 @@ import {
   weekStartOf,
 } from "@/lib/dates";
 import { isDueOn, type Schedule, type Trackable } from "@/lib/habits";
+import { getStravaAccount, stravaConfigured } from "@/lib/strava";
 import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS } from "@/lib/programs";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import type {
@@ -23,6 +24,8 @@ import type {
   ProgramEngagementRow,
   ProgramRow,
   ReadingListRow,
+  StravaActivityRow,
+  StravaLinkRow,
   WeeklyReviewRow,
 } from "@/lib/database.types";
 
@@ -1030,6 +1033,62 @@ export async function getNonNegotiable(
       today,
     ),
   };
+}
+
+export type StravaBoard = {
+  /** Whether the deployment has Strava credentials at all. */
+  configured: boolean;
+  athleteName: string | null;
+  connectedOn: string | null;
+  /** Sport type to whatever it ticks, as a "goal:<id>" / "habit:<id>" value. */
+  links: Map<string, string>;
+  /** Sport types that have actually turned up on this athlete's Strava. */
+  seen: string[];
+};
+
+export async function getStravaBoard(): Promise<StravaBoard> {
+  if (!stravaConfigured()) {
+    return { configured: false, athleteName: null, connectedOn: null, links: new Map(), seen: [] };
+  }
+
+  const db = supabaseAdmin();
+  const [account, linksResult, seenResult] = await Promise.all([
+    getStravaAccount(),
+    db.from("strava_links").select("*"),
+    db.from("strava_activities").select("sport_type"),
+  ]);
+  fail("Loading the Strava links", linksResult.error);
+  fail("Loading the seen sport types", seenResult.error);
+
+  return {
+    configured: true,
+    athleteName: account?.athlete_name ?? null,
+    connectedOn: account?.created_at ?? null,
+    links: new Map(
+      ((linksResult.data ?? []) as StravaLinkRow[]).map((link) => [
+        link.sport_type,
+        link.goal_id ? `goal:${link.goal_id}` : `habit:${link.habit_id}`,
+      ]),
+    ),
+    seen: [
+      ...new Set(
+        ((seenResult.data ?? []) as { sport_type: string }[]).map((row) => row.sport_type),
+      ),
+    ],
+  };
+}
+
+/** The activities already pulled in for a day, newest first. */
+export async function getStravaDay(day: string): Promise<StravaActivityRow[]> {
+  if (!stravaConfigured()) return [];
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("strava_activities")
+    .select("*")
+    .eq("local_date", day)
+    .order("id", { ascending: false });
+  fail("Loading the day's activities", error);
+  return (data ?? []) as StravaActivityRow[];
 }
 
 export async function getJournal(): Promise<Map<string, string>> {

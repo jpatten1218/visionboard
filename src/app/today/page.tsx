@@ -2,6 +2,7 @@ import { AddGoalForm } from "@/components/add-goal-form";
 import { CategorySelect, Field, FloorCeilingFields, GoalCard } from "@/components/goal-card";
 import { DayNav } from "@/components/day-nav";
 import { HabitRow } from "@/components/habit-row";
+import { StravaStrip } from "@/components/strava-strip";
 import { EmptyState, Screen } from "@/components/screen";
 import {
   completeGoalOn,
@@ -21,7 +22,14 @@ import {
   recentDays,
   todayIn,
 } from "@/lib/dates";
-import { getCategories, getHabits, getToday, type Labelled } from "@/lib/queries";
+import {
+  getCategories,
+  getHabits,
+  getStravaBoard,
+  getStravaDay,
+  getToday,
+  type Labelled,
+} from "@/lib/queries";
 
 /**
  * Three or four things is a day's work. More than that is a wish list, and
@@ -48,10 +56,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     { today, atomic, oneOffs, committed, carried, candidates, movedToday },
     categories,
     habits,
+    strava,
+    stravaDay,
   ] = await Promise.all([
     getToday(timeZone, on),
     getCategories(),
     getHabits(timeZone, false, on),
+    getStravaBoard(),
+    getStravaDay(on),
   ]);
 
   // Habits sit under the floor: they are built and measured, not sworn to.
@@ -174,6 +186,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               withFloorCeiling
             />
           </div>
+
+          {strava.connectedOn ? (
+            <StravaStrip
+              activities={stravaDay}
+              linked={new Set(strava.links.keys())}
+              day={today}
+              isToday={isToday}
+            />
+          ) : null}
 
           {dueHabits.length > 0 ? (
             <div className="mt-5">

@@ -12,6 +12,7 @@ import type {
   IdeaPriority,
   ProgramCadence,
   ProgramStatus,
+  StravaLinkRow,
 } from "@/lib/database.types";
 import {
   TIMEZONE_COOKIE,
@@ -22,6 +23,7 @@ import {
   weekStartOf,
 } from "@/lib/dates";
 import { getAvoidanceBoard } from "@/lib/queries";
+import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 
 const A_YEAR = 60 * 60 * 24 * 365;
@@ -606,6 +608,166 @@ export async function stepHabitLog(id: string, day: string, target: number) {
     const { error } = await db.from("habit_logs").update({ count: next }).eq("id", existing.id);
     assertOk("Updating the count", error);
   }
+  refresh();
+}
+
+/**
+ * Logs a day without the toggle. `toggleHabitDay` and `stepHabitLog` are for
+ * a finger on a button, where tapping twice should undo; a sync runs whenever
+ * the app opens, so it has to be able to say "this day is logged" repeatedly
+ * without the second run clearing the first.
+ */
+async function ensureGoalDayLogged(goalId: string, day: string) {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("goal_completions")
+    .select("id")
+    .eq("goal_id", goalId)
+    .eq("completed_on", day)
+    .maybeSingle();
+  assertOk("Reading the day's log", error);
+  if (data) return;
+
+  const { error: insertError } = await db
+    .from("goal_completions")
+    .insert({ goal_id: goalId, completed_on: day });
+  assertOk("Logging the day", insertError);
+}
+
+async function ensureHabitDayLogged(habitId: string, day: string, target: number) {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("habit_logs")
+    .select("id, count")
+    .eq("habit_id", habitId)
+    .eq("logged_on", day)
+    .maybeSingle();
+  assertOk("Reading the day's log", error);
+
+  if (!data) {
+    const { error: insertError } = await db
+      .from("habit_logs")
+      .insert({ habit_id: habitId, logged_on: day, count: target });
+    assertOk("Logging the habit", insertError);
+    return;
+  }
+  // An existing partial count is topped up to the target rather than
+  // replaced, so a manual tap is never undone by a later sync.
+  if (data.count >= target) return;
+  const { error: updateError } = await db
+    .from("habit_logs")
+    .update({ count: target })
+    .eq("id", data.id);
+  assertOk("Updating the count", updateError);
+}
+
+/**
+ * Pulls a day's Strava activities in and ticks whatever they are linked to.
+ * Safe to run on every page load: an activity is recorded by its Strava id
+ * and only ever applied once, so nothing is double-logged and a day you
+ * cleared by hand stays cleared.
+ */
+export async function syncStravaDay(day: string): Promise<number> {
+  if (!stravaConfigured()) return 0;
+
+  const activities = await listActivitiesBetween(day, day);
+  if (activities === null) return 0;
+
+  const db = supabaseAdmin();
+  const [seenResult, linksResult, habitsResult] = await Promise.all([
+    db.from("strava_activities").select("id, applied").eq("local_date", day),
+    db.from("strava_links").select("*"),
+    db.from("habits").select("id, target_per_day"),
+  ]);
+  assertOk("Reading synced activities", seenResult.error);
+  assertOk("Reading the Strava links", linksResult.error);
+  assertOk("Reading habits", habitsResult.error);
+
+  const applied = new Set(
+    ((seenResult.data ?? []) as { id: number; applied: boolean }[])
+      .filter((row) => row.applied)
+      .map((row) => row.id),
+  );
+  const links = (linksResult.data ?? []) as StravaLinkRow[];
+  const targets = new Map(
+    ((habitsResult.data ?? []) as { id: string; target_per_day: number }[]).map((habit) => [
+      habit.id,
+      habit.target_per_day,
+    ]),
+  );
+
+  let logged = 0;
+  for (const activity of activities) {
+    // Already ticked what it points at. Leave it alone — re-applying would
+    // undo a day you had cleared by hand.
+    if (applied.has(activity.id)) continue;
+
+    const link = links.find((row) => row.sport_type === activity.sportType);
+    if (link?.goal_id) {
+      await ensureGoalDayLogged(link.goal_id, activity.localDate);
+      logged += 1;
+    } else if (link?.habit_id) {
+      await ensureHabitDayLogged(link.habit_id, activity.localDate, targets.get(link.habit_id) ?? 1);
+      logged += 1;
+    }
+
+    const { error } = await db.from("strava_activities").upsert(
+      {
+        id: activity.id,
+        sport_type: activity.sportType,
+        name: activity.name,
+        local_date: activity.localDate,
+        distance_m: activity.distanceM,
+        moving_s: activity.movingS,
+        // An unlinked activity is recorded but not marked applied, so it is
+        // shown on the day and picked up by the next sync once you do point
+        // its sport type at something.
+        applied: link !== undefined,
+      },
+      { onConflict: "id" },
+    );
+    assertOk("Recording the activity", error);
+  }
+
+  if (logged > 0) refresh();
+  return logged;
+}
+
+/** Points a sport type at a non-negotiable, a habit, or nothing. */
+export async function setStravaLink(sportType: string, formData: FormData) {
+  const target = text(formData.get("target"));
+  const db = supabaseAdmin();
+
+  if (!target) {
+    const { error } = await db.from("strava_links").delete().eq("sport_type", sportType);
+    assertOk("Clearing the link", error);
+    refresh();
+    return;
+  }
+
+  const [kind, id] = target.split(":");
+  const { error } = await db.from("strava_links").upsert(
+    {
+      sport_type: sportType,
+      goal_id: kind === "goal" ? id : null,
+      habit_id: kind === "habit" ? id : null,
+    },
+    { onConflict: "owner_id,sport_type" },
+  );
+  assertOk("Saving the link", error);
+  refresh();
+}
+
+export async function disconnectStrava() {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("strava_accounts")
+    .delete()
+    .neq("id", "00000000-0000-0000-0000-000000000000");
+  assertOk("Disconnecting Strava", error);
+  // The links and the activity history are kept: reconnecting should not mean
+  // setting the mapping up again, and the log entries already made stand on
+  // their own.
   refresh();
 }
 
