@@ -8,7 +8,7 @@ import {
   weekEndOf,
   weekStartOf,
 } from "@/lib/dates";
-import { isDueOn } from "@/lib/habits";
+import { isDueOn, type Schedule, type Trackable } from "@/lib/habits";
 import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS } from "@/lib/programs";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import type {
@@ -801,7 +801,12 @@ export type HabitView = HabitRow & {
   totalLogged: number;
   /** Every logged date, newest first — the calendar and charts read from this. */
   loggedDates: string[];
+  /** Each unbroken run, oldest first. */
+  runs: StreakRun[];
 };
+
+/** One unbroken run of days, and whether it is the one you are still on. */
+export type StreakRun = { start: string; end: string; length: number; ongoing: boolean };
 
 const HABIT_WINDOW_DAYS = 365;
 
@@ -809,13 +814,18 @@ const HABIT_WINDOW_DAYS = 365;
  * Habit stats are computed against the days a habit actually asked for. A
  * three-days-a-week habit should not be scored as if it were daily.
  */
-function summariseHabit(habit: HabitRow, logs: HabitLogRow[], today: string): {
+function summariseHabit(
+  habit: Schedule & { target_per_day: number },
+  logs: { logged_on: string; count: number }[],
+  today: string,
+): {
   streak: number;
   longestStreak: number;
   successDays: number;
   scheduledDays: number;
   missedDays: number;
   consistencyPct: number;
+  runs: StreakRun[];
 } {
   const met = new Set(
     logs.filter((log) => log.count >= habit.target_per_day).map((log) => log.logged_on),
@@ -835,17 +845,28 @@ function summariseHabit(habit: HabitRow, logs: HabitLogRow[], today: string): {
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
 
-  let streak = 0;
-  let longestStreak = 0;
-  let running = 0;
+  // Every unbroken run, in order. The lengths are what the streak chart
+  // draws; keeping the dates makes each bar say when it happened.
+  const runs: StreakRun[] = [];
+  let open: StreakRun | null = null;
   for (const day of days) {
     if (met.has(day)) {
-      running += 1;
-      longestStreak = Math.max(longestStreak, running);
-    } else {
-      running = 0;
+      if (open) {
+        open.end = day;
+        open.length += 1;
+      } else {
+        open = { start: day, end: day, length: 1, ongoing: false };
+        runs.push(open);
+      }
+    } else if (day !== today) {
+      // Today being unticked has not broken anything — the day isn't over.
+      open = null;
     }
   }
+  if (open) open.ongoing = true;
+
+  const longestStreak = runs.reduce((best, run) => Math.max(best, run.length), 0);
+  let streak = 0;
 
   // Count back from the most recent due day. Today not being done yet does not
   // break a streak — the day isn't over.
@@ -866,6 +887,7 @@ function summariseHabit(habit: HabitRow, logs: HabitLogRow[], today: string): {
     scheduledDays,
     missedDays: Math.max(0, scheduledDays - successDays),
     consistencyPct: scheduledDays === 0 ? 0 : Math.round((successDays / scheduledDays) * 100),
+    runs,
   };
 }
 
@@ -913,6 +935,82 @@ export async function getHabits(timeZone: string, includeArchived = false): Prom
 export async function getHabit(id: string, timeZone: string): Promise<HabitView | null> {
   const habits = await getHabits(timeZone, true);
   return habits.find((habit) => habit.id === id) ?? null;
+}
+
+export type NonNegotiableView = Labelled &
+  Trackable & {
+    doneToday: boolean;
+    streak: number;
+    longestStreak: number;
+    successDays: number;
+    scheduledDays: number;
+    missedDays: number;
+    consistencyPct: number;
+    runs: StreakRun[];
+  };
+
+/**
+ * A non-negotiable's history, in the same shape a habit reports. The floor is
+ * daily by definition and asks for one tick, so the goal is adapted into a
+ * schedule and its completions into logs — which lets the streak, consistency
+ * and calendar views be the same code rather than a second implementation
+ * that drifts.
+ */
+export async function getNonNegotiable(
+  id: string,
+  timeZone: string,
+): Promise<NonNegotiableView | null> {
+  const db = supabaseAdmin();
+  const today = todayIn(timeZone);
+
+  const [goalResult, completionsResult, categories] = await Promise.all([
+    db.from("goals").select("*").eq("id", id).eq("tier", "atomic").maybeSingle(),
+    db
+      .from("goal_completions")
+      .select("*")
+      .eq("goal_id", id)
+      .order("completed_on", { ascending: false }),
+    getCategories(),
+  ]);
+  fail("Loading the non-negotiable", goalResult.error);
+  fail("Loading its logged days", completionsResult.error);
+
+  const goal = goalResult.data as GoalRow | null;
+  if (!goal) return null;
+
+  const loggedDates = ((completionsResult.data ?? []) as GoalCompletionRow[]).map(
+    (completion) => completion.completed_on,
+  );
+
+  // History starts the day it was written down — or earlier, if a day was
+  // logged back before that, which a backfill can do.
+  const written = localDateOf(goal.created_at, timeZone);
+  const earliest = loggedDates.length > 0 ? loggedDates[loggedDates.length - 1] : written;
+
+  const schedule: Schedule = {
+    repeat_kind: "daily",
+    weekdays: [],
+    started_on: earliest < written ? earliest : written,
+    // A one-off stops asking after its day, so its record closes there
+    // instead of accruing misses forever.
+    ends_on: goal.one_off_on,
+  };
+
+  const category = goal.category_id ? categories.find((row) => row.id === goal.category_id) : null;
+
+  return {
+    ...goal,
+    categoryName: category?.name ?? null,
+    categorySlot: category?.color_slot ?? null,
+    ...schedule,
+    loggedDates,
+    doneToday: loggedDates.includes(today),
+    ...summariseHabit(
+      { ...schedule, target_per_day: 1 },
+      loggedDates.map((day) => ({ logged_on: day, count: 1 })),
+      today,
+    ),
+  };
 }
 
 export async function getJournal(): Promise<Map<string, string>> {

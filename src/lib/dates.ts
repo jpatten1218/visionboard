@@ -120,6 +120,15 @@ export function countdown(targetOn: string, today: string): { label: string; ove
   return { label: `${Math.round(months / 12)} years`, overdue: false };
 }
 
+/** "August 2026", from a YYYY-MM string. */
+export function formatMonth(isoMonth: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(`${isoMonth}-01T12:00:00Z`));
+}
+
 export function formatDay(isoDate: string): string {
   // The string is already a calendar date in the user's zone, so it is read
   // back at UTC noon to keep the formatter from shifting it a day either way.

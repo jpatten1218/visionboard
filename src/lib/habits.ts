@@ -25,6 +25,15 @@ export function describeRepeat(habit: Pick<HabitRow, "repeat_kind" | "weekdays">
   return days.map((day) => DAY_NAMES[day]).join(", ");
 }
 
+/**
+ * Which days a thing asks for, and from when. A habit satisfies this directly;
+ * a non-negotiable is adapted into it, since the floor is daily by definition.
+ */
+export type Schedule = Pick<HabitRow, "repeat_kind" | "weekdays" | "started_on" | "ends_on">;
+
+/** A schedule plus the days you actually got — what every chart here reads. */
+export type Trackable = Schedule & { loggedDates: string[] };
+
 /** Whether the habit asks anything of you on the given date. */
 export function isDueOn(
   habit: Pick<HabitRow, "repeat_kind" | "weekdays" | "started_on" | "ends_on">,

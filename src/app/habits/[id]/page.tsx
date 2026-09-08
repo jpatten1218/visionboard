@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { HeroFigure, TileRow } from "@/components/capacity";
-import { HabitCalendar, HabitConsistency } from "@/components/habit-charts";
+import { HabitCalendar, HabitConsistency, StreakRuns } from "@/components/habit-charts";
 import { Screen } from "@/components/screen";
 import { archiveHabit } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
@@ -65,6 +65,11 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
           ]}
         />
       </div>
+
+      <section className="mt-8">
+        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">Streaks</h2>
+        <StreakRuns runs={habit.runs} />
+      </section>
 
       <section className="mt-8">
         <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">

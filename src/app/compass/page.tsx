@@ -72,31 +72,44 @@ export default async function CompassPage() {
           <ul className="space-y-2">
             {atomic.map((habit) => (
               <li key={habit.id} className="rounded-2xl border border-border bg-surface px-4 py-3">
-                <div className="flex items-start gap-3">
-                  <p className="min-w-0 flex-1 leading-snug text-pretty">{habit.title}</p>
-                  {habit.streak > 0 ? (
-                    <span className="shrink-0 text-xs tabular-nums text-muted">
-                      {habit.streak}d
-                    </span>
-                  ) : null}
-                </div>
-
-                {habit.categoryName || habit.floor || habit.ceiling ? (
-                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                    {habit.categoryName ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden
-                          className="h-2 w-2 rounded-full"
-                          style={{ background: categoryColor(habit.categorySlot) }}
-                        />
-                        {habit.categoryName}
+                {/* The row opens its history, the same way a habit's does. */}
+                <Link href={`/non-negotiable/${habit.id}`} className="flex items-start gap-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block leading-snug text-pretty">{habit.title}</span>
+                    {habit.categoryName || habit.floor || habit.ceiling ? (
+                      <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                        {habit.categoryName ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden
+                              className="h-2 w-2 rounded-full"
+                              style={{ background: categoryColor(habit.categorySlot) }}
+                            />
+                            {habit.categoryName}
+                          </span>
+                        ) : null}
+                        {habit.floor ? <span>Floor: {habit.floor}</span> : null}
+                        {habit.ceiling ? <span>Ceiling: {habit.ceiling}</span> : null}
                       </span>
                     ) : null}
-                    {habit.floor ? <span>Floor: {habit.floor}</span> : null}
-                    {habit.ceiling ? <span>Ceiling: {habit.ceiling}</span> : null}
-                  </div>
-                ) : null}
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-sm tabular-nums">{habit.streak}d</span>
+                    <span className="block text-[10px] text-muted">streak</span>
+                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-muted"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </Link>
 
                 <details className="mt-2">
                   <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
@@ -184,6 +197,18 @@ export default async function CompassPage() {
                     <span className="block text-sm tabular-nums">{habit.streak}d</span>
                     <span className="block text-[10px] text-muted">streak</span>
                   </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-muted"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                  >
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
                 </div>
 
                 <details className="mt-2">

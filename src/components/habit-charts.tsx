@@ -1,13 +1,13 @@
 import { formatDay, recentDays } from "@/lib/dates";
-import { DAY_NAMES, isDueOn } from "@/lib/habits";
-import type { HabitView } from "@/lib/queries";
+import { DAY_NAMES, isDueOn, type Trackable } from "@/lib/habits";
+import type { StreakRun } from "@/lib/queries";
 
 /**
  * A rolling hit-rate over the days the habit actually asked for. It is drawn
  * as a line rather than a bar chart because the question is which way the
  * trend is going, not what any single day was.
  */
-export function HabitConsistency({ habit, today }: { habit: HabitView; today: string }) {
+export function HabitConsistency({ habit, today }: { habit: Trackable; today: string }) {
   const width = 320;
   const height = 90;
   const days = recentDays(today, 84).filter((day) => day >= habit.started_on);
@@ -91,9 +91,24 @@ export function HabitConsistency({ habit, today }: { habit: HabitView; today: st
   );
 }
 
-/** The month at a glance: hit, missed, or never asked. */
-export function HabitCalendar({ habit, today }: { habit: HabitView; today: string }) {
-  const [year, month] = today.split("-").map(Number);
+/**
+ * A month at a glance: hit, missed, or never asked. Defaults to the month
+ * today is in; pass `month` as YYYY-MM to draw an earlier one, which is how a
+ * page shows history that started before the first of the month.
+ */
+export function HabitCalendar({
+  habit,
+  today,
+  month: inMonth,
+  legend = true,
+}: {
+  habit: Trackable;
+  today: string;
+  month?: string;
+  /** Off for all but the last of a stack of months, so it is said once. */
+  legend?: boolean;
+}) {
+  const [year, month] = (inMonth ?? today.slice(0, 7)).split("-").map(Number);
   const firstOfMonth = new Date(Date.UTC(year, month - 1, 1));
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
   const hit = new Set(habit.loggedDates);
@@ -136,10 +151,75 @@ export function HabitCalendar({ habit, today }: { habit: HabitView; today: strin
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-muted text-pretty">
-        Filled is done, outlined is a day it asked and you missed, faded is a day it never asked
-        for.
-      </p>
+      {legend ? (
+        <p className="mt-2 text-xs text-muted text-pretty">
+          Filled is done, outlined is a day it asked and you missed, faded is a day it never asked
+          for.
+        </p>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * Every unbroken run you have put together, longest first. One bar per run,
+ * all measured from the same left edge — the version that centres its bars
+ * makes two similar runs impossible to compare, which is the one thing this
+ * chart exists to do.
+ *
+ * A single hue throughout: length already carries the magnitude, so colour has
+ * no second job. The run you are still on is named in words rather than given
+ * a colour of its own.
+ */
+export function StreakRuns({ runs }: { runs: StreakRun[] }) {
+  if (runs.length === 0) {
+    return (
+      <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted text-pretty">
+        No runs yet. Tick it once and the first one starts today.
+      </p>
+    );
+  }
+
+  // Longest first, so the best run you have ever put together leads. Ten is
+  // plenty on a phone; the tail is counted rather than drawn.
+  const ranked = [...runs].sort((a, b) => b.length - a.length);
+  const shown = ranked.slice(0, 10);
+  const longest = ranked[0].length;
+  const hidden = ranked.length - shown.length;
+
+  return (
+    <figure>
+      <ul className="space-y-2.5">
+        {shown.map((run) => (
+          <li key={run.start}>
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <span className="min-w-0 truncate text-muted">
+                {run.length === 1
+                  ? formatDay(run.start)
+                  : `${formatDay(run.start)} – ${formatDay(run.end)}`}
+                {run.ongoing ? " · still going" : ""}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {run.length}
+                <span className="text-muted"> {run.length === 1 ? "day" : "days"}</span>
+              </span>
+            </div>
+            {/* The track is the surface, not a stroke — a border around every
+                bar would out-weigh the data it holds. */}
+            <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-surface-sunk">
+              <div
+                className="h-full rounded-full bg-accent"
+                style={{ width: `${Math.max(4, (run.length / longest) * 100)}%` }}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
+      {hidden > 0 ? (
+        <figcaption className="mt-2.5 text-xs text-muted text-pretty">
+          {hidden} shorter {hidden === 1 ? "run" : "runs"} not shown.
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }
