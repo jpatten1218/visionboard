@@ -33,6 +33,26 @@ export const STATUS_LABEL: Record<ProgramStatus, string> = {
   not_started: "Never started",
 };
 
+/**
+ * Reading order on the page. What you are running leads; what you paid for
+ * and never opened comes next, because that is the sharpest question on the
+ * screen. Completed sits last — it is the one section that is good news, and
+ * good news does not need to interrupt.
+ */
+export const STATUS_ORDER: ProgramStatus[] = ["active", "not_started", "lapsed", "completed"];
+
+export const STATUS_BLURB: Record<ProgramStatus, string> = {
+  active: "Running now. Log a session every time you actually show up.",
+  not_started: "Paid for and never opened. Start one, or let it go on purpose.",
+  lapsed: "You stopped. Worth knowing what it cost and why.",
+  completed: "Finished. This is what the money was for.",
+};
+
+/** "$30.8k" — a figure for a tile, where the cents are noise. */
+export function formatMoneyShort(amount: number): string {
+  return amount >= 1000 ? `$${(amount / 1000).toFixed(1)}k` : `$${Math.round(amount)}`;
+}
+
 /** `$$$` — the shorthand for "it hurt this much" when the receipt is gone. */
 export function costTierLabel(tier: number | null): string {
   if (!tier) return "";

@@ -10,7 +10,7 @@ import {
 } from "@/lib/dates";
 import { isDueOn, type Schedule, type Trackable } from "@/lib/habits";
 import { getStravaAccount, stravaConfigured } from "@/lib/strava";
-import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS } from "@/lib/programs";
+import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS, STATUS_ORDER } from "@/lib/programs";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import type {
   AvoidanceItemRow,
@@ -23,6 +23,7 @@ import type {
   JournalEntryRow,
   ProgramEngagementRow,
   ProgramRow,
+  ProgramStatus,
   ReadingListRow,
   StravaActivityRow,
   StravaLinkRow,
@@ -727,9 +728,23 @@ export type ProgramView = ProgramRow & {
   engagements: number;
 };
 
+/** One status bucket: what is in it, how many, and what it cost. */
+export type ProgramGroup = {
+  status: ProgramStatus;
+  programs: ProgramView[];
+  invested: number;
+};
+
 export type ProgramBoard = {
   programs: ProgramView[];
+  /** Every status, in reading order — empty buckets included, so the page
+      can decide whether an absence is worth showing. */
+  groups: ProgramGroup[];
   totalInvested: number;
+  /** Money in programs you are running right now. */
+  activeInvested: number;
+  /** Money in everything you are not: never started, lapsed, finished. */
+  parkedInvested: number;
   /** Money tied up in things untouched for a month or more. */
   idleInvested: number;
   activeCount: number;
@@ -785,10 +800,26 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
       daysBetween(today, program.ends_on) <= 60,
   );
 
+  const cost = (list: ProgramView[]) =>
+    list.reduce((sum, program) => sum + Number(program.cost ?? 0), 0);
+
+  // Idle first inside a bucket: the ones that need a decision lead, and the
+  // rest keep the newest-first order the query gave them.
+  const ranked = (list: ProgramView[]) =>
+    [...list].sort((a, b) => Number(isIdle(b)) - Number(isIdle(a)));
+
+  const groups: ProgramGroup[] = STATUS_ORDER.map((status) => {
+    const mine = ranked(programs.filter((program) => program.status === status));
+    return { status, programs: mine, invested: cost(mine) };
+  });
+
   return {
     programs,
-    totalInvested: programs.reduce((sum, program) => sum + Number(program.cost ?? 0), 0),
-    idleInvested: programs.filter(isIdle).reduce((sum, p) => sum + Number(p.cost ?? 0), 0),
+    groups,
+    totalInvested: cost(programs),
+    activeInvested: cost(live),
+    parkedInvested: cost(programs.filter((program) => program.status !== "active")),
+    idleInvested: cost(programs.filter(isIdle)),
     activeCount: live.length,
     idleCount: programs.filter(isIdle).length,
     monthlyCommitments: live.reduce(
