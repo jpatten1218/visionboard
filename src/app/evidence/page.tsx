@@ -1,12 +1,12 @@
-import Image from "next/image";
 import Link from "next/link";
 
 import { AddEvidenceForm } from "@/components/add-evidence-form";
+import { PhotoView } from "@/components/photo-view";
 import { ProofPhotoButton } from "@/components/proof-photo";
 import { EmptyState, Screen } from "@/components/screen";
 import { deleteEvidenceEntry } from "@/lib/actions";
 import { BreadthBar, MomentumCurve } from "@/components/momentum";
-import { ConsistencyRibbon, ProofReel, ProofRow, TrendHero } from "@/components/proof";
+import { ConsistencyRibbon, PhotoStrip, ProofReel, ProofRow, TrendHero } from "@/components/proof";
 import { categoryColor } from "@/lib/category-color";
 import { formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import {
@@ -84,6 +84,8 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
           <ProofReel entries={stats.reel} today={today} />
         </section>
       ) : null}
+
+      <PhotoStrip entries={stats.withPhotos} />
 
       {/* One thing from further back, so the pile is not just the last
           fortnight read twice. */}
@@ -185,13 +187,13 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
                     />
                     <div className="flex items-start gap-3 py-2.5 pl-5 pr-4">
                     {entry.imageUrl ? (
-                      <Image
+                      <PhotoView
                         src={entry.imageUrl}
-                        alt=""
+                        title={entry.title}
                         width={88}
                         height={88}
                         sizes="44px"
-                        className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                        className="h-11 w-11 shrink-0 rounded-lg"
                       />
                     ) : null}
                     <span className="min-w-0 flex-1">

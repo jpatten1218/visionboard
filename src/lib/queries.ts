@@ -1112,6 +1112,8 @@ export type EvidenceStats = {
   resurfaced: EvidenceEntry | null;
   /** Wins per day for the trailing 84 days, oldest first. */
   ribbon: { day: string; count: number }[];
+  /** Every win carrying a photo, newest first — the wall. */
+  withPhotos: EvidenceEntry[];
 };
 
 /**
@@ -1161,6 +1163,9 @@ export function summariseEvidence(entries: EvidenceEntry[], today: string): Evid
         ? null
         : pool[Math.abs(hashOf(today)) % pool.length],
     ribbon: days.map((day) => ({ day, count: perDay.get(day) ?? 0 })),
+    withPhotos: entries
+      .filter((entry) => entry.imageUrl)
+      .sort((a, b) => b.on.localeCompare(a.on)),
   };
 }
 

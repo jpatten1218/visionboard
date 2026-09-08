@@ -1,5 +1,4 @@
-import Image from "next/image";
-
+import { PhotoView } from "@/components/photo-view";
 import { ProofPhotoButton } from "@/components/proof-photo";
 import { categoryColor } from "@/lib/category-color";
 import { daysBetween, formatDay } from "@/lib/dates";
@@ -127,15 +126,29 @@ export function ProofRow({
         className="absolute inset-y-0 left-0 w-1"
         style={{ background: categoryColor(entry.categorySlot) }}
       />
+      {/* The resurfaced card is the one place a large image costs nothing:
+          it is a single card, and it is the memory the page is handing you.
+          Everywhere else a photo stays a marker beside the name. */}
+      {resurfaced && entry.imageUrl ? (
+        <PhotoView
+          src={entry.imageUrl}
+          title={entry.title}
+          width={900}
+          height={675}
+          sizes="(max-width: 640px) 100vw, 640px"
+          className="aspect-[4/3] w-full"
+        />
+      ) : null}
+
       <div className="flex items-center gap-3 py-3 pl-5 pr-4">
-        {entry.imageUrl ? (
-          <Image
+        {entry.imageUrl && !resurfaced ? (
+          <PhotoView
             src={entry.imageUrl}
-            alt=""
+            title={entry.title}
             width={112}
             height={112}
             sizes="56px"
-            className="h-14 w-14 shrink-0 rounded-xl object-cover"
+            className="h-14 w-14 shrink-0 rounded-xl"
           />
         ) : null}
         <span className="min-w-0 flex-1">
@@ -161,5 +174,49 @@ export function ProofRow({
         </div>
       ) : null}
     </li>
+  );
+}
+
+/**
+ * The wall. Photos get room proportional to what they are worth on a bad
+ * day, without adding six full-width cards to a page that also has to carry
+ * charts. It scrolls sideways and bleeds to the screen edges, so the tiles
+ * read as a roll of film rather than a grid crammed into the column.
+ *
+ * Hidden below two pictures: one lonely tile on an otherwise empty rail
+ * leads with an absence, which is the opposite of this page's job.
+ */
+export function PhotoStrip({ entries }: { entries: EvidenceEntry[] }) {
+  if (entries.length < 2) return null;
+
+  return (
+    <section className="mt-7">
+      <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">Proof</h2>
+      <div className="-mx-5 overflow-x-auto scroll-touch px-5">
+        <ul className="flex w-max gap-2">
+          {entries.map((entry) => (
+            <li key={entry.id} className="w-33 shrink-0">
+              <PhotoView
+                src={entry.imageUrl!}
+                title={entry.title}
+                width={264}
+                height={352}
+                sizes="132px"
+                className="aspect-[3/4] w-full rounded-2xl"
+              >
+                {/* A scrim rather than a solid bar: the bottom of a photo is
+                    usually the least interesting part of it, and this keeps
+                    the title legible without covering the picture. */}
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-2 pt-8 text-left">
+                  <span className="line-clamp-2 text-xs font-medium leading-tight text-white">
+                    {entry.title}
+                  </span>
+                </span>
+              </PhotoView>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
   );
 }
