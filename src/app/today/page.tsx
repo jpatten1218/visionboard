@@ -13,6 +13,7 @@ import {
   updateGoal,
 } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
+import type { CategoryRow } from "@/lib/database.types";
 import {
   BACKFILL_DAYS,
   countdown,
@@ -66,15 +67,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     getStravaDay(on),
   ]);
 
-  // Habits sit under the floor: they are built and measured, not sworn to.
+  // Goal habits sit under the floor: they serve something on the board, and
+  // missing one does not mean the floor gave way.
   const dueHabits = habits.filter((habit) => habit.dueToday);
   const habitsDone = dueHabits.filter((habit) => habit.doneToday).length;
 
   const floorDone = atomic.filter((goal) => goal.doneToday).length;
-  // One-offs sit in the same list — they happened today, so they belong on
-  // today's screen — but they are counted apart. The floor is the promise you
-  // keep every day, and a kettlebell workout you did once cannot flatter it.
-  const floorGoals = [...atomic, ...oneOffs];
 
   const earliest = recentDays(actualToday, BACKFILL_DAYS)[0];
   const previous = recentDays(today, 2)[0];
@@ -95,111 +93,28 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           note={
             atomic.length === 0
               ? undefined
-              : `${floorDone} of ${atomic.length} done — this is what saves the bad days` +
-                (oneOffs.length > 0
-                  ? ` · ${oneOffs.length} logged just for today`
-                  : "")
+              : `${floorDone} of ${atomic.length} done — this is what saves the bad days`
           }
         >
-          {floorGoals.length === 0 ? (
+          {atomic.length === 0 ? (
             <EmptyState
               title="No non-negotiables yet"
-              body="Two minutes or less. A gallon of water, a ten-minute walk, five minutes of breathwork."
+              body="Two minutes or less, every day. Add them on Compass."
             />
           ) : (
             <ul className="space-y-2">
-              {floorGoals.map((goal) => (
-                <li key={goal.id}>
-                  <form action={toggleHabitDay.bind(null, goal.id, today, false)}>
-                    <button
-                      type="submit"
-                      aria-pressed={goal.doneToday}
-                      className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
-                        goal.doneToday
-                          ? "border-emerald-600/40 bg-emerald-600/10"
-                          : "border-border bg-surface"
-                      }`}
-                    >
-                      <Tick on={goal.doneToday} size="lg" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block leading-snug text-pretty">{goal.title}</span>
-                        {goal.floor ? (
-                          <span className="mt-0.5 block text-xs text-muted">
-                            Floor: {goal.floor}
-                          </span>
-                        ) : null}
-                        {goal.one_off_on ? (
-                          <span className="mt-1 inline-block rounded-full border border-border px-1.5 py-0.5 text-[10px] text-muted">
-                            Just today
-                          </span>
-                        ) : null}
-                      </span>
-                      {goal.streak > 0 && !goal.one_off_on ? (
-                        <span className="shrink-0 text-xs tabular-nums text-muted">
-                          {goal.streak}d
-                        </span>
-                      ) : null}
-                    </button>
-                  </form>
-
-                  <details className="px-2">
-                    <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-                      Edit
-                    </summary>
-                    <form action={updateGoal} className="mt-2 space-y-2 pb-2">
-                      <input type="hidden" name="id" value={goal.id} />
-                      <Field name="title" label="Habit" defaultValue={goal.title} required />
-                      <Field name="detail" label="Detail" defaultValue={goal.detail ?? ""} />
-                      <CategorySelect
-                        categories={categories}
-                        defaultValue={goal.category_id ?? ""}
-                      />
-                      <FloorCeilingFields floor={goal.floor} ceiling={goal.ceiling} />
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          className="min-h-11 flex-1 rounded-xl bg-accent text-sm font-medium text-accent-fg"
-                        >
-                          Save
-                        </button>
-                        <button
-                          type="submit"
-                          formNoValidate
-                          formAction={deleteGoal.bind(null, goal.id)}
-                          className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </form>
-                  </details>
-                </li>
+              {atomic.map((goal) => (
+                <FloorRow key={goal.id} goal={goal} today={today} categories={categories} />
               ))}
             </ul>
           )}
 
-          <div className="mt-2">
-            <AddGoalForm
-              tier="atomic"
-              label="Atomic habit"
-              categories={categories}
-              withFloorCeiling
-            />
-          </div>
-
-          {strava.connectedOn ? (
-            <StravaStrip
-              activities={stravaDay}
-              linked={new Set(strava.links.keys())}
-              day={today}
-              isToday={isToday}
-            />
-          ) : null}
-
+          {/* Goal habits: built and measured, not sworn to, so they are
+              counted separately from the floor rather than folded into it. */}
           {dueHabits.length > 0 ? (
-            <div className="mt-5">
-              <h3 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-                Habits — {habitsDone} of {dueHabits.length}
+            <div className="mt-6">
+              <h3 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-micro">
+                Goal habits — {habitsDone} of {dueHabits.length}
               </h3>
               <ul className="space-y-2">
                 {dueHabits.map((habit) => (
@@ -210,6 +125,37 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
               </ul>
             </div>
           ) : null}
+
+          {strava.connectedOn ? (
+            <StravaStrip
+              activities={stravaDay}
+              linked={new Set(strava.links.keys())}
+              day={today}
+              isToday={isToday}
+            />
+          ) : null}
+
+          {/* One-offs. Written here and nowhere else: they stack on Evidence
+              and are gone tomorrow, so they never accumulate on the floor or
+              turn up in Compass asking to be maintained. */}
+          <div className="mt-6">
+            <h3 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
+              Anything else that moved the needle
+            </h3>
+            {oneOffs.length > 0 ? (
+              <ul className="mb-2 space-y-2">
+                {oneOffs.map((goal) => (
+                  <FloorRow key={goal.id} goal={goal} today={today} categories={categories} />
+                ))}
+              </ul>
+            ) : null}
+            <AddGoalForm
+              tier="atomic"
+              oneOff
+              label={isToday ? "Log something you did today" : "Log something you did that day"}
+              categories={categories}
+            />
+          </div>
         </Step>
 
         <Step
@@ -450,5 +396,77 @@ function Tick({ on, size = "sm" }: { on: boolean; size?: "sm" | "lg" }) {
         </svg>
       ) : null}
     </span>
+  );
+}
+
+
+/**
+ * One tickable thing on the floor. Shared by the non-negotiables and the
+ * one-offs, which look alike and behave alike for the day they exist — the
+ * difference is which list they are in and whether they come back tomorrow.
+ */
+function FloorRow({
+  goal,
+  today,
+  categories,
+}: {
+  goal: Labelled & { doneToday: boolean; streak: number };
+  today: string;
+  categories: CategoryRow[];
+}) {
+  return (
+    <li>
+      <form action={toggleHabitDay.bind(null, goal.id, today, false)}>
+        <button
+          type="submit"
+          aria-pressed={goal.doneToday}
+          className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
+            goal.doneToday
+              ? "border-emerald-600/40 bg-emerald-600/10"
+              : "border-border bg-surface"
+          }`}
+        >
+          <Tick on={goal.doneToday} size="lg" />
+          <span className="min-w-0 flex-1">
+            <span className="block leading-snug text-pretty">{goal.title}</span>
+            {goal.floor ? (
+              <span className="mt-0.5 block text-xs text-muted">Floor: {goal.floor}</span>
+            ) : null}
+          </span>
+          {goal.streak > 0 && !goal.one_off_on ? (
+            <span className="shrink-0 text-xs tabular-nums text-muted">{goal.streak}d</span>
+          ) : null}
+        </button>
+      </form>
+
+      <details className="px-2">
+        <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
+          Edit
+        </summary>
+        <form action={updateGoal} className="mt-2 space-y-2 pb-2">
+          <input type="hidden" name="id" value={goal.id} />
+          <Field name="title" label="Habit" defaultValue={goal.title} required />
+          <Field name="detail" label="Detail" defaultValue={goal.detail ?? ""} />
+          <CategorySelect categories={categories} defaultValue={goal.category_id ?? ""} />
+          <FloorCeilingFields floor={goal.floor} ceiling={goal.ceiling} />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              className="min-h-11 flex-1 rounded-xl bg-accent text-sm font-medium text-accent-fg"
+            >
+              Save
+            </button>
+            <button
+              type="submit"
+              formNoValidate
+              formAction={deleteGoal.bind(null, goal.id)}
+              className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
+            >
+              Delete
+            </button>
+          </div>
+        </form>
+      </details>
+    </li>
   );
 }

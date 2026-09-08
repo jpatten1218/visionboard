@@ -9,6 +9,7 @@ export function AddGoalForm({
   label,
   categories,
   withFloorCeiling,
+  oneOff,
 }: {
   tier: GoalTier;
   parentId?: string;
@@ -16,6 +17,13 @@ export function AddGoalForm({
   /** Supplied for macro goals, the tier that carries a category and a target. */
   categories?: CategoryRow[];
   withFloorCeiling?: boolean;
+  /**
+   * Atomic goals only. Written for one day: it stacks on Evidence and is gone
+   * from the floor tomorrow. Set where the form belongs to the day — Today —
+   * rather than offered as a choice, because the recurring case has its own
+   * home on Compass.
+   */
+  oneOff?: boolean;
 }) {
   const meta = TIERS[tier];
   const isMacro = tier === "macro";
@@ -65,9 +73,13 @@ export function AddGoalForm({
             ) : null}
           </>
         )}
-        {isAtomic ? <RecurrenceChoice /> : null}
+        {oneOff ? <input type="hidden" name="recurrence" value="one_off" /> : null}
         {withFloorCeiling ? <FloorCeilingFields /> : null}
-        <p className="text-xs text-muted text-pretty">{meta.blurb}</p>
+        <p className="text-xs text-muted text-pretty">
+          {oneOff
+            ? "Something you already did that moved the needle. It stacks on Evidence and is gone from here tomorrow."
+            : meta.blurb}
+        </p>
         <button
           type="submit"
           className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
@@ -76,50 +88,5 @@ export function AddGoalForm({
         </button>
       </form>
     </details>
-  );
-}
-
-/**
- * Not everything written down as atomic is a vow. A kettlebell workout you did
- * once deserves to be logged and counted, but it should not be on tomorrow's
- * floor asking to be done again. Radios rather than a checkbox, so both
- * outcomes are named on screen instead of one hiding as the unticked default.
- */
-function RecurrenceChoice() {
-  return (
-    <fieldset>
-      <legend className="mb-1 text-[11px] uppercase tracking-wide text-muted">How often</legend>
-      <div className="grid grid-cols-2 gap-2">
-        <Choice value="daily" label="Every day" defaultChecked />
-        <Choice value="one_off" label="Just today" />
-      </div>
-      <p className="mt-1.5 text-xs text-muted text-pretty">
-        Every day is a non-negotiable — it comes back every morning. Just today logs something you
-        already did: it stacks on Evidence and is gone from the floor tomorrow.
-      </p>
-    </fieldset>
-  );
-}
-
-function Choice({
-  value,
-  label,
-  defaultChecked,
-}: {
-  value: string;
-  label: string;
-  defaultChecked?: boolean;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border text-center text-sm text-muted has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:font-medium has-[:checked]:text-accent-fg has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
-      <input
-        type="radio"
-        name="recurrence"
-        value={value}
-        defaultChecked={defaultChecked}
-        className="sr-only"
-      />
-      {label}
-    </label>
   );
 }

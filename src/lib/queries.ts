@@ -802,6 +802,8 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
 export type HabitView = HabitRow & {
   categoryName: string | null;
   categorySlot: number | null;
+  /** The macro goal it serves, if it has been pointed at one. */
+  goalTitle: string | null;
   /** Reps logged today, against target_per_day. */
   todayCount: number;
   doneToday: boolean;
@@ -916,13 +918,22 @@ export async function getHabits(
   const today = on ?? actualToday;
 
   const habitQuery = db.from("habits").select("*").order("sort_order").order("created_at");
-  const [habitsResult, logsResult, categories] = await Promise.all([
+  const [habitsResult, logsResult, categories, goalsResult] = await Promise.all([
     includeArchived ? habitQuery : habitQuery.is("archived_at", null),
     db.from("habit_logs").select("*").order("logged_on", { ascending: false }),
     getCategories(),
+    db.from("goals").select("id, title"),
   ]);
   fail("Loading habits", habitsResult.error);
   fail("Loading habit logs", logsResult.error);
+  fail("Loading goal titles", goalsResult.error);
+
+  const goalTitles = new Map(
+    ((goalsResult.data ?? []) as { id: string; title: string }[]).map((goal) => [
+      goal.id,
+      goal.title,
+    ]),
+  );
 
   const byCategory = new Map(categories.map((category) => [category.id, category]));
   const logs = (logsResult.data ?? []) as HabitLogRow[];
@@ -940,6 +951,7 @@ export async function getHabits(
       ...habit,
       categoryName: category?.name ?? null,
       categorySlot: category?.color_slot ?? null,
+      goalTitle: habit.goal_id ? goalTitles.get(habit.goal_id) ?? null : null,
       todayCount: todayLog?.count ?? 0,
       doneToday: (todayLog?.count ?? 0) >= habit.target_per_day,
       dueToday: isDueOn(habit, today),

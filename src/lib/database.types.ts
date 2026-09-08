@@ -27,6 +27,8 @@ export type HabitRow = {
   name: string;
   detail: string | null;
   category_id: string | null;
+  /** The macro goal this habit serves, if any. */
+  goal_id: string | null;
   repeat_kind: HabitRepeat;
   /** 0 = Sunday. Only meaningful when repeat_kind is "weekdays". */
   weekdays: number[];

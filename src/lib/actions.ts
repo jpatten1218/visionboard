@@ -524,6 +524,7 @@ function habitFields(formData: FormData) {
     name: text(formData.get("name")),
     detail: text(formData.get("detail")),
     category_id: text(formData.get("category_id")),
+    goal_id: text(formData.get("goal_id")),
     repeat_kind: repeatKind,
     // A weekday habit with no days chosen is rejected by the database, so
     // fall back to every day rather than failing the save.

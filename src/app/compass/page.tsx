@@ -20,6 +20,7 @@ import { describeRepeat, SLOT_LABEL } from "@/lib/habits";
 import {
   getCategories,
   getHabits,
+  getMacroTitles,
   getStravaBoard,
   getToday,
   getUniversalGoals,
@@ -30,14 +31,16 @@ import { PULL_QUOTES } from "@/lib/workbook";
 export default async function CompassPage({ searchParams }: PageProps<"/compass">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
-  const [universal, week, categories, { atomic }, habits, strava] = await Promise.all([
-    getUniversalGoals(),
-    getWeek(timeZone),
-    getCategories(),
-    getToday(timeZone),
-    getHabits(timeZone),
-    getStravaBoard(),
-  ]);
+  const [universal, week, categories, { atomic }, habits, strava, macroGoals] =
+    await Promise.all([
+      getUniversalGoals(),
+      getWeek(timeZone),
+      getCategories(),
+      getToday(timeZone),
+      getHabits(timeZone),
+      getStravaBoard(),
+      getMacroTitles(),
+    ]);
 
   return (
     <Screen eyebrow="Part 01" title="Define your direction" quote={PULL_QUOTES.direction}>
@@ -65,12 +68,31 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
       </section>
 
       <section className="mt-9">
+        <div className="mb-4 rounded-2xl border border-border bg-surface-sunk px-4 py-3">
+          <p className="text-sm text-pretty">Three kinds of daily thing, kept apart on purpose.</p>
+          <ol className="mt-2 space-y-1 text-xs text-muted text-pretty">
+            <li>
+              <strong className="font-medium text-foreground">Non-negotiables</strong> — the floor.
+              Every day, no exceptions.
+            </li>
+            <li>
+              <strong className="font-medium text-foreground">Goal habits</strong> — training that
+              serves something on the board. Built and measured, not sworn to.
+            </li>
+            <li>
+              <strong className="font-medium text-foreground">One-offs</strong> — something you did
+              once that moved the needle. Logged on Today, stacked on Evidence, gone tomorrow. They
+              are not kept here.
+            </li>
+          </ol>
+        </div>
+
         <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-atomic">
-          Non-negotiables
+          1 · Non-negotiables
         </h2>
         <p className="mb-3 px-1 text-xs text-muted text-pretty">
-          Your daily floor. These appear at the top of Today every morning — two minutes or less,
-          the things you do even on the days you have nothing.
+          Your daily floor. Every day, no exceptions — two minutes or less, the things you do even
+          on the days you have nothing. They lead Today every morning.
         </p>
 
         {atomic.length === 0 ? (
@@ -168,17 +190,18 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
       </section>
 
       <section className="mt-9">
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">Habits</h2>
+        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-micro">
+          2 · Goal habits
+        </h2>
         <p className="mb-3 px-1 text-xs text-muted text-pretty">
-          Separate from the floor. A habit can run on chosen days and ask for more than one rep,
-          and missing one doesn&apos;t mean the floor gave way. They appear on Today underneath
-          your non-negotiables.
+          The work that moves a goal. These can run on chosen days, ask for more than one rep, and
+          be missed without the floor giving way. They sit under your non-negotiables on Today.
         </p>
 
         {habits.length === 0 ? (
           <EmptyState
             title="No habits yet"
-            body="Reading, cold plunge, an evening walk — anything you want to build and measure without it being a non-negotiable."
+            body="Strength work, runs, cold plunge — the training that serves something on the board, tracked without being sworn to."
           />
         ) : (
           <ul className="space-y-2">
@@ -201,6 +224,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                       <span>{describeRepeat(habit)}</span>
                       {habit.target_per_day > 1 ? <span>{habit.target_per_day}×/day</span> : null}
                       {habit.slot !== "anytime" ? <span>{SLOT_LABEL[habit.slot]}</span> : null}
+                      {habit.goalTitle ? <span>→ {habit.goalTitle}</span> : null}
                     </span>
                   </Link>
                   <span className="shrink-0 text-right">
@@ -226,7 +250,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                     Edit
                   </summary>
                   <div className="mt-2 space-y-3">
-                    <HabitForm categories={categories} habit={habit} />
+                    <HabitForm categories={categories} goals={macroGoals} habit={habit} />
                     <form action={deleteHabit.bind(null, habit.id)}>
                       <button
                         type="submit"
@@ -247,7 +271,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
             + Add a habit
           </summary>
           <div className="border-t border-border px-4 py-3">
-            <HabitForm categories={categories} />
+            <HabitForm categories={categories} goals={macroGoals} />
           </div>
         </details>
       </section>

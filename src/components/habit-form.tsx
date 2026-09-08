@@ -8,9 +8,12 @@ const SELECT_CLASS =
 
 export function HabitForm({
   categories,
+  goals,
   habit,
 }: {
   categories: CategoryRow[];
+  /** Macro goals a habit can be pointed at. */
+  goals: { id: string; title: string }[];
   habit?: HabitRow;
 }) {
   const action = habit ? updateHabit.bind(null, habit.id) : addHabit;
@@ -74,6 +77,23 @@ export function HabitForm({
       </div>
 
       <CategorySelect categories={categories} defaultValue={habit?.category_id ?? ""} />
+
+      {/* What makes it a goal habit rather than a floor: it is in service of
+          something on the board. Optional, because a habit can be worth
+          building before you have named what it is for. */}
+      <label className="block">
+        <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+          In service of
+        </span>
+        <select name="goal_id" defaultValue={habit?.goal_id ?? ""} className={SELECT_CLASS}>
+          <option value="">No goal yet</option>
+          {goals.map((goal) => (
+            <option key={goal.id} value={goal.id}>
+              {goal.title}
+            </option>
+          ))}
+        </select>
+      </label>
       <DateField name="ends_on" label="Stop tracking on (optional)" defaultValue={habit?.ends_on ?? ""} />
 
       <button
