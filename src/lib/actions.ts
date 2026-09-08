@@ -472,19 +472,35 @@ export async function removeGoalImage(goalId: string) {
 }
 
 /** A win that was never on the board. Part 05's pile takes those too. */
+/**
+ * A win that was never on the board. It can carry its photo from the start —
+ * a trip you are writing down afterwards has its picture already, and making
+ * you save first and attach second would be two steps for one thing.
+ */
 export async function addEvidenceEntry(formData: FormData) {
   const title = text(formData.get("title"));
   if (!title) return;
 
   const timeZone = await getTimezone();
   const db = supabaseAdmin();
-  const { error } = await db.from("evidence_entries").insert({
-    title,
-    note: text(formData.get("note")),
-    category_id: text(formData.get("category_id")),
-    happened_on: text(formData.get("happened_on")) ?? todayIn(timeZone),
-  });
+  const { data: created, error } = await db
+    .from("evidence_entries")
+    .insert({
+      title,
+      note: text(formData.get("note")),
+      category_id: text(formData.get("category_id")),
+      happened_on: text(formData.get("happened_on")) ?? todayIn(timeZone),
+    })
+    .select("id")
+    .single();
   assertOk("Adding the evidence", error);
+
+  const file = formData.get("image");
+  if (created && file instanceof File && file.size > 0) {
+    // The win is already saved, so a photo that fails to upload costs the
+    // picture rather than the entry.
+    await attachProofPhoto("entry", created.id, formData);
+  }
   refresh();
 }
 

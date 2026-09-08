@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 
-import { CategorySelect, DateField, Field } from "@/components/goal-card";
+import { AddEvidenceForm } from "@/components/add-evidence-form";
+import { ProofPhotoButton } from "@/components/proof-photo";
 import { EmptyState, Screen } from "@/components/screen";
-import { addEvidenceEntry, deleteEvidenceEntry } from "@/lib/actions";
+import { deleteEvidenceEntry } from "@/lib/actions";
 import { BreadthBar, MomentumCurve } from "@/components/momentum";
 import { ConsistencyRibbon, ProofReel, ProofRow, TrendHero } from "@/components/proof";
 import { categoryColor } from "@/lib/category-color";
@@ -122,24 +124,7 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
           <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
             + Add evidence
           </summary>
-          <form action={addEvidenceEntry} className="space-y-2 border-t border-border px-4 py-3">
-            <Field name="title" label="What you did" required placeholder="Ran the Moab route" />
-            <Field name="note" label="Note" />
-            <div className="grid grid-cols-2 gap-2">
-              <CategorySelect categories={categories} />
-              <DateField name="happened_on" label="When" defaultValue={today} />
-            </div>
-            <p className="text-xs text-muted text-pretty">
-              A one-off: it lands on the stack and never comes back as something to do. Finished
-              goals and logged habits arrive here on their own.
-            </p>
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
-            >
-              Stack it
-            </button>
-          </form>
+          <AddEvidenceForm categories={categories} today={today} />
         </details>
       </section>
 
@@ -189,7 +174,7 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
                 {grouped.get(section)!.map((entry) => (
                   <li
                     key={entry.id}
-                    className="relative flex items-start gap-3 overflow-hidden rounded-xl border border-border bg-surface py-2.5 pl-5 pr-4"
+                    className="relative overflow-hidden rounded-xl border border-border bg-surface"
                   >
                     {/* Same stripe colour as the category wears on the board,
                         so a win is placeable at a glance. */}
@@ -198,6 +183,17 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
                       className="absolute inset-y-0 left-0 w-1"
                       style={{ background: categoryColor(entry.categorySlot) }}
                     />
+                    <div className="flex items-start gap-3 py-2.5 pl-5 pr-4">
+                    {entry.imageUrl ? (
+                      <Image
+                        src={entry.imageUrl}
+                        alt=""
+                        width={88}
+                        height={88}
+                        sizes="44px"
+                        className="h-11 w-11 shrink-0 rounded-lg object-cover"
+                      />
+                    ) : null}
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm leading-snug text-pretty">{entry.title}</span>
                       <span className="mt-0.5 block text-xs text-muted text-pretty">
@@ -221,6 +217,18 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
                           ×
                         </button>
                       </form>
+                    ) : null}
+                    </div>
+                    {/* Everything that can carry a photo offers it here too,
+                        not only the handful in the reel at the top. */}
+                    {entry.photoTarget ? (
+                      <div className="border-t border-border py-1 pl-5 pr-4">
+                        <ProofPhotoButton
+                          target={entry.photoTarget.target}
+                          id={entry.photoTarget.id}
+                          hasPhoto={entry.imageUrl !== null}
+                        />
+                      </div>
                     ) : null}
                   </li>
                 ))}
