@@ -8,6 +8,12 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   : undefined;
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Photos are shrunk in the browser before they are sent, so this is a
+    // safety net rather than the mechanism. Kept under Vercel's own ~4.5MB
+    // request cap, which no config here can raise.
+    serverActions: { bodySizeLimit: "4mb" },
+  },
   images: {
     remotePatterns: supabaseHost
       ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/sign/**" }]

@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
-import { attachProofPhoto, removeProofPhoto } from "@/lib/actions";
+import { attachProofPhoto, removeProofPhoto, uploadGoalImage } from "@/lib/actions";
+import { shrinkImage } from "@/lib/shrink-image";
 
 /**
  * Attaching the photo. A bare file input opens iOS's own sheet — Photo
@@ -23,15 +24,25 @@ export function ProofPhotoButton({
   label?: string;
 }) {
   const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   function choose(files: FileList | null) {
     const file = files?.[0];
     if (!file) return;
-    const data = new FormData();
-    data.set("image", file);
+
     startTransition(async () => {
-      await attachProofPhoto(target, id, data);
+      try {
+        // Shrunk in the browser first: a Server Action body is capped well
+        // below what a phone camera produces, and the failure is a redacted
+        // crash rather than a message you could act on.
+        const data = new FormData();
+        data.set("image", await shrinkImage(file));
+        await attachProofPhoto(target, id, data);
+        setFailed(null);
+      } catch {
+        setFailed("That photo wouldn't upload. Try another.");
+      }
       if (input.current) input.current.value = "";
     });
   }
@@ -62,6 +73,50 @@ export function ProofPhotoButton({
           Remove
         </button>
       ) : null}
+
+      {failed ? <span className="text-xs text-tier-atomic">{failed}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * The vision image on a macro goal. Same mechanics as a proof photo, pointed
+ * at the other column — this is the picture of what you are aiming at.
+ */
+export function VisionPhotoButton({ goalId, hasImage }: { goalId: string; hasImage: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [failed, setFailed] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  function choose(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    startTransition(async () => {
+      try {
+        const data = new FormData();
+        data.set("image", await shrinkImage(file));
+        await uploadGoalImage(goalId, data);
+        setFailed(null);
+      } catch {
+        setFailed("That image wouldn't upload. Try another.");
+      }
+      if (input.current) input.current.value = "";
+    });
+  }
+
+  return (
+    <div>
+      <label className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl bg-accent text-sm font-medium text-accent-fg">
+        <input
+          ref={input}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={(event) => choose(event.target.files)}
+        />
+        {pending ? "Uploading…" : hasImage ? "Choose a new image" : "Choose an image"}
+      </label>
+      {failed ? <p className="mt-1.5 text-xs text-tier-atomic">{failed}</p> : null}
     </div>
   );
 }

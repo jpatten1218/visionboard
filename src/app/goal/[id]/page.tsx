@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AddGoalForm } from "@/components/add-goal-form";
 import { GoalCard } from "@/components/goal-card";
-import { ProofPhotoButton } from "@/components/proof-photo";
+import { ProofPhotoButton, VisionPhotoButton } from "@/components/proof-photo";
 import { Screen } from "@/components/screen";
 import { BlockedBySelect, ChecksSummary, GoalChecks } from "@/components/goal-checks";
 import {
@@ -15,7 +15,6 @@ import {
   removeGoalImage,
   reopenGoal,
   shelveGoal,
-  uploadGoalImage,
 } from "@/lib/actions";
 import { countdown, formatDay, getTimezone, todayIn } from "@/lib/dates";
 import { getCategories, getMacroGoal, getMacroTitles, type GoalNode } from "@/lib/queries";
@@ -176,24 +175,11 @@ function ImageControls({ goalId, hasImage }: { goalId: string; hasImage: boolean
         {hasImage ? "Change image" : "+ Add an image"}
       </summary>
 
-      <form
-        action={uploadGoalImage.bind(null, goalId)}
-        className="space-y-2 border-t border-border px-4 py-3"
-      >
-        <input
-          type="file"
-          name="image"
-          accept="image/*"
-          required
-          className="w-full text-sm text-muted file:mr-3 file:min-h-11 file:rounded-xl file:border-0 file:bg-surface-sunk file:px-4 file:text-sm file:text-foreground"
-        />
-        <button
-          type="submit"
-          className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
-        >
-          Upload
-        </button>
-      </form>
+      {/* Same shrink-then-send path as a completion photo: a raw phone
+          photo is several times the size a Server Action body can carry. */}
+      <div className="border-t border-border px-4 py-3">
+        <VisionPhotoButton goalId={goalId} hasImage={hasImage} />
+      </div>
 
       {hasImage ? (
         <form
