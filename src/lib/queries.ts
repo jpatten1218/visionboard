@@ -298,7 +298,10 @@ export type Labelled = GoalRow & { categoryName: string | null; categorySlot: nu
 export type Horizon = { key: string; label: string; goals: Labelled[] };
 
 export type TodayBoard = {
+  /** The day on screen — today unless you have stepped back to fill one in. */
   today: string;
+  /** The real today, so a back-dated screen can still say so. */
+  actualToday: string;
   /** Step one: the floor. Ticked per day, never "finished". */
   atomic: (Labelled & { doneToday: boolean; streak: number })[];
   /**
@@ -321,11 +324,15 @@ export type TodayBoard = {
  * bucketed by how soon it is due, so the list has a shape instead of being one
  * long backlog. Undated work folds away rather than competing for attention.
  */
-export async function getToday(timeZone: string): Promise<TodayBoard> {
+export async function getToday(timeZone: string, on?: string): Promise<TodayBoard> {
   const db = supabaseAdmin();
-  const today = todayIn(timeZone);
+  const actualToday = todayIn(timeZone);
+  // Everything asked per-day answers for the day on screen; anything asked
+  // about the future — what is overdue, what is still carried — stays
+  // anchored to the real today, which does not move.
+  const today = on ?? actualToday;
   // 60 days is enough history to render any streak worth showing.
-  const window = recentDays(today, 60);
+  const window = recentDays(actualToday, 60);
 
   const [goalsResult, completionsResult, categories] = await Promise.all([
     db
@@ -376,7 +383,11 @@ export async function getToday(timeZone: string): Promise<TodayBoard> {
     .filter((goal) => goal.tier === "atomic" && goal.status === "active")
     .map((goal) => {
       const done = doneByGoal.get(goal.id) ?? new Set<string>();
-      return { ...label(goal), doneToday: done.has(today), streak: streakEndingAt(done, today) };
+      return {
+        ...label(goal),
+        doneToday: done.has(today),
+        streak: streakEndingAt(done, actualToday),
+      };
     });
   // A one-off belongs to the day it was written and no other. Yesterday's is
   // not deleted — it keeps its completion on Evidence — it simply stops
@@ -394,11 +405,11 @@ export async function getToday(timeZone: string): Promise<TodayBoard> {
 
   const committed = workable.filter((goal) => goal.planned_on === today).sort(byTargetDate);
   const carried = workable
-    .filter((goal) => goal.planned_on !== null && goal.planned_on < today)
+    .filter((goal) => goal.planned_on !== null && goal.planned_on < actualToday)
     .sort(byTargetDate);
 
   const uncommitted = workable.filter((goal) => goal.planned_on === null).sort(byTargetDate);
-  const weekEnd = weekEndOf(today);
+  const weekEnd = weekEndOf(actualToday);
   const dated = uncommitted.filter((goal) => goal.target_on !== null);
 
   // One concrete next action per micro goal: its first open mini, or the
@@ -414,9 +425,9 @@ export async function getToday(timeZone: string): Promise<TodayBoard> {
     .filter((goal) => goal.tier === "micro")
     .map((micro) => minisByParent.get(micro.id)?.[0] ?? micro);
 
-  const overdue = dated.filter((goal) => goal.target_on! < today);
+  const overdue = dated.filter((goal) => goal.target_on! < actualToday);
   const dueThisWeek = dated.filter(
-    (goal) => goal.target_on! >= today && goal.target_on! <= weekEnd,
+    (goal) => goal.target_on! >= actualToday && goal.target_on! <= weekEnd,
   );
 
   // A goal already listed as overdue or due shouldn't appear twice.
@@ -445,6 +456,7 @@ export async function getToday(timeZone: string): Promise<TodayBoard> {
 
   return {
     today,
+    actualToday,
     atomic,
     oneOffs,
     committed,
@@ -891,9 +903,14 @@ function summariseHabit(
   };
 }
 
-export async function getHabits(timeZone: string, includeArchived = false): Promise<HabitView[]> {
+export async function getHabits(
+  timeZone: string,
+  includeArchived = false,
+  on?: string,
+): Promise<HabitView[]> {
   const db = supabaseAdmin();
-  const today = todayIn(timeZone);
+  const actualToday = todayIn(timeZone);
+  const today = on ?? actualToday;
 
   const habitQuery = db.from("habits").select("*").order("sort_order").order("created_at");
   const [habitsResult, logsResult, categories] = await Promise.all([
@@ -927,7 +944,9 @@ export async function getHabits(timeZone: string, includeArchived = false): Prom
       loggedDates: mine
         .filter((log) => log.count >= habit.target_per_day)
         .map((log) => log.logged_on),
-      ...summariseHabit(habit, mine, today),
+      // The streak and the rates are about where the habit stands now, not
+      // about the day you happen to be filling in.
+      ...summariseHabit(habit, mine, actualToday),
     };
   });
 }

@@ -1,5 +1,5 @@
 import { SwipeToComplete } from "@/components/swipe-to-complete";
-import { completeGoal, deleteGoal, updateGoal } from "@/lib/actions";
+import { completeGoal, completeGoalOn, deleteGoal, updateGoal } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import type { CategoryRow, GoalRow } from "@/lib/database.types";
 import { formatDay } from "@/lib/dates";
@@ -25,18 +25,28 @@ export function GoalCard({
   goal,
   category,
   categories,
+  completeOn,
   children,
 }: {
   goal: GoalRow;
   category?: CategoryRow | null;
   /** Supplied for macro goals, which are the tier that carries a category. */
   categories?: CategoryRow[];
+  /** Set when filling in a past day, so finishing it is dated to that day. */
+  completeOn?: string;
   children?: React.ReactNode;
 }) {
   const isMacro = goal.tier === "macro";
 
   return (
-    <SwipeToComplete onComplete={completeGoal.bind(null, goal.id)} actionLabel="Evidence">
+    <SwipeToComplete
+      onComplete={
+        completeOn
+          ? completeGoalOn.bind(null, goal.id, completeOn)
+          : completeGoal.bind(null, goal.id)
+      }
+      actionLabel="Evidence"
+    >
       <article className="relative overflow-hidden rounded-2xl">
         {/* The tier stripe replaces the workbook's sticky colour. */}
         <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${TIER_BORDER[goal.tier]}`} />

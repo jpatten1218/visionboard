@@ -1,8 +1,10 @@
 import { AddGoalForm } from "@/components/add-goal-form";
 import { CategorySelect, Field, FloorCeilingFields, GoalCard } from "@/components/goal-card";
+import { DayNav } from "@/components/day-nav";
 import { HabitRow } from "@/components/habit-row";
 import { EmptyState, Screen } from "@/components/screen";
 import {
+  completeGoalOn,
   deleteGoal,
   planForDay,
   toggleHabitDay,
@@ -10,7 +12,15 @@ import {
   updateGoal,
 } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import { countdown, formatDay, getTimezone } from "@/lib/dates";
+import {
+  BACKFILL_DAYS,
+  countdown,
+  formatDay,
+  getTimezone,
+  nextDay,
+  recentDays,
+  todayIn,
+} from "@/lib/dates";
 import { getCategories, getHabits, getToday, type Labelled } from "@/lib/queries";
 
 /**
@@ -19,13 +29,30 @@ import { getCategories, getHabits, getToday, type Labelled } from "@/lib/queries
  */
 const COMMITMENT_GUIDE = 3;
 
-export default async function TodayPage() {
+/** The day the screen is showing, kept inside the window you can fill in. */
+function dayOnScreen(requested: string | undefined, actualToday: string): string {
+  if (!requested || !/^\d{4}-\d{2}-\d{2}$/.test(requested)) return actualToday;
+  // No filling in the future, and no wandering back through months of days
+  // you were never going to remember anyway.
+  return recentDays(actualToday, BACKFILL_DAYS).includes(requested) ? requested : actualToday;
+}
+
+export default async function TodayPage({ searchParams }: PageProps<"/today">) {
+  const params = await searchParams;
   const timeZone = await getTimezone();
+  const actualToday = todayIn(timeZone);
+  const on = dayOnScreen(typeof params.on === "string" ? params.on : undefined, actualToday);
+  const isToday = on === actualToday;
+
   const [
     { today, atomic, oneOffs, committed, carried, candidates, movedToday },
     categories,
     habits,
-  ] = await Promise.all([getToday(timeZone), getCategories(), getHabits(timeZone)]);
+  ] = await Promise.all([
+    getToday(timeZone, on),
+    getCategories(),
+    getHabits(timeZone, false, on),
+  ]);
 
   // Habits sit under the floor: they are built and measured, not sworn to.
   const dueHabits = habits.filter((habit) => habit.dueToday);
@@ -37,8 +64,18 @@ export default async function TodayPage() {
   // keep every day, and a kettlebell workout you did once cannot flatter it.
   const floorGoals = [...atomic, ...oneOffs];
 
+  const earliest = recentDays(actualToday, BACKFILL_DAYS)[0];
+  const previous = recentDays(today, 2)[0];
+
   return (
-    <Screen eyebrow={formatDay(today)} title="Run the day.">
+    <Screen eyebrow={formatDay(today)} title={isToday ? "Run the day." : "Fill in the day."}>
+      <DayNav
+        on={today}
+        previous={previous >= earliest ? previous : null}
+        following={isToday ? null : nextDay(today)}
+        isToday={isToday}
+      />
+
       <ol className="space-y-9">
         <Step
           n={1}
@@ -156,12 +193,16 @@ export default async function TodayPage() {
 
         <Step
           n={2}
-          title="Today's work"
+          title={isToday ? "Today's work" : "That day's work"}
           note={
             committed.length === 0
-              ? "Nothing chosen yet — pick from the board below"
+              ? isToday
+                ? "Nothing chosen yet — pick from the board below"
+                : "Nothing was chosen for that day"
               : `${committed.length} chosen${
-                  committed.length > COMMITMENT_GUIDE ? " — that's a lot for one day" : ""
+                  isToday && committed.length > COMMITMENT_GUIDE
+                    ? " — that's a lot for one day"
+                    : ""
                 }`
           }
         >
@@ -169,9 +210,9 @@ export default async function TodayPage() {
             <ul className="space-y-2">
               {committed.map((goal) => (
                 <li key={goal.id}>
-                  <GoalCard goal={goal}>
+                  <GoalCard goal={goal} completeOn={isToday ? undefined : today}>
                     <div className="mt-2 flex items-center justify-between gap-3">
-                      <Meta goal={goal} today={today} />
+                      <Meta goal={goal} today={actualToday} />
                       <form action={unplanGoal.bind(null, goal.id)}>
                         <button type="submit" className="min-h-8 shrink-0 text-xs text-muted">
                           Put back
@@ -184,7 +225,7 @@ export default async function TodayPage() {
             </ul>
           ) : null}
 
-          {carried.length > 0 ? (
+          {isToday && carried.length > 0 ? (
             <div className="mt-3 rounded-2xl border border-border bg-surface-sunk px-4 py-3">
               <p className="text-sm text-pretty">
                 {carried.length} {carried.length === 1 ? "thing" : "things"} you picked earlier and
@@ -215,7 +256,7 @@ export default async function TodayPage() {
 
           <details open={committed.length === 0} className="mt-3">
             <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-2xl border border-dashed border-border px-4 text-sm text-muted marker:hidden">
-              + Pull from the board
+              {isToday ? "+ Pull from the board" : "+ Mark something you finished that day"}
             </summary>
             <div className="mt-3 space-y-5">
               {candidates.length === 0 ? (
@@ -243,15 +284,28 @@ export default async function TodayPage() {
                             <span className="block text-sm leading-snug text-pretty">
                               {goal.title}
                             </span>
-                            <Meta goal={goal} today={today} />
+                            <Meta goal={goal} today={actualToday} />
                           </span>
-                          <form action={planForDay.bind(null, goal.id, today)}>
+                          {/* On today this is a commitment; on a day already
+                              gone it can only be a record of what happened,
+                              so it finishes the goal dated to that day. */}
+                          <form
+                            action={
+                              isToday
+                                ? planForDay.bind(null, goal.id, today)
+                                : completeGoalOn.bind(null, goal.id, today)
+                            }
+                          >
                             <button
                               type="submit"
-                              aria-label={`Pull ${goal.title} onto today`}
+                              aria-label={
+                                isToday
+                                  ? `Pull ${goal.title} onto today`
+                                  : `Mark ${goal.title} finished on ${formatDay(today)}`
+                              }
                               className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-xs font-medium text-accent-fg"
                             >
-                              Today
+                              {isToday ? "Today" : "Did it"}
                             </button>
                           </form>
                         </li>
@@ -266,17 +320,20 @@ export default async function TodayPage() {
 
         <Step
           n={3}
-          title="Close the day"
+          title={isToday ? "Close the day" : "What moved that day"}
           note={
             movedToday.length === 0
-              ? "Nothing logged yet"
-              : `${movedToday.length} ${movedToday.length === 1 ? "thing" : "things"} moved today`
+              ? isToday
+                ? "Nothing logged yet"
+                : "Nothing logged for that day"
+              : `${movedToday.length} ${movedToday.length === 1 ? "thing" : "things"} moved`
           }
         >
           {movedToday.length === 0 ? (
             <p className="px-1 text-sm text-muted text-pretty">
-              Bad day? You still move. One sticky worth of effort. Some days, not making things
-              worse is a win.
+              {isToday
+                ? "Bad day? You still move. One sticky worth of effort. Some days, not making things worse is a win."
+                : "Nothing on the record for that day. Tick what you actually did above and it lands where it should have."}
             </p>
           ) : (
             <ul className="space-y-1.5">
@@ -292,7 +349,8 @@ export default async function TodayPage() {
             </ul>
           )}
           <p className="mt-3 px-1 text-xs text-muted text-pretty">
-            Everything here is already stacked on Evidence. Add anything else that happened there.
+            Everything here is already stacked on Evidence{isToday ? "" : ", dated to that day"}.
+            Add anything else that happened there.
           </p>
         </Step>
       </ol>

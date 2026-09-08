@@ -120,6 +120,48 @@ export function countdown(targetOn: string, today: string): { label: string; ove
   return { label: `${Math.round(months / 12)} years`, overdue: false };
 }
 
+/** How far back the daily screen will let you go to fill something in. */
+export const BACKFILL_DAYS = 30;
+
+/** The zone's offset from UTC at a given instant, in milliseconds. */
+function offsetMsAt(instant: Date, timeZone: string): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      hour12: false,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(instant)
+      .map((part) => [part.type, part.value]),
+  );
+  const wallClock = Date.UTC(
+    Number(parts.year),
+    Number(parts.month) - 1,
+    Number(parts.day),
+    // Some locales render midnight as hour 24.
+    Number(parts.hour) % 24,
+    Number(parts.minute),
+    Number(parts.second),
+  );
+  return wallClock - instant.getTime();
+}
+
+/**
+ * The instant that reads as midday on `isoDate` in the given zone. Backdating
+ * a completion needs a timestamp, and midday is the hour furthest from either
+ * edge of the day, so no offset or daylight-saving shift can push it onto the
+ * date either side.
+ */
+export function localNoonOf(isoDate: string, timeZone: string): string {
+  const guess = new Date(`${isoDate}T12:00:00Z`);
+  return new Date(guess.getTime() - offsetMsAt(guess, timeZone)).toISOString();
+}
+
 /** "August 2026", from a YYYY-MM string. */
 export function formatMonth(isoMonth: string): string {
   return new Intl.DateTimeFormat("en-US", {

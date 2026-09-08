@@ -13,7 +13,14 @@ import type {
   ProgramCadence,
   ProgramStatus,
 } from "@/lib/database.types";
-import { TIMEZONE_COOKIE, getTimezone, isValidTimezone, todayIn, weekStartOf } from "@/lib/dates";
+import {
+  TIMEZONE_COOKIE,
+  getTimezone,
+  isValidTimezone,
+  localNoonOf,
+  todayIn,
+  weekStartOf,
+} from "@/lib/dates";
 import { getAvoidanceBoard } from "@/lib/queries";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 
@@ -233,6 +240,24 @@ export async function completeGoal(id: string) {
   const { error } = await db
     .from("goals")
     .update({ status: "done", completed_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("is_recurring", false);
+  assertOk("Completing the goal", error);
+  refresh();
+}
+
+/**
+ * Marks a goal done as of a day that has already passed, for the evening you
+ * finished something and forgot to say so. A separate action rather than an
+ * optional argument on completeGoal: that one is bound with one argument and
+ * handed the form data as its second, so an optional date there would be
+ * filled with a FormData object.
+ */
+export async function completeGoalOn(id: string, day: string) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goals")
+    .update({ status: "done", completed_at: localNoonOf(day, await getTimezone()) })
     .eq("id", id)
     .eq("is_recurring", false);
   assertOk("Completing the goal", error);
