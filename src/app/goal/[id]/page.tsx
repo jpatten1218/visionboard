@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AddGoalForm } from "@/components/add-goal-form";
 import { GoalCard } from "@/components/goal-card";
+import { ProofPhotoButton } from "@/components/proof-photo";
 import { Screen } from "@/components/screen";
 import { BlockedBySelect, ChecksSummary, GoalChecks } from "@/components/goal-checks";
 import {
@@ -128,16 +129,27 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
             {done.map((micro) => (
               <li
                 key={micro.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-surface-sunk px-4 py-2.5"
+                className="rounded-xl border border-border bg-surface-sunk px-4 py-2.5"
               >
-                <span className="min-w-0 flex-1 text-sm text-muted line-through">
-                  {micro.title}
-                </span>
-                <form action={reopenGoal.bind(null, micro.id)}>
-                  <button type="submit" className="min-h-8 text-xs text-muted">
-                    Undo
-                  </button>
-                </form>
+                <div className="flex items-center gap-3">
+                  <span className="min-w-0 flex-1 text-sm text-muted line-through">
+                    {micro.title}
+                  </span>
+                  <form action={reopenGoal.bind(null, micro.id)}>
+                    <button type="submit" className="min-h-8 text-xs text-muted">
+                      Undo
+                    </button>
+                  </form>
+                </div>
+                {/* The moment you have just finished something is the moment
+                    the photo exists. Offering it here rather than mid-swipe
+                    keeps completing a goal one gesture. */}
+                <ProofPhotoButton
+                  target="goal"
+                  id={micro.id}
+                  hasPhoto={micro.completion_image_path !== null}
+                  label="Add a photo of it"
+                />
               </li>
             ))}
           </ul>

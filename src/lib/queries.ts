@@ -496,6 +496,10 @@ export type EvidenceEntry = {
   /** Palette slot of the category, so Evidence matches the board's colours. */
   categorySlot: number | null;
   kind: "finished" | "logged" | "added" | "habit";
+  /** Signed URL of the proof photo, when one has been attached. */
+  imageUrl: string | null;
+  /** What a photo would attach to. Null for wins that cannot carry one. */
+  photoTarget: { target: "goal" | "entry"; id: string } | null;
 };
 
 /**
@@ -568,7 +572,15 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     return labelFor(null);
   }
 
-  const finished: EvidenceEntry[] = ((finishedResult.data ?? []) as GoalRow[]).map((goal) => ({
+  const finishedGoals = (finishedResult.data ?? []) as GoalRow[];
+  const addedRows = (addedResult.data ?? []) as EvidenceEntryRow[];
+
+  const signed = await signImages([
+    ...finishedGoals.map((goal) => goal.completion_image_path ?? ""),
+    ...addedRows.map((row) => row.image_path ?? ""),
+  ]);
+
+  const finished: EvidenceEntry[] = finishedGoals.map((goal) => ({
     id: `goal:${goal.id}`,
     title: goal.title,
     tier: goal.tier,
@@ -576,6 +588,8 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     note: goal.detail,
     ...categoryOfGoal(goal.id),
     kind: "finished",
+    imageUrl: goal.completion_image_path ? signed.get(goal.completion_image_path) ?? null : null,
+    photoTarget: { target: "goal", id: goal.id },
   }));
 
   type JoinedCompletion = GoalCompletionRow & {
@@ -593,9 +607,11 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
       note: row.note,
       ...categoryOfGoal(row.goal_id),
       kind: "logged",
+      imageUrl: null,
+      photoTarget: null,
     }));
 
-  const added: EvidenceEntry[] = ((addedResult.data ?? []) as EvidenceEntryRow[]).map((entry) => ({
+  const added: EvidenceEntry[] = addedRows.map((entry) => ({
     id: `added:${entry.id}`,
     title: entry.title,
     tier: null,
@@ -603,6 +619,8 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     note: entry.note,
     ...labelFor(entry.category_id),
     kind: "added",
+    imageUrl: entry.image_path ? signed.get(entry.image_path) ?? null : null,
+    photoTarget: { target: "entry", id: entry.id },
   }));
 
   // A habit day only counts once the day's target was actually met — a
@@ -623,6 +641,8 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
       note: log.note,
       ...labelFor(habit!.category_id),
       kind: "habit" as const,
+      imageUrl: null,
+      photoTarget: null,
     }));
 
   return [...finished, ...logged, ...added, ...habitWins]
@@ -1076,6 +1096,80 @@ export async function getNonNegotiable(
       today,
     ),
   };
+}
+
+export type EvidenceStats = {
+  total: number;
+  /** Wins in the trailing 30 days, and in the 30 before that. */
+  last30: number;
+  prior30: number;
+  /** Days with at least one win, over the same two windows. */
+  activeLast30: number;
+  activePrior30: number;
+  /** Newest first, capped — the named wins the page leads with. */
+  reel: EvidenceEntry[];
+  /** One older win worth being reminded of, if there is one. */
+  resurfaced: EvidenceEntry | null;
+  /** Wins per day for the trailing 84 days, oldest first. */
+  ribbon: { day: string; count: number }[];
+};
+
+/**
+ * The numbers the proof page leads with. Growth rather than accumulation: a
+ * running total is static, whereas "forty-seven this month against two last
+ * month" is the fact that actually lifts a bad day.
+ */
+export function summariseEvidence(entries: EvidenceEntry[], today: string): EvidenceStats {
+  const last30Days = new Set(recentDays(today, 30));
+  const prior30Days = new Set(recentDays(today, 60).slice(0, 30));
+
+  const inLast30 = entries.filter((entry) => last30Days.has(entry.on));
+  const inPrior30 = entries.filter((entry) => prior30Days.has(entry.on));
+
+  const days = recentDays(today, 84);
+  const perDay = new Map<string, number>();
+  for (const entry of entries) perDay.set(entry.on, (perDay.get(entry.on) ?? 0) + 1);
+
+  // Newest first, and never the same title twice — five variations of "Zn 2"
+  // would waste the one part of the page that speaks in specifics.
+  const seen = new Set<string>();
+  const reel: EvidenceEntry[] = [];
+  for (const entry of [...entries].sort((a, b) => b.on.localeCompare(a.on))) {
+    if (seen.has(entry.title)) continue;
+    seen.add(entry.title);
+    reel.push(entry);
+    if (reel.length === 6) break;
+  }
+
+  // Something from further back than a fortnight, so the pile is not just the
+  // last two weeks read twice. A photo earns its place first.
+  const candidates = entries.filter((entry) => !reel.includes(entry));
+  const withPhoto = candidates.filter((entry) => entry.imageUrl);
+  const pool = withPhoto.length > 0 ? withPhoto : candidates;
+
+  return {
+    total: entries.length,
+    last30: inLast30.length,
+    prior30: inPrior30.length,
+    activeLast30: new Set(inLast30.map((entry) => entry.on)).size,
+    activePrior30: new Set(inPrior30.map((entry) => entry.on)).size,
+    reel,
+    // Deterministic per day rather than random per render, so it does not
+    // shuffle under you every time the page revalidates.
+    resurfaced:
+      pool.length === 0
+        ? null
+        : pool[Math.abs(hashOf(today)) % pool.length],
+    ribbon: days.map((day) => ({ day, count: perDay.get(day) ?? 0 })),
+  };
+}
+
+function hashOf(value: string): number {
+  let hash = 0;
+  for (let index = 0; index < value.length; index++) {
+    hash = (hash * 31 + value.charCodeAt(index)) | 0;
+  }
+  return hash;
 }
 
 export type StravaBoard = {

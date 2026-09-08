@@ -129,7 +129,10 @@ export type GoalRow = {
   board_x: number | null;
   board_y: number | null;
   sort_order: number;
+  /** The picture of what you are aiming at. */
   image_path: string | null;
+  /** The picture of it actually happening, attached when it was finished. */
+  completion_image_path: string | null;
   completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -142,6 +145,8 @@ export type EvidenceEntryRow = {
   note: string | null;
   category_id: string | null;
   happened_on: string;
+  /** Photo attached to the win. */
+  image_path: string | null;
   created_at: string;
 };
 

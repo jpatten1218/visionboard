@@ -341,16 +341,19 @@ const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
  * Attaches a picture to a macro goal. It is a vision board — a photo of the
  * thing does work that a sentence does not.
  */
-export async function uploadGoalImage(goalId: string, formData: FormData) {
-  const file = formData.get("image");
-  if (!(file instanceof File) || file.size === 0) return;
-
+function assertImage(file: File) {
   if (!IMAGE_TYPES.includes(file.type)) {
     throw new Error(`That file type isn't supported (${file.type || "unknown"}).`);
   }
   if (file.size > MAX_IMAGE_BYTES) {
     throw new Error("That image is over 8MB. Try a smaller one.");
   }
+}
+
+export async function uploadGoalImage(goalId: string, formData: FormData) {
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) return;
+  assertImage(file);
 
   const db = supabaseAdmin();
   const { data: existing, error: readError } = await db
@@ -379,6 +382,76 @@ export async function uploadGoalImage(goalId: string, formData: FormData) {
   if (existing?.image_path) {
     await db.storage.from(IMAGE_BUCKET).remove([existing.image_path]);
   }
+  refresh();
+}
+
+/** Where a proof photo lives for each kind of win. */
+async function readProofPath(target: "goal" | "entry", id: string): Promise<string | null> {
+  const db = supabaseAdmin();
+  if (target === "goal") {
+    const { data, error } = await db
+      .from("goals")
+      .select("completion_image_path")
+      .eq("id", id)
+      .maybeSingle();
+    assertOk("Finding the goal", error);
+    return data?.completion_image_path ?? null;
+  }
+  const { data, error } = await db
+    .from("evidence_entries")
+    .select("image_path")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the win", error);
+  return data?.image_path ?? null;
+}
+
+async function writeProofPath(target: "goal" | "entry", id: string, path: string | null) {
+  const db = supabaseAdmin();
+  const { error } =
+    target === "goal"
+      ? await db.from("goals").update({ completion_image_path: path }).eq("id", id)
+      : await db.from("evidence_entries").update({ image_path: path }).eq("id", id);
+  assertOk("Saving the photo", error);
+}
+
+/**
+ * The photo of it actually happening. Kept apart from the vision image: one
+ * is what you were aiming at, the other is proof you got there, and a goal
+ * can carry both. Evidence entries take the same treatment, so a win that was
+ * never on the board can carry a picture too.
+ */
+export async function attachProofPhoto(
+  target: "goal" | "entry",
+  id: string,
+  formData: FormData,
+) {
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) return;
+  assertImage(file);
+
+  const previous = await readProofPath(target, id);
+
+  const extension = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
+  const path = `proof/${id}/${crypto.randomUUID()}.${extension}`;
+
+  const db = supabaseAdmin();
+  const { error: uploadError } = await db.storage
+    .from(IMAGE_BUCKET)
+    .upload(path, file, { contentType: file.type });
+  assertOk("Uploading the photo", uploadError);
+
+  await writeProofPath(target, id, path);
+
+  // Best effort: an orphaned old file is untidy, not broken.
+  if (previous) await db.storage.from(IMAGE_BUCKET).remove([previous]);
+  refresh();
+}
+
+export async function removeProofPhoto(target: "goal" | "entry", id: string) {
+  const previous = await readProofPath(target, id);
+  await writeProofPath(target, id, null);
+  if (previous) await supabaseAdmin().storage.from(IMAGE_BUCKET).remove([previous]);
   refresh();
 }
 

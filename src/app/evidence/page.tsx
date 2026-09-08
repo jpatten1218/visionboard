@@ -3,15 +3,16 @@ import Link from "next/link";
 import { CategorySelect, DateField, Field } from "@/components/goal-card";
 import { EmptyState, Screen } from "@/components/screen";
 import { addEvidenceEntry, deleteEvidenceEntry } from "@/lib/actions";
-import {
-  BreadthBar,
-  EvidenceStack,
-  MilestoneMeter,
-  MomentumCurve,
-} from "@/components/momentum";
+import { BreadthBar, MomentumCurve } from "@/components/momentum";
+import { ConsistencyRibbon, ProofReel, ProofRow, TrendHero } from "@/components/proof";
 import { categoryColor } from "@/lib/category-color";
 import { formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
-import { getCategories, getEvidence, type EvidenceEntry } from "@/lib/queries";
+import {
+  getCategories,
+  getEvidence,
+  summariseEvidence,
+  type EvidenceEntry,
+} from "@/lib/queries";
 import { PULL_QUOTES, TIERS } from "@/lib/workbook";
 
 export default async function EvidencePage({ searchParams }: PageProps<"/evidence">) {
@@ -23,6 +24,7 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
   const [entries, categories] = await Promise.all([getEvidence(timeZone), getCategories()]);
+  const stats = summariseEvidence(entries, today);
 
   const stackedToday = entries.filter((entry) => entry.on === today);
   // A group holding something from today opens itself, so the newest win is
@@ -32,11 +34,6 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
       groupByCategory ? entry.categoryName ?? "Uncategorised" : entry.on,
     ),
   );
-
-  const last7 = new Set(recentDays(today, 7));
-  const activeLast7 = new Set(
-    entries.filter((entry) => last7.has(entry.on)).map((entry) => entry.on),
-  ).size;
 
   const last30 = new Set(recentDays(today, 30));
   const recent30 = entries.filter((entry) => last30.has(entry.on));
@@ -71,35 +68,40 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
       title="Evidence of progress"
       quote={PULL_QUOTES.progress}
     >
-      {/* The hero figure — every number on this page is one that can only go
-          up. Proportional figures, not tabular: a standalone value at display
-          size looks loose when every digit is forced to a zero's width. */}
-      <div className="flex items-baseline gap-2">
-        <span className="text-5xl font-semibold">{entries.length}</span>
-        <span className="text-sm text-muted">
-          {entries.length === 1 ? "win stacked" : "wins stacked"}
-        </span>
-      </div>
-      <MilestoneMeter total={entries.length} />
+      <TrendHero stats={stats} />
 
-      {/* Groups are folded by default, which meant a win you had just logged
-          vanished into a closed section with nothing to show it landed. */}
-      {stackedToday.length > 0 ? (
-        <p className="mt-4 rounded-2xl border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-pretty">
-          <strong className="font-medium">
-            {stackedToday.length} stacked today:
-          </strong>{" "}
-          {stackedToday.map((entry) => entry.title).join(" · ")}
-        </p>
+      {/* The specifics, above every chart. An aggregate does not reach you on
+          a bad day; a named thing you actually did does. */}
+      {stats.reel.length > 0 ? (
+        <section className="mt-6">
+          <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
+            {stackedToday.length > 0
+              ? `${stackedToday.length} stacked today`
+              : "What you have actually done"}
+          </h2>
+          <ProofReel entries={stats.reel} today={today} />
+        </section>
       ) : null}
 
-      <section className="mt-7">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">The stack</h2>
-        <EvidenceStack entries={entries} />
-      </section>
+      {/* One thing from further back, so the pile is not just the last
+          fortnight read twice. */}
+      {stats.resurfaced ? (
+        <section className="mt-4">
+          <ul>
+            <ProofRow entry={stats.resurfaced} today={today} resurfaced />
+          </ul>
+        </section>
+      ) : null}
 
       {entries.length > 0 ? (
         <>
+          <section className="mt-7">
+            <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
+              Consistency
+            </h2>
+            <ConsistencyRibbon stats={stats} today={today} />
+          </section>
+
           <section className="mt-7">
             <h2 className="mb-1 text-[11px] uppercase tracking-[0.16em] text-muted">Momentum</h2>
             <MomentumCurve entries={entries} today={today} />
@@ -112,11 +114,6 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
             <BreadthBar entries={recent30} label={breadthLabel} />
           </section>
 
-          <p className="mt-5 rounded-2xl border border-border bg-surface-sunk px-4 py-3 text-sm text-pretty">
-            {activeLast7 === 0
-              ? "Nothing logged in the last seven days — but everything above still happened. Move one thing today."
-              : `You moved something on ${activeLast7} of the last 7 days.`}
-          </p>
         </>
       ) : null}
 
