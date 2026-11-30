@@ -38,7 +38,7 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
 
   return (
     <Screen eyebrow={macro.category?.name ?? "Macro goal"} title={macro.title}>
-      <Link href="/" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted">
+      <Link href="/board" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted">
         ← All goals
       </Link>
 

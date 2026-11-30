@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/", label: "Board", icon: "M4 5h16M4 12h10M4 19h6" },
+  { href: "/board", label: "Board", icon: "M4 5h16M4 12h10M4 19h6" },
   { href: "/today", label: "Today", icon: "M5 12l4 4L19 7" },
   { href: "/evidence", label: "Evidence", icon: "M4 19V9m5 10V5m5 14v-7m5 7V8" },
   { href: "/programs", label: "Programs", icon: "M4 5.5A1.5 1.5 0 015.5 4H19v16H5.5A1.5 1.5 0 014 18.5zM8 8h7M8 12h7" },
