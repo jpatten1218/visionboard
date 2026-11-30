@@ -109,6 +109,15 @@ export type GoalRow = {
   planned_on: string | null;
   /** The Monday of the week this step was committed to in the weekly review. */
   committed_week: string | null;
+  /** The one number the goal is measured by: "workouts", out of a target. */
+  measure_label: string | null;
+  measure_target: number | null;
+  /** The count, when it is kept by hand. */
+  measure_value: number;
+  /** "manual", or "habits" to count the days the goal's habits were done. */
+  measure_source: string;
+  /** The day counting began, for a habit-fed measure. */
+  measure_since: string | null;
   title: string;
   detail: string | null;
   domain: GoalDomain;

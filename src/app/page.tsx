@@ -225,6 +225,22 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     floor: atomic.length > 0,
   };
 
+  // One notice at most above the scoreboard, and the most useful one. A
+  // stack of cards is a second list to get through before the first.
+  const notice: "setup" | "paused" | "back" | "rightsize" | "review" | null = !isToday
+    ? null
+    : !setupDone(setup)
+      ? "setup"
+      : paused
+        ? "paused"
+        : returning || memory
+          ? "back"
+          : oversized.length > 3
+            ? "rightsize"
+            : week.due
+              ? "review"
+              : null;
+
   return (
     <Screen
       eyebrow={monthDay(today)}
@@ -235,7 +251,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     >
       <WeekStrip strip={momentum.strip} on={today} today={actualToday} />
 
-      {isToday && !setupDone(setup) ? (
+      {notice === "setup" ? (
         <StartHere
           setup={setup}
           categories={categories}
@@ -260,9 +276,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
       {/* Asked once, while the list is asking for more than a day holds: it
           is the thing most likely to make someone stop opening the app, so
           it comes before the weekly review. */}
-      {oversized.length > 3 && isToday && !paused && !returning ? (
+      {notice === "rightsize" ? (
         <RightSize habits={oversized.map((habit) => ({ id: habit.id, name: habit.name }))} />
-      ) : isToday && week.due && !returning ? (
+      ) : notice === "review" ? (
         <Link href="/review" className="card pressable mb-4 flex items-center gap-3.5 px-4 py-3.5">
           <span
             aria-hidden
@@ -304,7 +320,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         </Link>
       ) : null}
 
-      {paused && momentum.pause ? (
+      {notice === "paused" && momentum.pause ? (
         <div className="card mb-4 flex items-center gap-3.5 px-4 py-3.5">
           <span
             aria-hidden
@@ -333,7 +349,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
 
       {/* Coming back, or the morning after a miss: what is already true comes
           before anything is asked. One card, so the floor stays in reach. */}
-      {returning || memory ? (
+      {notice === "back" ? (
         <div className="card animate-rise mb-4 overflow-hidden">
           {returning ? (
             <div className="px-5 pb-3.5 pt-4">

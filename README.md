@@ -40,6 +40,9 @@ goal, a parked idea — from any screen.
   what got in the way and the plan for it, then up to three commitments, one
   per goal. The plan and the commitments sit on Today all week, and the next
   review opens on how they went.
+- **A goal has a number.** "37 of 150 workouts", "3 of 4 trips booked":
+  counted with a tap, or by the goal's own habits. It leads the goal's cover;
+  steps ticked is only the stand-in until a goal has one. (`src/lib/measure.ts`)
 - **Every goal has a next step and a plan.** Why it matters, what will get in
   the way, and what you will do when it does. A goal that has gone quiet asks
   for a decision: still on, shelve, or make it smaller.

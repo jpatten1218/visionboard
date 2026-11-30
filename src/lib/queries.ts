@@ -13,6 +13,7 @@ import {
   type Trackable,
   type WeekStanding,
 } from "@/lib/habits";
+import { measureOf, type Measure } from "@/lib/measure";
 import { allRows } from "@/lib/paging";
 import { PAUSES_KEY, parsePauses, restDaysOf } from "@/lib/pause";
 import { getStravaAccount, stravaConfigured } from "@/lib/strava";
@@ -45,6 +46,8 @@ export type GoalNode = GoalRow & {
   stalledDays?: number | null;
   /** Title of the goal this one waits on, when it waits on one. */
   blockedByTitle?: string | null;
+  /** The one number it is measured by, when it has been given one. */
+  measure?: Measure | null;
 };
 
 export type MacroStages = {
@@ -55,6 +58,45 @@ export type MacroStages = {
       the only place a pattern in what you abandon can show up. */
   dropped: GoalRow[];
 };
+
+/**
+ * For each goal that habits point at: every day one of them was done, one
+ * entry per habit per day. This is what a habit-fed measure counts.
+ */
+async function habitDaysByGoal(): Promise<Map<string, string[]>> {
+  const db = supabaseAdmin();
+  const { data: habits, error } = await db
+    .from("habits")
+    .select("id, goal_id, target_per_day")
+    .not("goal_id", "is", null);
+  fail("Loading the habits behind a measure", error);
+  const feeders = (habits ?? []) as { id: string; goal_id: string; target_per_day: number }[];
+  if (feeders.length === 0) return new Map();
+
+  const byHabit = new Map(feeders.map((habit) => [habit.id, habit]));
+  const logs = await allRows<Pick<HabitLogRow, "habit_id" | "logged_on" | "count">>(
+    "Loading the days behind a measure",
+    (from, to) =>
+      db
+        .from("habit_logs")
+        .select("habit_id, logged_on, count")
+        .in(
+          "habit_id",
+          feeders.map((habit) => habit.id),
+        )
+        .order("logged_on")
+        .order("id")
+        .range(from, to),
+  );
+
+  const days = new Map<string, string[]>();
+  for (const log of logs) {
+    const habit = byHabit.get(log.habit_id);
+    if (!habit || log.count < habit.target_per_day) continue;
+    days.set(habit.goal_id, [...(days.get(habit.goal_id) ?? []), log.logged_on]);
+  }
+  return days;
+}
 
 /** A macro goal with nothing finished under it for this long has stalled. */
 export const STALLED_AFTER_DAYS = 30;
@@ -162,7 +204,13 @@ export const getPyramid = cache(async function getPyramid(timeZone: string): Pro
   const titleById = new Map(rows.map((row) => [row.id, row.title]));
 
   const today = todayIn(timeZone);
-  const signed = await signImages(roots.map((macro) => macro.image_path ?? ""));
+  const [signed, habitDays] = await Promise.all([
+    signImages(roots.map((macro) => macro.image_path ?? "")),
+    // Only read when some goal counts its habits: most boards never do.
+    roots.some((macro) => macro.measure_target && macro.measure_source === "habits")
+      ? habitDaysByGoal()
+      : new Map<string, string[]>(),
+  ]);
 
   for (const macro of roots) {
     // Movement means something under the goal actually got finished. Falling
@@ -184,6 +232,7 @@ export const getPyramid = cache(async function getPyramid(timeZone: string): Pro
     macro.stalledDays = idleDays > STALLED_AFTER_DAYS ? idleDays : null;
     macro.imageUrl = macro.image_path ? (signed.get(macro.image_path) ?? null) : null;
     macro.blockedByTitle = macro.blocked_by ? (titleById.get(macro.blocked_by) ?? null) : null;
+    macro.measure = measureOf(macro, habitDays.get(macro.id) ?? []);
   }
 
   // Grouped by category so swiping across the board moves through one area of

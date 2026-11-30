@@ -921,3 +921,34 @@ Verified: 119 end-to-end checks on a production build, including the whole
 review from open to closed, a step written inside it, re-opening a closed
 review, and a commitment offered on Today moving the day's count and the
 week's when done.
+
+### Loop 28 — a number on the goal, and a day that looks won
+
+Research this loop: 4DX's "from X to Y by when" and its rule that the
+scoreboard shows the lag measure beside the lead; Acuff's effort counts
+("150 workouts", cut in half if needed); Locke and Latham on feedback
+against the goal being what makes a goal work; Apple Fitness's closed rings
+and Gentler Streak for a day having a visible finished state; and the
+Checkpoint 1 note that Today stacked up to four cards above the first row.
+
+- **Effectiveness — one number per goal.** A goal can be given a measure:
+  how many, of what. It is counted with a tap on the goal, or by the goal's
+  own habits — every day one of them is done adds one, from the day it is
+  switched on. The number leads the goal's cover on the board and its own
+  page; steps ticked over steps written, a denominator you make up, is now
+  only the stand-in. Pure and tested (`src/lib/measure.ts`); additive
+  columns on `goals`. (E4, E10)
+- **Simplicity — one notice at most.** Above Today's scoreboard there is now
+  a single slot, filled by the most useful thing: setting up, a pause, a
+  welcome back, right-sizing the week, or the weekly review — never a stack
+  of them. (S2, S8)
+- **UI — the scoreboard says where the day stands.** The card leads with a
+  headline — "Floor first", "2 to go", "Floor held" — instead of ending in a
+  small sentence. When the floor is held the centre of the rings becomes a
+  check, the card takes an ember edge and glow, and when every ring closes
+  the check turns gold. A won day now looks different from an open one.
+  (U2, U5, U6)
+
+Verified: 35 unit tests (four new, for the measure); 123 end-to-end checks
+on a production build, including giving a goal a number, counting it by tap
+and by habit, and the board showing it.

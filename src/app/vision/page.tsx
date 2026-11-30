@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { BigOneChip, GoalCover, ProgressDial } from "@/components/goal-cover";
+import { BigOneChip, GoalCover, MeasureBadge, ProgressDial } from "@/components/goal-cover";
 import { NorthStar } from "@/components/north-star";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { dueLabel, formatMonth, getTimezone, todayIn } from "@/lib/dates";
@@ -187,7 +187,11 @@ function GoalCard({
                 </span>
               ) : null}
             </span>
-            {total > 0 ? <ProgressDial done={done} total={total} /> : null}
+            {macro.measure ? (
+              <MeasureBadge measure={macro.measure} />
+            ) : total > 0 ? (
+              <ProgressDial done={done} total={total} />
+            ) : null}
           </div>
           <h3 className="font-display text-[1.6rem] font-bold leading-[1.1] tracking-tight text-white text-balance">
             {macro.title}

@@ -438,6 +438,76 @@ export async function planForDay(id: string, day: string) {
   refresh();
 }
 
+/**
+ * Gives a goal its number: what is counted, the target, and whether it is
+ * counted by hand or from the days the goal's habits are done. An empty
+ * target takes the measure off again.
+ */
+export async function saveMeasure(formData: FormData) {
+  const id = text(formData.get("id"));
+  if (!id || !UUID.test(id)) return;
+  const target = Number(text(formData.get("measure_target")) ?? "");
+  const source = formData.get("measure_source") === "habits" ? "habits" : "manual";
+  const db = supabaseAdmin();
+
+  const { data: goal, error: readError } = await db
+    .from("goals")
+    .select("measure_source, measure_since")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the goal", readError);
+  if (!goal) return;
+
+  const valid = Number.isFinite(target) && target >= 1;
+  const { error } = await db
+    .from("goals")
+    .update(
+      valid
+        ? {
+            measure_label: text(formData.get("measure_label")),
+            measure_target: Math.min(1_000_000, Math.round(target)),
+            measure_source: source,
+            // Counting from habits starts the day it is switched on, so the
+            // number is about this goal and not the habit's whole past —
+            // unless it was already counting.
+            measure_since:
+              source === "habits"
+                ? goal.measure_source === "habits" && goal.measure_since
+                  ? goal.measure_since
+                  : (text(formData.get("measure_since")) ?? todayIn(await getTimezone()))
+                : null,
+          }
+        : {
+            measure_label: null,
+            measure_target: null,
+            measure_source: "manual",
+            measure_since: null,
+          },
+    )
+    .eq("id", id);
+  assertOk("Saving the measure", error);
+  refresh();
+}
+
+/** Moves a hand-counted measure by one, up or down, never below zero. */
+export async function bumpMeasure(id: string, by: 1 | -1) {
+  if (!UUID.test(id)) return;
+  const db = supabaseAdmin();
+  const { data: goal, error: readError } = await db
+    .from("goals")
+    .select("measure_value")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the goal", readError);
+  if (!goal) return;
+  const { error } = await db
+    .from("goals")
+    .update({ measure_value: Math.max(0, (goal.measure_value ?? 0) + by) })
+    .eq("id", id);
+  assertOk("Counting", error);
+  refresh();
+}
+
 /** Takes a step off the week it was committed to. The step itself stays. */
 export async function uncommitGoal(id: string) {
   const db = supabaseAdmin();

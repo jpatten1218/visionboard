@@ -299,44 +299,94 @@ export function DayPanel({
     },
   ];
 
+  const floorHeld = floor.length > 0 && floorDone === floor.length;
+  const everything =
+    floorHeld && habitsDone === habitsAsked.length && work.total > 0 && work.done === work.total;
+  const status = statusLine({
+    floorDone,
+    floorTotal: floor.length,
+    habitsLeft: habitsAsked.length - habitsDone,
+    workLeft: work.total - work.done,
+    workTotal: work.total,
+    isToday,
+  });
+
   // The first open floor item is the thing to do next, and it is marked so.
   const nextKey =
     floor.find((item) => !isDone(item))?.key ?? habitsAsked.find((item) => !isDone(item))?.key;
 
   return (
     <>
-      <section className="card flex items-center gap-5 p-5" aria-label="Today's score">
-        <Rings rings={rings} size={156} stroke={12}>
-          <div>
-            <p className="font-display text-[2.25rem] font-bold leading-none tabular-nums">
-              {closed}
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium leading-none text-muted">of {asked}</p>
-          </div>
-        </Rings>
+      <section
+        // The card itself changes when the floor is held: the day has a won
+        // state you can see without reading a number.
+        className={`card relative overflow-hidden p-5 transition-shadow duration-500 ${
+          floorHeld ? "ring-1 ring-accent/40" : ""
+        }`}
+        aria-label="Today's score"
+        data-closed={closed}
+        data-asked={asked}
+        data-won={floorHeld}
+      >
+        {floorHeld ? (
+          <span
+            aria-hidden
+            className="animate-rise pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(110% 100% at 0% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 62%)",
+            }}
+          />
+        ) : null}
+        <div className="relative flex items-center gap-5">
+          <Rings rings={rings} size={156} stroke={12}>
+            {floorHeld ? (
+              <div className="grid place-items-center">
+                <svg
+                  viewBox="0 0 24 24"
+                  className="animate-pop h-9 w-9"
+                  fill="none"
+                  stroke={everything ? "var(--gold)" : "var(--accent)"}
+                  strokeWidth="3.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden
+                >
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                <p className="mt-0.5 font-display text-[13px] font-bold leading-none tabular-nums text-muted">
+                  {closed}/{asked}
+                </p>
+              </div>
+            ) : (
+              <div>
+                <p className="font-display text-[2.25rem] font-bold leading-none tabular-nums">
+                  {closed}
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium leading-none text-muted">of {asked}</p>
+              </div>
+            )}
+          </Rings>
 
-        <div className="min-w-0 flex-1">
-          <ul className="space-y-2">
-            <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
-            <Legend color="var(--calm)" label="Big 3" done={work.done} total={work.total} />
-            <Legend
-              color="var(--good)"
-              label="Habits"
-              done={habitsDone}
-              total={habitsAsked.length}
-              clear={habitsClear}
-            />
-          </ul>
-          <p className="mt-3 text-sm font-medium leading-snug text-pretty">
-            {statusLine({
-              floorDone,
-              floorTotal: floor.length,
-              habitsLeft: habitsAsked.length - habitsDone,
-              workLeft: work.total - work.done,
-              workTotal: work.total,
-              isToday,
-            })}
-          </p>
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[1.375rem] font-bold leading-tight tracking-tight text-balance">
+              {status.head}
+            </p>
+            <p className="mt-1 text-[13px] font-medium leading-snug text-muted text-pretty">
+              {status.sub}
+            </p>
+            <ul className="mt-3 space-y-1.5">
+              <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
+              <Legend color="var(--calm)" label="Big 3" done={work.done} total={work.total} />
+              <Legend
+                color="var(--good)"
+                label="Habits"
+                done={habitsDone}
+                total={habitsAsked.length}
+                clear={habitsClear}
+              />
+            </ul>
+          </div>
         </div>
       </section>
 
@@ -497,17 +547,19 @@ function statusLine({
   workLeft: number;
   workTotal: number;
   isToday: boolean;
-}): string {
-  if (!isToday) return "Filling in a day that's gone. It counts where it happened.";
-  if (floorTotal === 0) return "Set a floor: one thing you do even on the worst day.";
-  if (floorDone === 0) return "Floor first. One tap starts the day.";
+}): { head: string; sub: string } {
+  if (!isToday) return { head: "A day gone by", sub: "It counts where it happened." };
+  if (floorTotal === 0)
+    return { head: "Set a floor", sub: "One thing you do even on the worst day." };
+  if (floorDone === 0) return { head: "Floor first", sub: "One tap starts the day." };
   if (floorDone < floorTotal) {
     const left = floorTotal - floorDone;
-    return `${left} to go on the floor. Keep it small.`;
+    return { head: `${left} to go`, sub: "On the floor. Keep it small." };
   }
-  if (habitsLeft > 0 || workLeft > 0) return "Floor held. Everything from here is ceiling.";
-  if (workTotal === 0) return "Floor and habits closed. Pick one thing that moves a goal.";
-  return "Every ring closed. That's the day.";
+  if (habitsLeft > 0 || workLeft > 0)
+    return { head: "Floor held", sub: "The day is won. The rest is ceiling." };
+  if (workTotal === 0) return { head: "Floor held", sub: "Now pick one thing that moves a goal." };
+  return { head: "Every ring closed", sub: "That's the day." };
 }
 
 function Legend({
@@ -525,7 +577,7 @@ function Legend({
   clear?: boolean;
 }) {
   return (
-    <li className="flex items-center gap-2 text-sm">
+    <li className="flex items-center gap-2 text-[13px]">
       <span
         aria-hidden
         className="h-2.5 w-2.5 shrink-0 rounded-full"

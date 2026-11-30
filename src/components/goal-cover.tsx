@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import { areaIcon } from "@/lib/area-icon";
 import { categoryGradient } from "@/lib/category-color";
+import type { Measure } from "@/lib/measure";
 
 /**
  * The face of a goal: its photo if it has one, its life area's gradient if
@@ -123,6 +124,31 @@ export function ProgressDial({
       </svg>
       <span className="relative font-display text-[13px] font-bold tabular-nums text-white">
         {done}/{total}
+      </span>
+    </span>
+  );
+}
+
+/** The goal's own number, on its cover: "37 / 150 workouts" over a thin bar. */
+export function MeasureBadge({ measure }: { measure: Measure }) {
+  return (
+    <span
+      className="block shrink-0 rounded-2xl bg-black/35 px-3 py-2 text-right text-white backdrop-blur-md"
+      role="img"
+      aria-label={`${measure.value} of ${measure.target} ${measure.label}`}
+    >
+      <span className="block font-display text-xl font-bold leading-none tabular-nums">
+        {measure.value}
+        <span className="text-[13px] font-semibold text-white/70">/{measure.target}</span>
+      </span>
+      <span className="mt-0.5 block max-w-28 truncate text-[11px] font-semibold text-white/85">
+        {measure.label}
+      </span>
+      <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/25">
+        <span
+          className="block h-full rounded-full bg-white"
+          style={{ width: `${measure.fraction * 100}%` }}
+        />
       </span>
     </span>
   );
