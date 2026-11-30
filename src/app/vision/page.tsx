@@ -28,6 +28,9 @@ export default async function VisionPage() {
   const today = todayIn(timeZone);
   // The goal that would define the year leads, wherever it sits in the order.
   const board = [...macros].sort((a, b) => Number(b.keystone) - Number(a.keystone));
+  // The last tile of an odd row takes the row, so the board never ends on a
+  // tile beside a hole.
+  const alone = (index: number) => index === board.length - 1 && board.length % 2 === 0;
 
   return (
     <Screen title="Vision">
@@ -57,8 +60,13 @@ export default async function VisionPage() {
           // the rest two to a row, so everything in focus is on one screen.
           <ul className="grid grid-cols-2 gap-2.5">
             {board.map((macro, index) => (
-              <li key={macro.id} className={index === 0 ? "col-span-2" : ""}>
-                <GoalCard macro={macro} today={today} lead={index === 0} />
+              <li key={macro.id} className={index === 0 || alone(index) ? "col-span-2" : ""}>
+                <GoalCard
+                  macro={macro}
+                  today={today}
+                  lead={index === 0}
+                  wide={index > 0 && alone(index)}
+                />
               </li>
             ))}
           </ul>
@@ -124,6 +132,7 @@ export default async function VisionPage() {
               >
                 <Link href={`/goal/${goal.id}`} className="pressable block">
                   <GoalCover
+                    seed={goal.id}
                     imageUrl={goal.imageUrl}
                     slot={goal.categorySlot}
                     area={goal.categoryName}
@@ -169,11 +178,14 @@ function GoalCard({
   macro,
   today,
   lead,
+  wide = false,
 }: {
   macro: GoalNode;
   today: string;
   /** The full-width card at the top of the board. */
   lead: boolean;
+  /** A tile on a row of its own: full width, kept low. */
+  wide?: boolean;
 }) {
   const total = macro.children.length;
   const done = macro.children.filter((step) => step.status === "done").length;
@@ -186,12 +198,13 @@ function GoalCard({
   return (
     <Link href={`/goal/${macro.id}`} className="card pressable block h-full overflow-hidden">
       <GoalCover
+        seed={macro.id}
         imageUrl={macro.imageUrl}
         slot={macro.category?.color_slot}
         area={macro.category?.name}
         sizes={lead ? "(max-width: 42rem) 100vw, 42rem" : "(max-width: 42rem) 50vw, 21rem"}
         priority={lead}
-        className={lead ? "aspect-[16/10]" : "aspect-[5/6]"}
+        className={lead ? "aspect-[16/10]" : wide ? "aspect-[16/7]" : "aspect-[5/6]"}
       >
         <div className={`flex h-full flex-col justify-between ${lead ? "p-4" : "p-3"}`}>
           <div className="flex items-start justify-between gap-2">

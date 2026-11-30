@@ -5,6 +5,7 @@ import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { GoalCover } from "@/components/goal-cover";
 import { MilestoneWatcher } from "@/components/milestone-watcher";
 import { PhotoView } from "@/components/photo-view";
+import { GiveMoments } from "@/components/give-moments";
 import { RightSize } from "@/components/right-size";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
@@ -33,7 +34,7 @@ import {
 import { SLOT_LABEL } from "@/lib/habits";
 import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
 import { SEASON_KEY, SEASON_WEEKS, parseSeason, seasonStanding } from "@/lib/season";
-import { NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
+import { CUED_KEY, NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
 import {
   getCategories,
   getHabits,
@@ -232,11 +233,23 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     floor: atomic.length > 0,
   };
 
+  // Daily items with no "when", until the question has been asked once.
+  const uncued = journal.get(CUED_KEY)
+    ? []
+    : [
+        ...atomic
+          .filter((goal) => !goal.cue)
+          .map((goal) => ({ kind: "floor" as const, id: goal.id, title: goal.title })),
+        ...habits
+          .filter((habit) => !habit.cue)
+          .map((habit) => ({ kind: "habit" as const, id: habit.id, title: habit.name })),
+      ];
+
   const showLog = closing || !isToday || wins.length > 0;
 
   // One notice at most above the scoreboard, and the most useful one. A
   // stack of cards is a second list to get through before the first.
-  const notice: "setup" | "paused" | "back" | "rightsize" | "review" | null = !isToday
+  const notice: "setup" | "paused" | "back" | "rightsize" | "review" | "moments" | null = !isToday
     ? null
     : !setupDone(setup)
       ? "setup"
@@ -248,7 +261,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             ? "rightsize"
             : week.due
               ? "review"
-              : null;
+              : uncued.length >= 3
+                ? "moments"
+                : null;
 
   return (
     <Screen
@@ -318,6 +333,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           </svg>
         </Link>
       ) : null}
+
+      {notice === "moments" ? <GiveMoments items={uncued} /> : null}
 
       {notice === "paused" && momentum.pause ? (
         <div className="card mb-4 flex items-center gap-3.5 px-4 py-3.5">
@@ -728,6 +745,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
                   <Link href={`/goal/${goal.id}`} className="pressable block">
                     <GoalCover
+                      seed={goal.id}
                       imageUrl={goal.imageUrl}
                       slot={goal.category?.color_slot}
                       area={goal.category?.name}

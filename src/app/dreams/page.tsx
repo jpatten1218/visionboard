@@ -78,6 +78,7 @@ export default async function DreamBoardPage() {
             <li key={goal.id}>
               <Link href={`/goal/${goal.id}`} className="pressable block">
                 <GoalCover
+                  seed={goal.id}
                   imageUrl={goal.imageUrl}
                   slot={goal.category?.color_slot}
                   area={goal.category?.name}
@@ -124,8 +125,15 @@ export default async function DreamBoardPage() {
           />
         ) : (
           <ul className="grid grid-cols-2 gap-2.5">
-            {dreams.map((goal) => (
-              <Candidate key={goal.id} goal={goal} area={areaOf(goal)} focus={focus} full={full} />
+            {dreams.map((goal, index) => (
+              <Candidate
+                key={goal.id}
+                goal={goal}
+                area={areaOf(goal)}
+                focus={focus}
+                full={full}
+                wide={dreams.length % 2 === 1 && index === dreams.length - 1}
+              />
             ))}
           </ul>
         )}
@@ -134,7 +142,7 @@ export default async function DreamBoardPage() {
       {shelved.length > 0 ? (
         <Section title="Waiting their turn" aside={`${shelved.length}`}>
           <ul className="grid grid-cols-2 gap-2.5">
-            {shelved.map((goal) => (
+            {shelved.map((goal, index) => (
               <Candidate
                 key={goal.id}
                 goal={goal}
@@ -142,6 +150,7 @@ export default async function DreamBoardPage() {
                 focus={focus}
                 full={full}
                 shelved
+                wide={shelved.length % 2 === 1 && index === shelved.length - 1}
               />
             ))}
           </ul>
@@ -200,31 +209,35 @@ function Candidate({
   focus,
   full,
   shelved,
+  wide = false,
 }: {
   goal: GoalRow;
   area: CategoryRow | null;
   focus: GoalNode[];
   full: boolean;
   shelved?: boolean;
+  /** The odd one out takes its row, so the grid never ends beside a hole. */
+  wide?: boolean;
 }) {
   const answers = [goal.check_alignment, goal.check_energy, goal.check_impact];
   const answered = answers.filter(Boolean).length;
   const strong = answers.filter((value) => value === "high").length;
 
   return (
-    <li>
+    <li className={wide ? "col-span-2" : ""}>
       <Sheet
         title={goal.title}
         triggerLabel={`Open ${goal.title}`}
         triggerClassName="pressable block w-full text-left"
         trigger={
           <GoalCover
+            seed={goal.id}
             // A dream with no life area yet still gets a colour of its own —
             // a board of grey tiles is not much of a dream board.
             slot={area?.color_slot ?? (hueOf(goal.id) % 8) + 1}
             area={area?.name}
             sizes="200px"
-            className="aspect-[4/5] rounded-3xl"
+            className={`rounded-3xl ${wide ? "aspect-[16/7]" : "aspect-[4/5]"}`}
           >
             <span className="flex h-full flex-col justify-between p-3.5">
               <span className="self-start rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">

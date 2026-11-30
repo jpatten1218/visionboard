@@ -5,6 +5,7 @@ import { CelebrationLayer } from "@/components/celebration";
 import { Freshness } from "@/components/freshness";
 import { AddSheet } from "@/components/add-sheet";
 import { TabBar } from "@/components/tab-bar";
+import { RouteTrail } from "@/components/route-trail";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { getTimezone, todayIn } from "@/lib/dates";
 import { getCategories, getMacroTitles } from "@/lib/queries";
@@ -99,6 +100,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <CelebrationLayer />
         <Freshness />
         <TimezoneSync current={timeZone} />
+        <RouteTrail />
       </body>
     </html>
   );

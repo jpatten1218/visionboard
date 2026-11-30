@@ -32,3 +32,20 @@ export const WEEK_COMMITMENTS = 3;
  */
 export const PARTNER_NAME_KEY = "week_partner_name";
 export const PARTNER_PHONE_KEY = "week_partner_phone";
+
+/**
+ * Moments that already happen every day. A habit tied to one of them needs
+ * far less remembering than one tied to a time or an intention.
+ */
+export const ANCHORS = [
+  "After I wake up",
+  "After coffee",
+  "After drop-off",
+  "At lunch",
+  "When I get home",
+  "After dinner",
+  "Before bed",
+];
+
+/** Journal key recording the day existing items were given their moments. */
+export const CUED_KEY = "cued";

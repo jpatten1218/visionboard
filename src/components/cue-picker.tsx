@@ -3,20 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { INPUT_CLASS, LABEL_CLASS } from "@/components/fields";
-
-/**
- * Moments that already happen every day. A habit tied to one of them needs
- * far less remembering than one tied to a time or an intention.
- */
-const ANCHORS = [
-  "After I wake up",
-  "After coffee",
-  "After drop-off",
-  "At lunch",
-  "When I get home",
-  "After dinner",
-  "Before bed",
-];
+import { ANCHORS } from "@/lib/workbook";
 
 /**
  * When it happens. This is the part of a daily item that does the work, and
@@ -48,7 +35,7 @@ export function CuePicker({
   return (
     <div>
       <span className={LABEL_CLASS}>When? Tie it to something that already happens</span>
-      <div className="no-scrollbar -mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5">
+      <div className="no-scrollbar fade-right -mx-5 flex gap-1.5 overflow-x-auto py-0.5 pl-5 pr-10">
         {ANCHORS.map((anchor) => (
           <button
             key={anchor}

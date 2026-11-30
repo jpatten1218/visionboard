@@ -30,6 +30,7 @@ import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
 import {
+  CUED_KEY,
   NORTH_STAR_KEY,
   PARTNER_NAME_KEY,
   PARTNER_PHONE_KEY,
@@ -1004,6 +1005,35 @@ export async function setHabitRhythms(formData: FormData) {
     assertOk("Setting how often", error);
   }
   await saveJournalEntry(RIGHT_SIZED_KEY, todayIn(await getTimezone()));
+  refresh();
+}
+
+/**
+ * Ties several daily items to their moments at once. The fields are
+ * `cue:<floor|habit>:<id>`; an item with nothing picked is left as it was.
+ */
+export async function setCues(formData: FormData) {
+  const db = supabaseAdmin();
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("cue:")) continue;
+    const [, kind, id] = field.split(":");
+    const cue = text(value);
+    if (!cue || !UUID.test(id ?? "")) continue;
+    const { error } =
+      kind === "habit"
+        ? await db
+            .from("habits")
+            .update({ cue: cue.slice(0, 80) })
+            .eq("id", id)
+        : await db
+            .from("goals")
+            .update({ cue: cue.slice(0, 80) })
+            .eq("id", id)
+            .eq("tier", "atomic");
+    assertOk("Saving the moment", error);
+  }
+  // Asked once: whatever was skipped was skipped on purpose.
+  await saveJournalEntry(CUED_KEY, todayIn(await getTimezone()));
   refresh();
 }
 

@@ -452,3 +452,10 @@ dialog.sheet.closing::backdrop {
     opacity: 1;
   }
 }
+
+/* A row that scrolls sideways fades out at its trailing edge, so the last
+   chip reads as "there is more" rather than as something cut off. */
+@utility fade-right {
+  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+}

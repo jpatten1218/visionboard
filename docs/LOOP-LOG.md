@@ -1273,3 +1273,32 @@ All fixed; the two serious ones have end-to-end checks of their own.
 | 16 | Low | Long titles clipped on the picture; emoji needed a font fetched mid-render; a fourth goal was dropped. | Text is fitted and stripped of emoji; all goals in focus are drawn. |
 | 17 | Low | Focus was lost when the floor unfolded; review steps were not announced. | Focus moves to what was revealed; each step opens at its top with its heading focused. |
 | 18 | Low | A list rebuilt for every log line; logs re-filtered for every habit. | Built once. |
+
+### Loop 37 — a moment for everything already there, and a Back that goes back
+
+Research this loop: the reviewer's finding that nine of eleven daily items
+had no cue because the question was only asked of new ones; Stawarz et al.
+2015 and the plan-quality trial on why the cue is the part that matters;
+Apple's navigation rule that Back returns to where you were, not to where a
+screen is filed; and the note that two goals in one life area were "the same
+tile".
+
+- **Effectiveness — a moment for every item that has none.** One sheet on
+  Today lists each daily item without a "when" and offers the same seven
+  moments as chips; one save ties them all. Asked once, skippable per item.
+  The strongest technique in the app now reaches the items that were there
+  before it was asked for. (E7)
+- **Simplicity — Back means back.** A habit opened from Today returns to
+  Today, and its Back button says "Today"; opened from Daily setup it says
+  and does that. Arrived at directly, a screen falls back to its parent.
+  (S7, S10)
+- **UI — covers with faces of their own.** A cover with no photo is dressed
+  one of four ways — the angle of its colour, where its light falls, where
+  its symbol sits — fixed by the goal, so two goals in one life area no
+  longer look identical. The last tile of an odd row takes the row on the
+  board and the dream board, and sideways rows of chips fade at their edge
+  instead of ending in a cut. (U3, U9)
+
+Verified: 149 end-to-end checks on a production build, including moments
+saved to a floor item and a habit in one pass, and Back naming and
+returning to the screen it was opened from.

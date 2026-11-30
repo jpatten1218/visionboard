@@ -9,10 +9,50 @@ import type { Measure } from "@/lib/measure";
  * not. The gradient is not a placeholder to apologise for — two soft lights
  * give it depth so a board with no photos still looks like a board.
  */
+/**
+ * Four ways to dress a cover that has no photo. Two goals in the same life
+ * area share a colour; without this they would also share a face. Which one
+ * a goal gets is fixed by its id, so it is the same every time it is drawn.
+ */
+const DRESS = [
+  {
+    angle: 135,
+    icon: "-right-[6%] top-[8%] h-[70%]",
+    light: "-right-10 -top-16",
+    shade: "-bottom-20 -left-10",
+  },
+  {
+    angle: 165,
+    icon: "-left-[8%] bottom-[14%] h-[78%] -rotate-12",
+    light: "-left-12 -top-16",
+    shade: "-bottom-20 -right-10",
+  },
+  {
+    angle: 105,
+    icon: "left-1/2 top-1/2 h-[96%] -translate-x-1/2 -translate-y-1/2",
+    light: "-bottom-16 -right-10",
+    shade: "-left-10 -top-20",
+  },
+  {
+    angle: 200,
+    icon: "right-[4%] top-[6%] h-[48%] rotate-6",
+    light: "-left-10 -bottom-16",
+    shade: "-right-10 -top-20",
+  },
+];
+
+function dressFor(seed: string | undefined) {
+  if (!seed) return DRESS[0];
+  let sum = 0;
+  for (const char of seed) sum += char.charCodeAt(0);
+  return DRESS[sum % DRESS.length];
+}
+
 export function GoalCover({
   imageUrl,
   slot,
   area,
+  seed,
   sizes,
   priority,
   className = "",
@@ -22,15 +62,18 @@ export function GoalCover({
   slot: number | null | undefined;
   /** The life area's name, for the icon a cover wears when it has no photo. */
   area?: string | null;
+  /** The goal's id: picks which of the cover's faces it wears. */
+  seed?: string;
   sizes: string;
   priority?: boolean;
   className?: string;
   children?: React.ReactNode;
 }) {
+  const dress = dressFor(seed);
   return (
     <div
       className={`relative isolate overflow-hidden ${className}`}
-      style={{ background: categoryGradient(slot) }}
+      style={{ background: categoryGradient(slot, dress.angle) }}
     >
       {imageUrl ? (
         <Image
@@ -45,16 +88,16 @@ export function GoalCover({
         <>
           <span
             aria-hidden
-            className="absolute -right-10 -top-16 h-48 w-48 rounded-full bg-white/25 blur-2xl"
+            className={`absolute h-48 w-48 rounded-full bg-white/25 blur-2xl ${dress.light}`}
           />
           <span
             aria-hidden
-            className="absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-black/25 blur-2xl"
+            className={`absolute h-48 w-48 rounded-full bg-black/25 blur-2xl ${dress.shade}`}
           />
           <svg
             viewBox="0 0 24 24"
             aria-hidden
-            className="absolute -right-[6%] top-[8%] h-[70%] text-white/20"
+            className={`absolute text-white/20 ${dress.icon}`}
             fill="none"
             stroke="currentColor"
             strokeWidth="1.4"

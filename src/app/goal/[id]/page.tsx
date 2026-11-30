@@ -137,6 +137,7 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
         />
 
         <GoalCover
+          seed={macro.id}
           imageUrl={macro.imageUrl}
           slot={macro.category?.color_slot}
           area={macro.category?.name}

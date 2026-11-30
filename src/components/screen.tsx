@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { BackLink } from "@/components/route-trail";
 
 export function Screen({
   title,
@@ -77,29 +77,6 @@ export function NavBar({
       </p>
       <div className="flex min-w-0 flex-1 justify-end">{action}</div>
     </div>
-  );
-}
-
-export function BackLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="pressable -ml-1.5 inline-flex min-h-11 items-center gap-0.5 pr-3 text-[15px] font-medium text-accent"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        className="h-5 w-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden
-      >
-        <path d="M15 5l-7 7 7 7" />
-      </svg>
-      {label}
-    </Link>
   );
 }
 

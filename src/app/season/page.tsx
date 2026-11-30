@@ -112,6 +112,7 @@ export default async function SeasonPage() {
                 <li key={goal.id}>
                   <Link href={`/goal/${goal.id}`} className="pressable block">
                     <GoalCover
+                      seed={goal.id}
                       imageUrl={goal.imageUrl}
                       slot={goal.category?.color_slot}
                       area={goal.category?.name}
