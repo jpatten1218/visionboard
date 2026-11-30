@@ -177,16 +177,64 @@ export async function promoteToFocus(id: string) {
 }
 
 /**
- * One in, one out. Bringing a goal into focus while the board is full means
- * naming the one that makes room for it — both halves of the trade in one
- * decision, so focus cannot grow by accident.
+ * The way into focus from the dream board. A goal comes in with a first
+ * step, a why, and a plan for its likeliest obstacle — whichever of those it
+ * does not already have arrives with the form. If focus is full, the form
+ * also names the goal that makes room.
  */
-export async function swapIntoFocus(inId: string, outId: string) {
+export async function bringIntoFocus(formData: FormData) {
+  const id = text(formData.get("id"));
+  if (!id || !UUID.test(id)) return;
   const db = supabaseAdmin();
-  const { error: outError } = await db.from("goals").update({ stage: "shelved" }).eq("id", outId);
-  assertOk("Shelving the goal that makes room", outError);
-  const { error: inError } = await db.from("goals").update({ stage: "focus" }).eq("id", inId);
-  assertOk("Moving the goal into focus", inError);
+
+  const [{ data: goal, error: readError }, { data: openSteps, error: stepsError }] =
+    await Promise.all([
+      db
+        .from("goals")
+        .select("category_id, target_on, why, obstacle, obstacle_plan")
+        .eq("id", id)
+        .eq("tier", "macro")
+        .maybeSingle(),
+      db.from("goals").select("id").eq("parent_id", id).eq("status", "active").limit(1),
+    ]);
+  assertOk("Finding the goal", readError);
+  assertOk("Counting its steps", stepsError);
+  if (!goal) return;
+
+  const firstStep = text(formData.get("first_step"));
+  const why = text(formData.get("why")) ?? goal.why;
+  const obstacle = text(formData.get("obstacle")) ?? goal.obstacle;
+  const plan = text(formData.get("obstacle_plan")) ?? goal.obstacle_plan;
+  // The form requires these; this is the same rule for anything that
+  // arrives without having been through the form.
+  if (!why || !obstacle || !plan || ((openSteps ?? []).length === 0 && !firstStep)) return;
+
+  if (firstStep) {
+    const { error } = await db.from("goals").insert({
+      tier: "micro",
+      title: firstStep,
+      parent_id: id,
+      category_id: goal.category_id,
+      target_on: goal.target_on,
+    });
+    assertOk("Adding the first step", error);
+  }
+
+  const makeRoom = text(formData.get("make_room"));
+  if (makeRoom && UUID.test(makeRoom)) {
+    const { error } = await db
+      .from("goals")
+      .update({ stage: "shelved" })
+      .eq("id", makeRoom)
+      .eq("tier", "macro");
+    assertOk("Setting aside the goal that makes room", error);
+  }
+
+  const { error } = await db
+    .from("goals")
+    .update({ stage: "focus", why, obstacle, obstacle_plan: plan })
+    .eq("id", id);
+  assertOk("Moving the goal into focus", error);
   refresh();
 }
 
@@ -1593,13 +1641,14 @@ export async function saveWeeklyReview(formData: FormData) {
 
     // A commitment already kept stays kept: only open ones are replaced by
     // what the form says, and the kept ones count toward the three.
-    const { count: kept, error: keptError } = await db
+    const { data: keptRows, error: keptError } = await db
       .from("goals")
-      .select("id", { count: "exact", head: true })
+      .select("id")
       .eq("committed_week", planWeek)
       .eq("status", "done");
     assertOk("Counting commitments already kept", keptError);
-    const commitments = [...new Set(picked)].slice(0, Math.max(0, WEEK_COMMITMENTS - (kept ?? 0)));
+    const kept = (keptRows ?? []).length;
+    const commitments = [...new Set(picked)].slice(0, Math.max(0, WEEK_COMMITMENTS - kept));
     // Clear first, so un-ticking one in an edited review takes it off the week.
     const { error: clearError } = await db
       .from("goals")

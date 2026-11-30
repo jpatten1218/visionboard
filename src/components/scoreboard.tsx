@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { BACKFILL_DAYS } from "@/lib/calendar";
 import type { Level } from "@/lib/milestones";
 import type { Momentum } from "@/lib/momentum";
 
@@ -197,7 +200,7 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
   return (
     <figure className="card p-4">
       <div
-        className="mb-1.5 grid gap-[3px] text-2xs font-semibold text-muted"
+        className="mb-1.5 ml-[calc(0.6rem+6px)] grid gap-[3px] text-2xs font-semibold text-muted"
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         aria-hidden
       >
@@ -207,27 +210,51 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
           </span>
         ))}
       </div>
-      <div className="grid grid-flow-col grid-rows-7 gap-[3px]">
-        {Array.from({ length: lead }, (_, index) => (
-          <span key={`lead-${index}`} />
-        ))}
-        {heat.map((cell) => (
-          <span
-            key={cell.day}
-            title={`${cell.day}: ${cell.count}`}
-            className="aspect-square rounded-[4px]"
-            style={{
-              background: shade(cell.count),
-              boxShadow:
-                cell.day === today
-                  ? "0 0 0 1.5px var(--background), 0 0 0 3px var(--foreground)"
-                  : // A reserve day is outlined: nothing was done, and the run held.
-                    cell.reserve
-                    ? "inset 0 0 0 1.5px var(--calm)"
-                    : undefined,
-            }}
-          />
-        ))}
+      <div className="flex gap-1.5">
+        <div
+          className="grid shrink-0 grid-rows-7 gap-[3px] text-[9px] font-semibold leading-none text-muted"
+          aria-hidden
+        >
+          {["M", "", "W", "", "F", "", ""].map((letter, index) => (
+            <span key={index} className="grid place-items-center">
+              {letter}
+            </span>
+          ))}
+        </div>
+        <div className="grid min-w-0 flex-1 grid-flow-col grid-rows-7 gap-[3px]">
+          {Array.from({ length: lead }, (_, index) => (
+            <span key={`lead-${index}`} />
+          ))}
+          {heat.map((cell, index) => {
+            // The last thirty days can still be filled in, so those squares
+            // are the way to them; older ones are the record, and stay put.
+            const open = heat.length - 1 - index < BACKFILL_DAYS;
+            const Cell = open ? Link : "span";
+            return (
+              <Cell
+                key={cell.day}
+                {...(open
+                  ? {
+                      href: cell.day === today ? "/" : `/?on=${cell.day}`,
+                      "aria-label": `${cell.day}: ${cell.count} done`,
+                    }
+                  : ({} as { href: string }))}
+                title={`${cell.day}: ${cell.count}`}
+                className="aspect-square rounded-[4px]"
+                style={{
+                  background: shade(cell.count),
+                  boxShadow:
+                    cell.day === today
+                      ? "0 0 0 1.5px var(--background), 0 0 0 3px var(--foreground)"
+                      : // A reserve day is outlined: nothing was done, and the run held.
+                        cell.reserve
+                        ? "inset 0 0 0 1.5px var(--calm)"
+                        : undefined,
+                }}
+              />
+            );
+          })}
+        </div>
       </div>
       <figcaption className="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
         <span>

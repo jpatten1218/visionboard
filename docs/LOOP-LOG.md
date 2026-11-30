@@ -1537,3 +1537,29 @@ in both themes after twenty loops of change.
   fixed in this loop and the two before it. (U9)
 
 Verified: 158 end-to-end checks on a production build.
+
+### Loop 47 — the way into focus, a shorter habit form, a heatmap you can use
+
+Research this loop: the reviewer's conditions for the next point in each
+category; WOOP (wish, outcome, obstacle, plan) as the minimum a goal needs
+before it is worth a place; the plan-quality finding that a picked,
+specific plan beats a blank one; and progressive disclosure for a form
+whose last four fields are almost never changed.
+
+- **Effectiveness — a goal earns its place in focus.** Bringing a goal into
+  focus now asks for whatever it lacks of three things: its first step, why
+  it matters, and what will be done when the likeliest obstacle turns up —
+  picked from five, with a plan that arrives already written. If focus is
+  full, the same form names the goal that makes room (or says it will be
+  carried anyway). A goal no longer enters focus as a title and a picture;
+  on the real board one of four had neither a first step nor a why. (E4,
+  E5, E7)
+- **Simplicity — a habit in four fields.** Name, when, how often, toward.
+  Times a day, time of day, life area and an end date wait behind "More
+  options". (S5, S8)
+- **UI — a heatmap that is read and used.** The rows are labelled by
+  weekday, the months sit over the right columns, and any square in the
+  last thirty days opens that day to be filled in. (U7)
+
+Verified: 161 end-to-end checks on a production build, including a goal
+refused entry until it has its three answers.

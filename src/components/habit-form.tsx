@@ -132,28 +132,6 @@ export function HabitForm({
 
       <FrequencyField habit={habit} />
 
-      <div className="grid grid-cols-2 gap-2">
-        <label className="block">
-          <span className={LABEL_CLASS}>Times a day</span>
-          <input
-            name="target_per_day"
-            inputMode="numeric"
-            defaultValue={String(habit?.target_per_day ?? 1)}
-            className={INPUT_CLASS}
-          />
-        </label>
-        <label className="block">
-          <span className={LABEL_CLASS}>Time of day</span>
-          <select name="slot" defaultValue={habit?.slot ?? "anytime"} className={INPUT_CLASS}>
-            {(Object.keys(SLOT_LABEL) as (keyof typeof SLOT_LABEL)[]).map((slot) => (
-              <option key={slot} value={slot}>
-                {SLOT_LABEL[slot]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
       <label className="block">
         <span className={LABEL_CLASS}>Toward</span>
         <select name="goal_id" defaultValue={habit?.goal_id ?? ""} className={INPUT_CLASS}>
@@ -165,14 +143,58 @@ export function HabitForm({
           ))}
         </select>
       </label>
-      <AreaSelect categories={categories} defaultValue={habit?.category_id ?? ""} />
-      {habit ? (
-        <DateField
-          name="ends_on"
-          label="Stop tracking on (optional)"
-          defaultValue={habit.ends_on ?? ""}
-        />
-      ) : null}
+
+      {/* A habit is a name, a moment, how often, and what it is for. The
+          rest is rarely touched, so it waits behind a tap. */}
+      <details className="group">
+        <summary className="eyebrow flex min-h-11 cursor-pointer list-none items-center gap-1 px-1">
+          More options
+          <svg
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </summary>
+        <div className="space-y-3 pt-1">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className={LABEL_CLASS}>Times a day</span>
+              <input
+                name="target_per_day"
+                inputMode="numeric"
+                defaultValue={String(habit?.target_per_day ?? 1)}
+                className={INPUT_CLASS}
+              />
+            </label>
+            <label className="block">
+              <span className={LABEL_CLASS}>Time of day</span>
+              <select name="slot" defaultValue={habit?.slot ?? "anytime"} className={INPUT_CLASS}>
+                {(Object.keys(SLOT_LABEL) as (keyof typeof SLOT_LABEL)[]).map((slot) => (
+                  <option key={slot} value={slot}>
+                    {SLOT_LABEL[slot]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <AreaSelect categories={categories} defaultValue={habit?.category_id ?? ""} />
+          {habit ? (
+            <DateField
+              name="ends_on"
+              label="Stop tracking on (optional)"
+              defaultValue={habit.ends_on ?? ""}
+            />
+          ) : null}
+        </div>
+      </details>
 
       <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
         {habit ? "Save" : "Add habit"}

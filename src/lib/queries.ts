@@ -1025,6 +1025,19 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
   };
 }
 
+/** Which of these goals already have an open step under them. */
+export async function getGoalsWithSteps(ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("goals")
+    .select("parent_id")
+    .in("parent_id", ids)
+    .eq("status", "active");
+  fail("Checking for first steps", error);
+  return new Set((data ?? []).map((row) => row.parent_id as string));
+}
+
 /** Floor items that were let go. Kept, so letting one go can be undone. */
 export async function getArchivedFloor(): Promise<Pick<GoalRow, "id" | "title">[]> {
   const db = supabaseAdmin();

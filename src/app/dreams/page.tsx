@@ -1,19 +1,21 @@
 import Link from "next/link";
 
-import { PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/fields";
+import { QUIET_BUTTON } from "@/components/fields";
+import { FocusGate } from "@/components/focus-gate";
 import { GoalChecks } from "@/components/goal-checks";
 import { GoalCover } from "@/components/goal-cover";
 import { ReasonTally } from "@/components/goal-state";
 import { ParkedSection } from "@/components/parked-section";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { createGoal, promoteToFocus, shelveGoal, swapIntoFocus, undropGoal } from "@/lib/actions";
+import { createGoal, shelveGoal, undropGoal } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import type { CategoryRow, GoalRow } from "@/lib/database.types";
 import { formatDay, getTimezone, localDateOf } from "@/lib/dates";
 import {
   getAvoidanceBoard,
   getCategories,
+  getGoalsWithSteps,
   getMacroStages,
   getPyramid,
   type GoalNode,
@@ -33,6 +35,7 @@ export default async function DreamBoardPage() {
     getCategories(),
   ]);
   const full = focus.length >= FOCUS_CAP;
+  const withSteps = await getGoalsWithSteps([...dreams, ...shelved].map((goal) => goal.id));
   const waiting = [
     ...dreams.map((goal) => ({ goal, shelved: false })),
     ...shelved.map((goal) => ({ goal, shelved: true })),
@@ -139,6 +142,7 @@ export default async function DreamBoardPage() {
                 focus={focus}
                 full={full}
                 shelved={aside}
+                hasSteps={withSteps.has(goal.id)}
                 wide={waiting.length % 2 === 1 && index === waiting.length - 1}
               />
             ))}
@@ -198,9 +202,12 @@ function Candidate({
   focus,
   full,
   shelved,
+  hasSteps,
   wide = false,
 }: {
   goal: GoalRow;
+  /** It already has an open step, so a first one is not asked for. */
+  hasSteps: boolean;
   area: CategoryRow | null;
   focus: GoalNode[];
   full: boolean;
@@ -242,51 +249,20 @@ function Candidate({
         <div className="space-y-5 pb-2">
           <GoalChecks goal={goal} />
 
-          {full ? (
-            <div>
-              <p className="text-sm text-pretty">
-                <strong className="font-semibold">Focus is full.</strong> One in, one out — which
-                goal makes room?
-              </p>
-              <ul className="mt-3 space-y-2">
-                {focus.map((current) => (
-                  <li key={current.id}>
-                    <form action={swapIntoFocus.bind(null, goal.id, current.id)}>
-                      <button
-                        type="submit"
-                        data-sheet-close
-                        className={`${QUIET_BUTTON} flex items-center gap-3 px-4 text-left`}
-                      >
-                        <span
-                          aria-hidden
-                          className="h-2.5 w-2.5 shrink-0 rounded-full"
-                          style={{ background: categoryColor(current.category?.color_slot) }}
-                        />
-                        <span className="min-w-0 flex-1 truncate">Set aside {current.title}</span>
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-              {/* A tool that refuses outright is a tool you route around, so
-                  the override exists — small, and worded as what it is. */}
-              <form action={promoteToFocus.bind(null, goal.id)} className="mt-2 text-center">
-                <button
-                  type="submit"
-                  data-sheet-close
-                  className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
-                >
-                  Add it anyway and carry {focus.length + 1}
-                </button>
-              </form>
-            </div>
-          ) : (
-            <form action={promoteToFocus.bind(null, goal.id)}>
-              <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
-                Bring into focus
-              </button>
-            </form>
-          )}
+          <FocusGate
+            goalId={goal.id}
+            has={{
+              step: hasSteps,
+              why: Boolean(goal.why),
+              plan: Boolean(goal.obstacle && goal.obstacle_plan),
+            }}
+            full={full}
+            focus={focus.map((current) => ({
+              id: current.id,
+              title: current.title,
+              color: categoryColor(current.category?.color_slot),
+            }))}
+          />
 
           <div className="flex gap-2">
             {shelved ? null : (
