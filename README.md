@@ -40,6 +40,11 @@ goal, a parked idea — from any screen.
   what got in the way and the plan for it, then up to three commitments, one
   per goal. The plan and the commitments sit on Today all week, and the next
   review opens on how they went.
+- **Twelve weeks, then choose again.** A season runs from a Monday for
+  twelve weeks. Today and Vision say which week it is; at the end there is a
+  look back at what it held and a fresh choice — keep, shrink or swap each
+  goal — so a goal is set down on purpose rather than by drift.
+  (`src/lib/season.ts`)
 - **A goal has a number.** "37 of 150 workouts", "3 of 4 trips booked":
   counted with a tap, or by the goal's own habits. It leads the goal's cover;
   steps ticked is only the stand-in until a goal has one. (`src/lib/measure.ts`)

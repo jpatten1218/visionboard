@@ -32,6 +32,7 @@ import {
 } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
 import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
+import { SEASON_KEY, SEASON_WEEKS, parseSeason, seasonStanding } from "@/lib/season";
 import { NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
 import {
   getCategories,
@@ -200,6 +201,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     ),
   ];
 
+  const season = parseSeason(journal.get(SEASON_KEY));
+  const seasonNow = season ? seasonStanding(season, today) : null;
+
   // Habits that ask every single day, until the question has been answered.
   const oversized = journal.get(RIGHT_SIZED_KEY)
     ? []
@@ -225,6 +229,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     floor: atomic.length > 0,
   };
 
+  const showLog = closing || !isToday || wins.length > 0;
+
   // One notice at most above the scoreboard, and the most useful one. A
   // stack of cards is a second list to get through before the first.
   const notice: "setup" | "paused" | "back" | "rightsize" | "review" | null = !isToday
@@ -243,7 +249,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
 
   return (
     <Screen
-      eyebrow={monthDay(today)}
+      // The date, and where the day sits in the season when one is running.
+      eyebrow={
+        seasonNow && !seasonNow.over
+          ? `${monthDay(today)} · Week ${seasonNow.week} of ${SEASON_WEEKS}`
+          : monthDay(today)
+      }
       title={isToday ? weekday(today) : formatDay(today)}
       // The identity statement, read every morning rather than visited.
       quote={journal.get(NORTH_STAR_KEY) || undefined}
@@ -626,85 +637,91 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         }
       >
         {/* A win written down here is the same thing as a win added with the
-            plus: one kind of entry, on the stack, dated to this day. */}
-        {wins.map((win) => (
-          <div key={win.id} className="flex items-center gap-3.5 py-2 pl-4 pr-1">
-            <span
-              aria-hidden
-              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-(--background)"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                className="h-[18px] w-[18px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            </span>
-            <span className="min-w-0 flex-1 text-[17px] font-medium leading-snug text-pretty">
-              {win.title}
-            </span>
-            <form action={deleteEvidenceEntry.bind(null, win.id)}>
-              <ConfirmButton
-                confirm="Remove?"
-                aria-label={`Remove ${win.title}`}
-                className="pressable grid h-11 w-11 place-items-center text-muted/60"
+            plus: one kind of entry, on the stack, dated to this day. During
+            the day the plus is the one way in; this field appears when it has
+            a job of its own — closing the day, or filling in one gone by. */}
+        {showLog ? (
+          <>
+            {wins.map((win) => (
+              <div key={win.id} className="flex items-center gap-3.5 py-2 pl-4 pr-1">
+                <span
+                  aria-hidden
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-(--background)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-[18px] w-[18px]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                </span>
+                <span className="min-w-0 flex-1 text-[17px] font-medium leading-snug text-pretty">
+                  {win.title}
+                </span>
+                <form action={deleteEvidenceEntry.bind(null, win.id)}>
+                  <ConfirmButton
+                    confirm="Remove?"
+                    aria-label={`Remove ${win.title}`}
+                    className="pressable grid h-11 w-11 place-items-center text-muted/60"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      aria-hidden
+                    >
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </ConfirmButton>
+                </form>
+              </div>
+            ))}
+            <form action={addEvidenceEntry} className="flex items-center gap-2 p-2.5">
+              <input type="hidden" name="happened_on" value={today} />
+              <input
+                name="title"
+                required
+                enterKeyHint="done"
+                placeholder={
+                  closing
+                    ? wins.length > 0
+                      ? "Anything else that went right?"
+                      : "What went right today?"
+                    : isToday
+                      ? "Did something else? Stack it"
+                      : "A win from that day"
+                }
+                aria-label="Log something you did"
+                className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+              />
+              <button
+                type="submit"
+                aria-label="Log it"
+                className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
               >
                 <svg
                   viewBox="0 0 24 24"
-                  className="h-4 w-4"
+                  className="h-5 w-5"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2.4"
+                  strokeWidth="2.6"
                   strokeLinecap="round"
                   aria-hidden
                 >
-                  <path d="M6 6l12 12M18 6L6 18" />
+                  <path d="M12 5v14M5 12h14" />
                 </svg>
-              </ConfirmButton>
+              </button>
             </form>
-          </div>
-        ))}
-        <form action={addEvidenceEntry} className="flex items-center gap-2 p-2.5">
-          <input type="hidden" name="happened_on" value={today} />
-          <input
-            name="title"
-            required
-            enterKeyHint="done"
-            placeholder={
-              closing
-                ? wins.length > 0
-                  ? "Anything else that went right?"
-                  : "What went right today?"
-                : isToday
-                  ? "Did something else? Stack it"
-                  : "A win from that day"
-            }
-            aria-label="Log something you did"
-            className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
-          />
-          <button
-            type="submit"
-            aria-label="Log it"
-            className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              aria-hidden
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        </form>
+          </>
+        ) : null}
       </DayPanel>
 
       {/* What all of this is for. The board is one tap away, but a picture

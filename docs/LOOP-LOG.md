@@ -1118,3 +1118,37 @@ bar for how a sub-screen keeps its way back in reach.
 Verified: 132 end-to-end checks on a production build, including the
 question appearing for a habit done two days in seven and its answer
 changing the habit.
+
+### Loop 34 — a season with an end
+
+Research this loop: The 12 Week Year (a year is too long to feel; twelve
+weeks keeps the end in sight, and week thirteen is for looking back);
+Itzler's "add one every quarter"; Vincent's ninety days; Dai, Milkman and
+Riis on the fresh-start effect of a new period; the finding that the pull of
+game elements dips around week four and recovers later (Rodrigues et al.
+2022), which argues for a horizon that is itself the thing being counted;
+and the owner's own history — several goals dropped in one batch as "feels
+forced", which is what drift looks like without a set point to choose again.
+
+- **Effectiveness — twelve weeks, then choose again.** A season starts on
+  this week's Monday with whatever is in focus. Vision carries it as twelve
+  marks; Today's date line says "Week 5 of 12". Its page reads the record —
+  wins, days shown up, reviews closed, weekly commitments done, goals
+  finished — and at the halfway week asks whether these are still the right
+  three. When it ends, the page becomes the look back and the choice: keep,
+  shrink or set down each goal, then start the next. A closed season is
+  kept and listed. Pure rule, seven tests. (E4, E6, E10)
+- **Simplicity — a shorter Today.** A floor already held when the screen
+  opens folds to one line ("Floor held · 5/5"), so what is still open is on
+  the first screen instead of a scroll away; it never folds under a finger.
+  And the "did something else?" field no longer sits at the foot of Today
+  all day — the plus is the one way to add a win — appearing only when it
+  has a job of its own: closing the day in the evening, or filling in a day
+  gone by. (S2, S3)
+- **UI — a horizon you can see.** The season bar: twelve segments, the ones
+  behind you filled, this week lit, on Vision and on the season page above
+  the goals as covers. (U2, U7)
+
+Verified: 45 unit tests; 138 end-to-end checks on a production build,
+including starting a season, the week showing on Today and Vision, and a
+restart keeping the season before it.

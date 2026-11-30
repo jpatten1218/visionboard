@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/celebration";
 import { Rings } from "@/components/rings";
@@ -140,6 +140,13 @@ export function DayPanel({
         : state.map((item) => (item.id === change.id ? { ...item, done: !item.done } : item)),
   );
   const [, startTransition] = useTransition();
+  // A floor already held when the screen opens is folded to one line: it is
+  // done, and what is still open should not be a scroll away. Held by a tap
+  // just now, it stays open — nothing collapses under a finger.
+  const [floorFolded, setFloorFolded] = useState(() => {
+    const floorItems = items.filter((item) => item.kind === "floor");
+    return floorItems.length > 1 && floorItems.every(isDone);
+  });
 
   // The day is judged on what was picked for it, plus any of the week's
   // commitments that got done on it anyway.
@@ -390,7 +397,56 @@ export function DayPanel({
         </div>
       </section>
 
-      {floor.length > 0 ? (
+      {floor.length > 0 && floorFolded && floorHeld ? (
+        <section className="mt-7">
+          <button
+            type="button"
+            onClick={() => setFloorFolded(false)}
+            aria-expanded={false}
+            className="card pressable flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left"
+          >
+            <span
+              aria-hidden
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[18px] w-[18px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-[17px] font-semibold leading-tight">
+                Floor held
+              </span>
+              <span className="mt-0.5 block truncate text-[13px] text-muted">
+                {floor.map((item) => item.title).join(" · ")}
+              </span>
+            </span>
+            <span className="shrink-0 font-display text-sm font-medium tabular-nums text-muted">
+              {floorDone}/{floor.length}
+            </span>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4 shrink-0 text-muted/60"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden
+            >
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </button>
+        </section>
+      ) : floor.length > 0 ? (
         <Group title="Floor" aside={`${floorDone}/${floor.length}`}>
           {floor.map((item) => (
             <Row
@@ -523,12 +579,14 @@ export function DayPanel({
         </Group>
       ) : null}
 
-      <Group title={extrasTitle}>
-        {extras.map((item) => (
-          <Row key={item.key} item={item} next={false} onTap={() => tap(item)} />
-        ))}
-        {children}
-      </Group>
+      {extras.length > 0 || children ? (
+        <Group title={extrasTitle}>
+          {extras.map((item) => (
+            <Row key={item.key} item={item} next={false} onTap={() => tap(item)} />
+          ))}
+          {children}
+        </Group>
+      ) : null}
     </>
   );
 }

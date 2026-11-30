@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BigOneChip, GoalCover, MeasureBadge, ProgressDial } from "@/components/goal-cover";
 import { NorthStar } from "@/components/north-star";
 import { SaveBoard } from "@/components/save-board";
+import { SeasonCard } from "@/components/season-card";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { dueLabel, formatMonth, getTimezone, todayIn } from "@/lib/dates";
 import {
@@ -12,6 +13,7 @@ import {
   getPyramid,
   type GoalNode,
 } from "@/lib/queries";
+import { SEASON_KEY, parseSeason, seasonStanding } from "@/lib/season";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
 
 export default async function VisionPage() {
@@ -22,6 +24,7 @@ export default async function VisionPage() {
     getJournal(),
     getFinishedGoals(timeZone),
   ]);
+  const season = parseSeason(journal.get(SEASON_KEY));
   const today = todayIn(timeZone);
   // The goal that would define the year leads, wherever it sits in the order.
   const board = [...macros].sort((a, b) => Number(b.keystone) - Number(a.keystone));
@@ -29,6 +32,12 @@ export default async function VisionPage() {
   return (
     <Screen title="Vision">
       <NorthStar initial={journal.get(NORTH_STAR_KEY) ?? ""} />
+      {macros.length > 0 || season ? (
+        <SeasonCard
+          season={season}
+          standing={season ? seasonStanding(season, todayIn(timeZone)) : null}
+        />
+      ) : null}
 
       <Section title="In focus" aside={macros.length > 0 ? `${macros.length}` : undefined}>
         {macros.length === 0 ? (

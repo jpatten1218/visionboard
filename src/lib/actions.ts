@@ -24,6 +24,8 @@ import {
   weekStartOf,
 } from "@/lib/dates";
 import { getAvoidanceBoard, getToday } from "@/lib/queries";
+import { getSeasonReport } from "@/lib/scoreboard";
+import { PAST_SEASONS_KEY, SEASON_KEY, type PastSeason, type Season } from "@/lib/season";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
@@ -1363,6 +1365,35 @@ export async function saveJournalEntry(promptKey: string, response: string) {
     );
   assertOk("Saving the journal entry", error);
   refresh();
+}
+
+/**
+ * Starts a twelve-week season from this week's Monday. A season already
+ * standing is closed first and what it came to is kept, so starting the next
+ * one never throws the last one away.
+ */
+export async function startSeason(formData: FormData) {
+  const timeZone = await getTimezone();
+  const report = await getSeasonReport(timeZone);
+  if (report) {
+    const closed: PastSeason = {
+      ...report.season,
+      end: report.standing.end,
+      wins: report.wins,
+      daysShownUp: report.daysShownUp,
+      commitmentsKept: report.commitmentsKept,
+      commitmentsMade: report.commitmentsMade,
+      finished: report.finished,
+    };
+    // Oldest first in storage; a couple of years of seasons is plenty.
+    const past = [...report.past].reverse();
+    await saveJournalEntry(PAST_SEASONS_KEY, JSON.stringify([...past, closed].slice(-8)));
+  }
+  const season: Season = {
+    start: weekStartOf(todayIn(timeZone)),
+    name: (text(formData.get("season_name")) ?? "").slice(0, 60) || null,
+  };
+  await saveJournalEntry(SEASON_KEY, JSON.stringify(season));
 }
 
 /**

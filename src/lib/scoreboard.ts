@@ -16,6 +16,16 @@ import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/miles
 import { computeMomentum, countComebacks, type Momentum } from "@/lib/momentum";
 import { allRows } from "@/lib/paging";
 import { PAUSES_KEY, activePause, parsePauses, restDaysOf, type Pause } from "@/lib/pause";
+import {
+  PAST_SEASONS_KEY,
+  SEASON_KEY,
+  parsePastSeasons,
+  parseSeason,
+  seasonStanding,
+  type PastSeason,
+  type Season,
+  type SeasonStanding,
+} from "@/lib/season";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 
 function fail(context: string, error: { message: string } | null): never | void {
@@ -324,6 +334,103 @@ export type WeekReview = {
   due: boolean;
 };
 
+/** Everything that counted as a win on the days `within` accepts. */
+function winsIn(history: History, timeZone: string, within: (day: string) => boolean) {
+  const finished = history.goals.filter(
+    (goal) =>
+      goal.status === "done" &&
+      goal.completed_at &&
+      within(localDateOf(goal.completed_at, timeZone)),
+  );
+  const written = history.wins.filter((win) => within(win.happened_on));
+  const targets = new Map(history.habits.map((habit) => [habit.id, habit.target_per_day]));
+  return {
+    finished,
+    written,
+    count:
+      finished.length +
+      written.length +
+      history.completions.filter((row) => within(row.completed_on)).length +
+      history.logs.filter(
+        (row) => within(row.logged_on) && row.count >= (targets.get(row.habit_id) ?? Infinity),
+      ).length,
+  };
+}
+
+export type SeasonReport = {
+  season: Season;
+  standing: SeasonStanding;
+  /** What the season has held so far. */
+  wins: number;
+  daysShownUp: number;
+  reviewsClosed: number;
+  commitmentsKept: number;
+  commitmentsMade: number;
+  /** Goals finished inside it. */
+  finished: string[];
+  /** Seasons already closed, newest first. */
+  past: PastSeason[];
+};
+
+/**
+ * The season running now and what it has come to — or null when none has
+ * been started. Everything is counted from the record, so it is as true on
+ * the last day as on the first.
+ */
+export async function getSeasonReport(timeZone: string): Promise<SeasonReport | null> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("journal_entries")
+    .select("prompt_key, response")
+    .in("prompt_key", [SEASON_KEY, PAST_SEASONS_KEY]);
+  fail("Loading the season", error);
+  const stored = new Map((data ?? []).map((row) => [row.prompt_key, row.response]));
+  const season = parseSeason(stored.get(SEASON_KEY));
+  if (!season) return null;
+
+  const today = todayIn(timeZone);
+  const standing = seasonStanding(season, today);
+  const within = (day: string) => day >= season.start && day <= standing.end && day <= today;
+
+  const [history, reviews] = await Promise.all([
+    loadHistory(),
+    db
+      .from("weekly_reviews")
+      .select("week_start")
+      .gte("week_start", season.start)
+      .lte("week_start", standing.end),
+  ]);
+  fail("Loading the season's reviews", reviews.error);
+
+  const committed = history.goals.filter(
+    (goal) =>
+      goal.committed_week !== null &&
+      goal.committed_week >= season.start &&
+      goal.committed_week <= standing.end &&
+      goal.status !== "archived",
+  );
+
+  return {
+    season,
+    standing,
+    wins: winsIn(history, timeZone, within).count,
+    daysShownUp: [...activeDaysOf(history, timeZone)].filter(within).length,
+    reviewsClosed: (reviews.data ?? []).length,
+    commitmentsKept: committed.filter((goal) => goal.status === "done").length,
+    commitmentsMade: committed.length,
+    finished: history.goals
+      .filter(
+        (goal) =>
+          goal.tier === "macro" &&
+          goal.status === "done" &&
+          goal.completed_at &&
+          within(localDateOf(goal.completed_at, timeZone)),
+      )
+      .map((goal) => goal.title),
+    past: parsePastSeasons(stored.get(PAST_SEASONS_KEY)).reverse(),
+  };
+}
+
 export type Slipping = {
   kind: "floor" | "habit";
   id: string;
@@ -388,21 +495,7 @@ export async function getWeekReview(timeZone: string, week?: string): Promise<We
   const closed = days.reduce((sum, day) => sum + day.closed, 0);
   const inWeek = (day: string) => day >= weekStart && day <= weekEnd;
 
-  const finished = history.goals.filter(
-    (goal) =>
-      goal.status === "done" &&
-      goal.completed_at &&
-      inWeek(localDateOf(goal.completed_at, timeZone)),
-  );
-  const written = history.wins.filter((win) => inWeek(win.happened_on));
-  const targets = new Map(history.habits.map((habit) => [habit.id, habit.target_per_day]));
-  const winCount =
-    finished.length +
-    written.length +
-    history.completions.filter((row) => inWeek(row.completed_on)).length +
-    history.logs.filter(
-      (row) => inWeek(row.logged_on) && row.count >= (targets.get(row.habit_id) ?? Infinity),
-    ).length;
+  const { finished, written, count: winCount } = winsIn(history, timeZone, inWeek);
 
   const review = reviewed(weekStart);
   const planWeek = nextDay(weekEnd);
