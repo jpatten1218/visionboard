@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 
-import { removePushSubscription, savePushSubscription } from "@/lib/actions";
+import { removePushSubscription, savePushSubscription, sendTestReminder } from "@/lib/actions";
 
 type State =
   | "checking"
@@ -40,6 +40,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent);
 export function ReminderSetting({ publicKey }: { publicKey: string | null }) {
   const [state, setState] = useState<State>("checking");
   const [failed, setFailed] = useState<string | null>(null);
+  const [tested, setTested] = useState<"sent" | "gone" | "failed" | null>(null);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -102,6 +103,24 @@ export function ReminderSetting({ publicKey }: { publicKey: string | null }) {
     });
   }
 
+  function sendTest() {
+    startTransition(async () => {
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const subscription = await registration?.pushManager.getSubscription();
+        if (!subscription) {
+          setState("off");
+          return;
+        }
+        const result = await sendTestReminder(subscription.endpoint);
+        setTested(result);
+        if (result === "gone") setState("off");
+      } catch {
+        setTested("failed");
+      }
+    });
+  }
+
   function turnOff() {
     startTransition(async () => {
       try {
@@ -153,6 +172,25 @@ export function ReminderSetting({ publicKey }: { publicKey: string | null }) {
       <span className="min-w-0 flex-1">
         <span className="block font-medium leading-tight">Evening reminder</span>
         <span className="mt-0.5 block text-sm text-muted text-pretty">{failed ?? note[state]}</span>
+        {/* The reminder only arrives when there is something to say, so
+            "nothing tonight" and "not working" look the same. This tells
+            them apart, on the phone it is meant for. */}
+        {on ? (
+          <button
+            type="button"
+            onClick={sendTest}
+            disabled={pending}
+            className="pressable mt-1 min-h-11 text-sm font-semibold text-accent disabled:opacity-60"
+          >
+            {tested === "sent"
+              ? "Sent — it should arrive in a moment"
+              : tested === "failed"
+                ? "That didn't send. Try again"
+                : tested === "gone"
+                  ? "This device needs turning on again"
+                  : "Send a test now"}
+          </button>
+        ) : null}
       </span>
       {canToggle ? (
         <button

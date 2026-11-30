@@ -40,7 +40,7 @@ export function FinishGoalButton({
           ? "bg-good text-(--background)"
           : // Still a live button with steps open — outlined in the colour it
             // will fill with, rather than greyed like something switched off.
-            "bg-good/10 text-good ring-1 ring-good/40"
+            "bg-surface text-good shadow-card ring-1 ring-good/50"
       }`}
     >
       {pending

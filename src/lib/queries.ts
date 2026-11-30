@@ -221,10 +221,9 @@ export const getPyramid = cache(async function getPyramid(timeZone: string): Pro
   const today = todayIn(timeZone);
   const [signed, habitDays] = await Promise.all([
     signImages(roots.map((macro) => macro.image_path ?? "")),
-    // Only read when some goal counts its habits: most boards never do.
-    roots.some((macro) => macro.measure_target && macro.measure_source === "habits")
-      ? habitDaysByGoal()
-      : new Map<string, string[]>(),
+    // The days each goal's habits were done: its number counts them, and a
+    // goal whose habits are being done is moving, steps or no steps.
+    habitDaysByGoal(),
   ]);
 
   for (const macro of roots) {
@@ -239,6 +238,12 @@ export const getPyramid = cache(async function getPyramid(timeZone: string): Pro
     // and restarting the clock is the point of making it.
     const marks = [...finishes, localDateOf(macro.created_at, timeZone)];
     if (macro.recommitted_at) marks.push(localDateOf(macro.recommitted_at, timeZone));
+    // A habit pointed at the goal, done: that is the goal moving too.
+    const lastHabitDay = (habitDays.get(macro.id) ?? []).reduce(
+      (latest, day) => (day > latest ? day : latest),
+      "",
+    );
+    if (lastHabitDay) marks.push(lastHabitDay);
 
     const lastMovedOn = marks.sort().at(-1)!;
     const idleDays = daysBetween(lastMovedOn, today);
@@ -366,6 +371,12 @@ export async function getMacroGoal(id: string, timeZone: string): Promise<GoalNo
     .map((value) => localDateOf(value, timeZone));
   const marks = [...finishes, localDateOf(macro.created_at, timeZone)];
   if (macro.recommitted_at) marks.push(localDateOf(macro.recommitted_at, timeZone));
+  // Same as the board: a habit pointed at the goal, done, is movement.
+  const lastHabitDay = ((await habitDaysByGoal()).get(macro.id) ?? []).reduce(
+    (latest, day) => (day > latest ? day : latest),
+    "",
+  );
+  if (lastHabitDay) marks.push(lastHabitDay);
   const lastMovedOn = marks.sort().at(-1)!;
   const idleDays = daysBetween(lastMovedOn, todayIn(timeZone));
 

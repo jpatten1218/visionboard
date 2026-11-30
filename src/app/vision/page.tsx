@@ -232,7 +232,7 @@ function GoalCard({
           <div className="flex items-start justify-between gap-2">
             <span className="flex min-w-0 flex-wrap gap-1.5">
               {macro.keystone ? <BigOneChip /> : null}
-              {macro.category && (lead || !macro.keystone) ? (
+              {macro.category && (lead || wide) ? (
                 <span className="max-w-full truncate rounded-full bg-black/35 px-2.5 py-1 text-2xs font-semibold text-white backdrop-blur-md">
                   {macro.category.name}
                 </span>

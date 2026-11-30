@@ -1632,3 +1632,11 @@ code and for the newest screens in the dark theme.
   changing. (U1)
 
 Verified: 53 unit tests; 163 end-to-end checks on a production build.
+
+## Stop at loop 50
+
+The loops stopped here on the owner's instruction. The final debug and the
+audit — the independent scores (Effectiveness 7.5, Simplicity 7, UI 8;
+overall 7), what was fixed, what has not been verified, and what still
+separates the app from a 10 — are in [`docs/AUDIT.md`](AUDIT.md). Loop 51
+does not begin until the owner says so.

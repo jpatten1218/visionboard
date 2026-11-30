@@ -360,10 +360,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         >
           <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-calm" />
           <span className="min-w-0 flex-1 truncate text-sm">
-            <span className="font-semibold">Close out the week.</span>{" "}
-            <span className="text-muted">
-              {week.score !== null ? `${week.score}% · ` : ""}five minutes
-            </span>
+            <span className="font-semibold">Close out the week</span>
+            <span className="text-muted"> · five minutes</span>
           </span>
           <svg
             viewBox="0 0 24 24"

@@ -6,7 +6,9 @@ holds on a bad day. Next.js on Vercel, Postgres on Supabase.
 
 How it got here — the research behind each decision, the scorecard it is
 judged by, and what every improvement loop changed — is in
-[`docs/LOOP-LOG.md`](docs/LOOP-LOG.md).
+[`docs/LOOP-LOG.md`](docs/LOOP-LOG.md). Where it stands after fifty loops —
+scored by an independent review, with what is and is not verified — is in
+[`docs/AUDIT.md`](docs/AUDIT.md).
 
 ## The four tabs
 
@@ -117,8 +119,8 @@ on the following Monday, asking for less. To turn it on:
 
 2. Set `CRON_SECRET` to any long random string. Vercel sends it with the
    scheduled call, which is how `/api/reminders` knows the caller.
-3. Redeploy, open the installed app, and switch on **More → Evening
-   reminder**. iOS only delivers web notifications to an app that has been
+3. Redeploy, open the installed app, switch on **More → Evening
+   reminder**, and press **Send a test now** to see one arrive. iOS only delivers web notifications to an app that has been
    added to the home screen.
 
 The schedule is in `vercel.json`: `30 0 * * *` is 00:30 UTC, which is 6:30pm

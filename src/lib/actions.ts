@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { PALETTE_SLOTS } from "@/lib/category-color";
@@ -29,6 +29,7 @@ import { PAST_SEASONS_KEY, SEASON_KEY, type PastSeason, type Season } from "@/li
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
+import { pushConfigured, sendPush } from "@/lib/push";
 import {
   CUED_KEY,
   NORTH_STAR_KEY,
@@ -180,7 +181,7 @@ export async function bringIntoFocus(formData: FormData) {
     await Promise.all([
       db
         .from("goals")
-        .select("category_id, target_on, why, obstacle, obstacle_plan")
+        .select("category_id, target_on, why, obstacle, obstacle_plan, stage")
         .eq("id", id)
         .eq("tier", "macro")
         .maybeSingle(),
@@ -188,7 +189,8 @@ export async function bringIntoFocus(formData: FormData) {
     ]);
   assertOk("Finding the goal", readError);
   assertOk("Counting its steps", stepsError);
-  if (!goal) return;
+  // Already in: a second submit must not add a second first step.
+  if (!goal || goal.stage === "focus") return;
 
   const firstStep = text(formData.get("first_step"));
   const why = text(formData.get("why")) ?? goal.why;
@@ -209,6 +211,14 @@ export async function bringIntoFocus(formData: FormData) {
     assertOk("Adding the first step", error);
   }
 
+  const { error } = await db
+    .from("goals")
+    .update({ stage: "focus", why, obstacle, obstacle_plan: plan })
+    .eq("id", id);
+  assertOk("Moving the goal into focus", error);
+
+  // Brought in first, room made second: if the second write fails the
+  // board carries one too many for a moment, rather than one too few.
   const makeRoom = text(formData.get("make_room"));
   if (makeRoom && UUID.test(makeRoom)) {
     const { error } = await db
@@ -218,12 +228,6 @@ export async function bringIntoFocus(formData: FormData) {
       .eq("tier", "macro");
     assertOk("Setting aside the goal that makes room", error);
   }
-
-  const { error } = await db
-    .from("goals")
-    .update({ stage: "focus", why, obstacle, obstacle_plan: plan })
-    .eq("id", id);
-  assertOk("Moving the goal into focus", error);
   refresh();
 }
 
@@ -476,10 +480,16 @@ async function chosenFor(day: string): Promise<number> {
 
 /** Pulls a step onto a given day — the digital version of moving the sticky. */
 export async function planForDay(id: string, day: string) {
+  if (!UUID.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) return;
   // The cap is held here rather than in each screen that can pick.
   if ((await chosenFor(day)) >= BIG_3) return;
   const db = supabaseAdmin();
-  const { error } = await db.from("goals").update({ planned_on: day }).eq("id", id);
+  const { error } = await db
+    .from("goals")
+    .update({ planned_on: day })
+    .eq("id", id)
+    // Only a step is something to do on a day.
+    .in("tier", ["micro", "mini"]);
   assertOk("Committing to the goal", error);
   refresh();
 }
@@ -556,7 +566,12 @@ export async function bumpMeasure(id: string, by: 1 | -1) {
   if (!goal) return;
   const { error } = await db
     .from("goals")
-    .update({ measure_value: Math.max(0, (goal.measure_value ?? 0) + by) })
+    .update({
+      measure_value: Math.max(0, (goal.measure_value ?? 0) + by),
+      // Counting one more is the goal moving: it restarts the "quiet" clock,
+      // the same way finishing a step does.
+      ...(by === 1 ? { recommitted_at: new Date().toISOString() } : {}),
+    })
     .eq("id", id);
   assertOk("Counting", error);
   refresh();
@@ -1517,6 +1532,9 @@ export async function saveWeeklyReview(formData: FormData) {
   const weekStart = weekStartOf(
     asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayIn(timeZone),
   );
+  const sunday = new Date(`${weekStart}T00:00:00Z`);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  const weekOver = sunday.toISOString().slice(0, 10) < todayIn(timeZone);
   const rawScore = text(formData.get("consistency_pct"));
   const score = rawScore === null ? Number.NaN : Number(rawScore);
 
@@ -1527,9 +1545,10 @@ export async function saveWeeklyReview(formData: FormData) {
       biggest_win: text(formData.get("biggest_win")),
       lesson: text(formData.get("lesson")),
       next_change: text(formData.get("next_change")),
-      consistency_pct: Number.isFinite(score)
-        ? Math.max(0, Math.min(100, Math.round(score)))
-        : null,
+      // Kept only once the week is over: closed on a Saturday, the figure
+      // would be six days' worth, frozen. Until then the live count is shown.
+      consistency_pct:
+        Number.isFinite(score) && weekOver ? Math.max(0, Math.min(100, Math.round(score))) : null,
     },
     { onConflict: "owner_id,week_start" },
   );
@@ -1661,6 +1680,42 @@ export async function saveWeeklyReview(formData: FormData) {
   // screen is pointed back at the one just closed — where "Week closed" and
   // the share button are.
   redirect(`/review?week=${weekStart}`);
+}
+
+/**
+ * Sends one notification to the device asking for it, straight away. The
+ * evening reminder only arrives when there is something to say, which makes
+ * it hard to tell "nothing to say" from "not working"; this settles it.
+ */
+export async function sendTestReminder(endpoint: string): Promise<"sent" | "gone" | "failed"> {
+  if (!pushConfigured() || typeof endpoint !== "string") return "failed";
+  const db = supabaseAdmin();
+  const { data: subscription, error } = await db
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth")
+    .eq("endpoint", endpoint)
+    .maybeSingle();
+  assertOk("Finding this device", error);
+  if (!subscription) return "gone";
+  const origin = (await headers()).get("origin") ?? `https://${(await headers()).get("host")}`;
+  try {
+    const delivered = await sendPush(
+      subscription,
+      {
+        title: "Reminders are working",
+        body: "This is where the evening reminder will arrive.",
+        url: "/more",
+      },
+      origin,
+    );
+    if (!delivered) {
+      await db.from("push_subscriptions").delete().eq("id", subscription.id);
+      return "gone";
+    }
+    return "sent";
+  } catch {
+    return "failed";
+  }
 }
 
 const PUSH_HOSTS = [

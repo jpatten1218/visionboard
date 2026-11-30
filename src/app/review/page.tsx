@@ -152,7 +152,6 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
         <Summary
           week={week}
           committed={committed}
-          underway={underway}
           partner={partner}
           quiet={quietAreas(categories, evidence, todayIn(timeZone))}
         />
@@ -214,7 +213,7 @@ function quietAreas(
     .filter((area) => area.weeks === null || area.weeks >= QUIET_WEEKS);
 }
 
-function ScoreCard({ week }: { week: WeekReview }) {
+function ScoreCard({ week, frozen = false }: { week: WeekReview; frozen?: boolean }) {
   const call = verdict(week);
   return (
     <section className="card p-5" aria-label="The week in numbers">
@@ -250,15 +249,22 @@ function ScoreCard({ week }: { week: WeekReview }) {
         })}
       </ul>
 
-      <dl className="mt-4 flex gap-2 text-center">
-        <Stat value={`${week.shownUp}/${week.days.length}`} label="days shown up" />
-        <Stat value={`${week.closed}/${week.asked}`} label="daily items" />
-        {/* A zero is left out rather than shown: the row carries what there
-            is something to say about. */}
-        {week.winCount > 0 ? (
-          <Stat value={String(week.winCount)} label={week.winCount === 1 ? "win" : "wins"} />
-        ) : null}
-      </dl>
+      {frozen ? (
+        // A closed week keeps the score it was closed on. The counts behind
+        // it are recounted as days are filled in, so they are not printed
+        // beside a figure they may no longer add up to.
+        <p className="mt-3 text-xs font-medium text-muted">Closed on {week.score}%.</p>
+      ) : (
+        <dl className="mt-4 flex gap-2 text-center">
+          <Stat value={`${week.shownUp}/${week.days.length}`} label="days shown up" />
+          <Stat value={`${week.closed}/${week.asked}`} label="daily items" />
+          {/* A zero is left out rather than shown: the row carries what there
+              is something to say about. */}
+          {week.winCount > 0 ? (
+            <Stat value={String(week.winCount)} label={week.winCount === 1 ? "win" : "wins"} />
+          ) : null}
+        </dl>
+      )}
     </section>
   );
 }
@@ -267,12 +273,10 @@ function ScoreCard({ week }: { week: WeekReview }) {
 function Summary({
   week,
   committed,
-  underway,
   partner,
   quiet,
 }: {
   week: WeekReview;
-  underway: boolean;
   partner: { name: string; phone: string };
   committed: { id: string; title: string; done: boolean; goal: string; color: string }[];
   quiet: ReturnType<typeof quietAreas>;
@@ -280,7 +284,7 @@ function Summary({
   const review = week.review!;
   return (
     <>
-      <ScoreCard week={week} />
+      <ScoreCard week={week} frozen={week.review?.consistency_pct != null} />
 
       <dl className="card mt-3 divide-y divide-hairline">
         <Answer label="Win of the week" value={review.biggest_win} />
@@ -289,7 +293,8 @@ function Summary({
       </dl>
 
       <Section
-        title={underway ? "Committed for this week" : "Committed for next week"}
+        // Named by its dates: on an older review "this week" would be wrong.
+        title={`Committed for the week of ${short(week.planWeek)}`}
         aside={`${committed.length}`}
       >
         {committed.length > 0 ? (
