@@ -116,6 +116,8 @@ export type GoalRow = {
   blocked_by: string | null;
   recommitted_at: string | null;
   dropped_reason: string | null;
+  /** What you learned from dropping it, in your own words. */
+  dropped_note: string | null;
   dropped_at: string | null;
   floor: string | null;
   ceiling: string | null;

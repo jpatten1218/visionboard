@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { AddGoalForm } from "@/components/add-goal-form";
 import { GoalCard } from "@/components/goal-card";
+import { StateBanner } from "@/components/goal-state";
 import { ProofPhotoButton, VisionPhotoButton } from "@/components/proof-photo";
 import { Screen } from "@/components/screen";
 import { BlockedBySelect, ChecksSummary, GoalChecks } from "@/components/goal-checks";
@@ -40,6 +41,11 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
       <Link href="/" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted">
         ← All goals
       </Link>
+
+      {/* A goal that has been dropped or shelved is off the board, but this
+          screen still renders it exactly as before — so pressing the button
+          looked like nothing had happened. It says where it stands now. */}
+      <StateBanner goal={macro} timeZone={timeZone} />
 
       {macro.imageUrl ? (
         <div className="relative mb-3 aspect-[3/2] overflow-hidden rounded-2xl bg-surface-sunk">
@@ -267,6 +273,17 @@ function StalledPrompt({ macro }: { macro: GoalNode }) {
                   Already got what it was really for
                 </option>
               </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+                What would you tell yourself next time? (optional)
+              </span>
+              <textarea
+                name="dropped_note"
+                rows={2}
+                placeholder="Took it on because someone else was doing it."
+                className="w-full resize-y rounded-xl border border-border bg-surface-sunk px-3 py-2 outline-none focus:border-accent"
+              />
             </label>
             <button
               type="submit"

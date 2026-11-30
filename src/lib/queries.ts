@@ -47,6 +47,9 @@ export type MacroStages = {
   focus: GoalNode[];
   dreams: GoalRow[];
   shelved: GoalRow[];
+  /** Dropped on purpose, newest first. Kept, not deleted — the reasons are
+      the only place a pattern in what you abandon can show up. */
+  dropped: GoalRow[];
 };
 
 /** A macro goal with nothing finished under it for this long has stalled. */
@@ -180,22 +183,37 @@ export async function getPyramid(timeZone: string): Promise<GoalNode[]> {
   });
 }
 
-/** Macro goals that aren't on the board: waiting to be triaged, or shelved. */
+/**
+ * Macro goals that aren't on the board: waiting to be triaged, shelved, or
+ * dropped on purpose. A dropped goal is archived rather than deleted, so the
+ * decision stays readable afterwards.
+ */
 export async function getMacroStages(): Promise<Omit<MacroStages, "focus">> {
   const db = supabaseAdmin();
-  const { data, error } = await db
-    .from("goals")
-    .select("*")
-    .eq("tier", "macro")
-    .eq("status", "active")
-    .in("stage", ["dream", "shelved"])
-    .order("created_at", { ascending: false });
-  fail("Loading dreams and shelved goals", error);
+  const [waiting, droppedResult] = await Promise.all([
+    db
+      .from("goals")
+      .select("*")
+      .eq("tier", "macro")
+      .eq("status", "active")
+      .in("stage", ["dream", "shelved"])
+      .order("created_at", { ascending: false }),
+    db
+      .from("goals")
+      .select("*")
+      .eq("tier", "macro")
+      .eq("status", "archived")
+      .not("dropped_at", "is", null)
+      .order("dropped_at", { ascending: false }),
+  ]);
+  fail("Loading dreams and shelved goals", waiting.error);
+  fail("Loading dropped goals", droppedResult.error);
 
-  const rows = (data ?? []) as GoalRow[];
+  const rows = (waiting.data ?? []) as GoalRow[];
   return {
     dreams: rows.filter((row) => row.stage === "dream"),
     shelved: rows.filter((row) => row.stage === "shelved"),
+    dropped: (droppedResult.data ?? []) as GoalRow[],
   };
 }
 

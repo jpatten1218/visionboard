@@ -200,9 +200,31 @@ export async function dropGoal(id: string, formData: FormData) {
       stage: "shelved",
       dropped_at: new Date().toISOString(),
       dropped_reason: text(formData.get("dropped_reason")),
+      dropped_note: text(formData.get("dropped_note")),
     })
     .eq("id", id);
   assertOk("Dropping the goal", error);
+  refresh();
+}
+
+/**
+ * Changed your mind about letting it go. It comes back shelved rather than
+ * straight onto the board — deciding to carry it again is its own decision,
+ * made on the dream board where the others are weighed.
+ */
+export async function undropGoal(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goals")
+    .update({
+      status: "active",
+      stage: "shelved",
+      dropped_at: null,
+      dropped_reason: null,
+      dropped_note: null,
+    })
+    .eq("id", id);
+  assertOk("Picking the goal back up", error);
   refresh();
 }
 

@@ -1,16 +1,17 @@
 import Link from "next/link";
 
 import { GoalChecks } from "@/components/goal-checks";
+import { ReasonTally } from "@/components/goal-state";
 import { EmptyState, Screen } from "@/components/screen";
 import { HeroFigure, TileRow } from "@/components/capacity";
-import { createGoal, promoteToFocus, shelveGoal } from "@/lib/actions";
+import { createGoal, promoteToFocus, shelveGoal, undropGoal } from "@/lib/actions";
 import { getMacroStages, getPyramid, getToday } from "@/lib/queries";
-import { getTimezone } from "@/lib/dates";
+import { formatDay, getTimezone, localDateOf } from "@/lib/dates";
 import type { GoalRow } from "@/lib/database.types";
 
 export default async function DreamBoardPage() {
   const timeZone = await getTimezone();
-  const [focus, { dreams, shelved }, { atomic }] = await Promise.all([
+  const [focus, { dreams, shelved, dropped }, { atomic }] = await Promise.all([
     getPyramid(timeZone),
     getMacroStages(),
     getToday(timeZone),
@@ -138,6 +139,45 @@ export default async function DreamBoardPage() {
           <ul className="space-y-3">
             {shelved.map((goal) => (
               <Candidate key={goal.id} goal={goal} shelved />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {dropped.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="mb-1 text-[11px] uppercase tracking-[0.16em] text-muted">
+            Let go — {dropped.length}
+          </h2>
+          <p className="mb-3 px-1 text-xs text-muted text-pretty">
+            Kept on purpose. Dropping something is a decision worth being able to read back, and
+            what you drop says as much about you as what you keep.
+          </p>
+
+          <ReasonTally dropped={dropped} />
+
+          <ul className="mt-3 space-y-2">
+            {dropped.map((goal) => (
+              <li
+                key={goal.id}
+                className="rounded-2xl border border-border bg-surface-sunk px-4 py-3"
+              >
+                <p className="leading-snug text-muted text-pretty">{goal.title}</p>
+                <p className="mt-1 text-xs text-muted text-pretty">
+                  {goal.dropped_at ? formatDay(localDateOf(goal.dropped_at, timeZone)) : ""}
+                  {goal.dropped_reason ? ` · ${goal.dropped_reason}` : ""}
+                </p>
+                {goal.dropped_note ? (
+                  <p className="mt-1.5 border-l-2 border-border pl-2.5 text-sm text-pretty">
+                    {goal.dropped_note}
+                  </p>
+                ) : null}
+                <form action={undropGoal.bind(null, goal.id)} className="mt-2">
+                  <button type="submit" className="min-h-9 text-xs text-muted underline">
+                    Pick it back up
+                  </button>
+                </form>
+              </li>
             ))}
           </ul>
         </section>
