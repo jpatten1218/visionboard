@@ -2,8 +2,10 @@ import "server-only";
 
 import { cache } from "react";
 
-import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf, weekStartOf } from "@/lib/dates";
+import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf } from "@/lib/dates";
 import { isDueOn, type Schedule, type Trackable } from "@/lib/habits";
+import { allRows } from "@/lib/paging";
+import { PAUSES_KEY, parsePauses, restDaysOf } from "@/lib/pause";
 import { getStravaAccount, stravaConfigured } from "@/lib/strava";
 import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS, STATUS_ORDER } from "@/lib/programs";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
@@ -19,10 +21,8 @@ import type {
   ProgramEngagementRow,
   ProgramRow,
   ProgramStatus,
-  ReadingListRow,
   StravaActivityRow,
   StravaLinkRow,
-  WeeklyReviewRow,
 } from "@/lib/database.types";
 
 export type GoalNode = GoalRow & {
@@ -84,6 +84,12 @@ export const getCategories = cache(async function getCategories(): Promise<Categ
 
 function fail(context: string, error: { message: string } | null): never | void {
   if (error) throw new Error(`${context}: ${error.message}`);
+}
+
+/** Days taken off on purpose, which no streak or rate should count against. */
+async function getRestDays(): Promise<Set<string>> {
+  const journal = await getJournal();
+  return restDaysOf(parsePauses(journal.get(PAUSES_KEY)));
 }
 
 /**
@@ -326,8 +332,6 @@ export async function getUniversalGoals(): Promise<GoalRow[]> {
 
 export type Labelled = GoalRow & { categoryName: string | null; categorySlot: number | null };
 
-export type Horizon = { key: string; label: string; goals: Labelled[] };
-
 export type PickerGoal = {
   id: string;
   title: string;
@@ -365,15 +369,11 @@ export type TodayBoard = {
   closed: Labelled[];
   /** Committed to an earlier day and still open — offered forward, not nagged. */
   carried: Labelled[];
-  /** Candidates to pull onto today, grouped by why they are worth considering. */
-  candidates: Horizon[];
   /**
    * The picker: every goal in focus with its open next steps. A goal with no
    * steps is still listed — an empty list is the prompt to write the first.
    */
   picker: PickerGoal[];
-  /** Step three: what actually moved today, habits included. */
-  movedToday: { id: string; title: string; kind: "goal" | "habit" }[];
 };
 
 /**
@@ -392,7 +392,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
   const window = recentDays(actualToday, 60);
   const yesterday = recentDays(actualToday, 2)[0];
 
-  const [goalsResult, completionsResult, categories] = await Promise.all([
+  const [goalsResult, completionsResult, categories, rest] = await Promise.all([
     db
       .from("goals")
       .select("*")
@@ -403,6 +403,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
       .order("created_at"),
     db.from("goal_completions").select("*").gte("completed_on", window[0]),
     getCategories(),
+    getRestDays(),
   ]);
   fail("Loading today's goals", goalsResult.error);
   fail("Loading completions", completionsResult.error);
@@ -447,7 +448,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
         ceilingToday: completions.some(
           (row) => row.goal_id === goal.id && row.completed_on === today && row.hit_ceiling,
         ),
-        streak: streakEndingAt(done, actualToday),
+        streak: streakEndingAt(done, actualToday, rest),
         // Only a miss if it existed to be missed.
         missedYesterday: localDateOf(goal.created_at, timeZone) < yesterday && !done.has(yesterday),
       };
@@ -517,19 +518,6 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     (goal) => goal.target_on! >= actualToday && goal.target_on! <= weekEnd,
   );
 
-  // A goal already listed as overdue or due shouldn't appear twice.
-  const alreadyOffered = new Set([...overdue, ...dueThisWeek].map((goal) => goal.id));
-
-  const candidates: Horizon[] = [
-    { key: "overdue", label: "Overdue", goals: overdue },
-    { key: "week", label: "Due this week", goals: dueThisWeek },
-    {
-      key: "next",
-      label: "Next up on the board",
-      goals: nextActions.filter((goal) => !alreadyOffered.has(goal.id)).slice(0, 10),
-    },
-  ].filter((group) => group.goals.length > 0);
-
   const stepsByGoal = new Map<string, Labelled[]>();
   for (const step of [...overdue, ...dueThisWeek, ...nextActions]) {
     const root = rootOf(step);
@@ -558,17 +546,6 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
         (a.steps[0]?.target_on ?? "9999").localeCompare(b.steps[0]?.target_on ?? "9999"),
     );
 
-  const finishedToday = goals
-    .filter((goal) => goal.completed_at && localDateOf(goal.completed_at, timeZone) === today)
-    .map((goal) => ({ id: goal.id, title: goal.title, kind: "goal" as const }));
-  const loggedToday = completions
-    .filter((completion) => completion.completed_on === today)
-    .map((completion) => ({
-      id: completion.id,
-      title: byId.get(completion.goal_id)?.title ?? "Habit",
-      kind: "habit" as const,
-    }));
-
   return {
     today,
     actualToday,
@@ -577,9 +554,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     committed,
     closed,
     carried,
-    candidates,
     picker,
-    movedToday: [...finishedToday, ...loggedToday],
   };
 }
 
@@ -587,13 +562,17 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
  * Consecutive days logged, counting back from today. Today not being logged
  * yet does not break the streak — the day isn't over.
  */
-function streakEndingAt(done: Set<string>, today: string): number {
+function streakEndingAt(done: Set<string>, today: string, rest: Set<string>): number {
   let streak = 0;
   const cursor = new Date(`${today}T00:00:00Z`);
   if (!done.has(today)) cursor.setUTCDate(cursor.getUTCDate() - 1);
 
-  while (done.has(cursor.toISOString().slice(0, 10))) {
-    streak += 1;
+  // Bounded by the window the caller loaded; a paused day is stepped over
+  // rather than read as the end of the run.
+  for (let guard = 0; guard < 400; guard++) {
+    const day = cursor.toISOString().slice(0, 10);
+    if (done.has(day)) streak += 1;
+    else if (!rest.has(day)) break;
     cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
   return streak;
@@ -621,8 +600,23 @@ export type EvidenceEntry = {
  * Part 05 — the proof pile. Three sources: goals you finished, habit days you
  * logged, and wins you added by hand that were never on the board.
  */
-export async function getEvidence(timeZone: string, limit = 200): Promise<EvidenceEntry[]> {
+export async function getEvidence(
+  timeZone: string,
+  limit = 200,
+  options: {
+    /**
+     * Only what was finished and what was written down — and all of it. The
+     * daily ticks outnumber these many times over, so a capped list of
+     * everything pushes older highlights out of reach; asking for highlights
+     * alone reads the whole record, a page at a time.
+     */
+    highlightsOnly?: boolean;
+  } = {},
+): Promise<EvidenceEntry[]> {
   const db = supabaseAdmin();
+  const whole = options.highlightsOnly === true;
+  const nothing = Promise.resolve({ data: [] as unknown[], error: null });
+
   const [
     finishedResult,
     loggedResult,
@@ -632,24 +626,51 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     habitsResult,
     habitLogsResult,
   ] = await Promise.all([
-    db
-      .from("goals")
-      .select("*")
-      .eq("status", "done")
-      .order("completed_at", { ascending: false })
-      .limit(limit),
-    db
-      .from("goal_completions")
-      .select("*, goals(title, tier)")
-      .order("completed_on", { ascending: false })
-      .limit(limit),
-    db.from("evidence_entries").select("*").order("happened_on", { ascending: false }).limit(limit),
+    whole
+      ? allRows<GoalRow>("Loading finished goals", (from, to) =>
+          db
+            .from("goals")
+            .select("*")
+            .eq("status", "done")
+            .order("completed_at", { ascending: false })
+            .order("id")
+            .range(from, to),
+        ).then((data) => ({ data, error: null }))
+      : db
+          .from("goals")
+          .select("*")
+          .eq("status", "done")
+          .order("completed_at", { ascending: false })
+          .limit(limit),
+    whole
+      ? nothing
+      : db
+          .from("goal_completions")
+          .select("*, goals(title, tier)")
+          .order("completed_on", { ascending: false })
+          .limit(limit),
+    whole
+      ? allRows<EvidenceEntryRow>("Loading added evidence", (from, to) =>
+          db
+            .from("evidence_entries")
+            .select("*")
+            .order("happened_on", { ascending: false })
+            .order("id")
+            .range(from, to),
+        ).then((data) => ({ data, error: null }))
+      : db
+          .from("evidence_entries")
+          .select("*")
+          .order("happened_on", { ascending: false })
+          .limit(limit),
     // Just enough of every goal to walk a micro or mini up to the macro that
     // carries the category.
     db.from("goals").select("id, parent_id, category_id"),
     getCategories(),
     db.from("habits").select("id, name, category_id, target_per_day"),
-    db.from("habit_logs").select("*").order("logged_on", { ascending: false }).limit(limit),
+    whole
+      ? nothing
+      : db.from("habit_logs").select("*").order("logged_on", { ascending: false }).limit(limit),
   ]);
   fail("Loading finished goals", finishedResult.error);
   fail("Loading logged days", loggedResult.error);
@@ -757,9 +778,10 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
       photoTarget: null,
     }));
 
-  return [...finished, ...logged, ...added, ...habitWins]
-    .sort((a, b) => b.on.localeCompare(a.on))
-    .slice(0, limit);
+  const merged = [...finished, ...logged, ...added, ...habitWins].sort((a, b) =>
+    b.on.localeCompare(a.on),
+  );
+  return whole ? merged : merged.slice(0, limit);
 }
 
 export type AvoidanceBoard = {
@@ -793,66 +815,6 @@ export async function getAvoidanceBoard(): Promise<AvoidanceBoard> {
     items,
     macroGoalsFinished,
     creditsAvailable: Math.max(0, macroGoalsFinished - spent),
-  };
-}
-
-export type WeekSummary = {
-  weekStart: string;
-  days: string[];
-  review: WeeklyReviewRow | null;
-  /** Logged habit-days over the week's opportunities, as a percentage. */
-  consistencyPct: number;
-  perGoal: { goal: GoalRow; days: Set<string> }[];
-};
-
-export async function getWeek(timeZone: string): Promise<WeekSummary> {
-  const db = supabaseAdmin();
-  const today = todayIn(timeZone);
-  const weekStart = weekStartOf(today);
-  const days = recentDays(today, 7).filter((day) => day >= weekStart);
-
-  const [goalsResult, completionsResult, reviewResult] = await Promise.all([
-    db
-      .from("goals")
-      .select("*")
-      .eq("tier", "atomic")
-      .eq("status", "active")
-      // One-off logs are not part of the weekly floor: counting them would
-      // add opportunities the week never actually asked for.
-      .is("one_off_on", null)
-      .order("sort_order"),
-    db
-      .from("goal_completions")
-      .select("*")
-      .gte("completed_on", weekStart)
-      .lte("completed_on", today),
-    db.from("weekly_reviews").select("*").eq("week_start", weekStart).maybeSingle(),
-  ]);
-  fail("Loading weekly goals", goalsResult.error);
-  fail("Loading weekly completions", completionsResult.error);
-  fail("Loading the weekly review", reviewResult.error);
-
-  const goals = (goalsResult.data ?? []) as GoalRow[];
-  const completions = (completionsResult.data ?? []) as GoalCompletionRow[];
-
-  const perGoal = goals.map((goal) => ({
-    goal,
-    days: new Set(
-      completions.filter((completion) => completion.goal_id === goal.id).map((c) => c.completed_on),
-    ),
-  }));
-
-  // Only days that have already happened count as opportunities — a Tuesday
-  // review should not read as 40% just because Thursday hasn't arrived.
-  const opportunities = goals.length * days.length;
-  const hits = perGoal.reduce((total, entry) => total + entry.days.size, 0);
-
-  return {
-    weekStart,
-    days,
-    review: (reviewResult.data as WeeklyReviewRow | null) ?? null,
-    consistencyPct: opportunities === 0 ? 0 : Math.round((hits / opportunities) * 100),
-    perGoal,
   };
 }
 
@@ -1002,6 +964,7 @@ function summariseHabit(
   habit: Schedule & { target_per_day: number },
   logs: { logged_on: string; count: number }[],
   today: string,
+  rest: Set<string>,
 ): {
   streak: number;
   longestStreak: number;
@@ -1025,7 +988,8 @@ function summariseHabit(
   const end = new Date(`${today}T00:00:00Z`);
   while (cursor <= end) {
     const iso = cursor.toISOString().slice(0, 10);
-    if (isDueOn(habit, iso)) days.push(iso);
+    // A paused day is not asked for — unless it was done anyway.
+    if (isDueOn(habit, iso) && (!rest.has(iso) || met.has(iso))) days.push(iso);
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
 
@@ -1086,9 +1050,18 @@ export async function getHabits(
   const yesterday = recentDays(actualToday, 2)[0];
 
   const habitQuery = db.from("habits").select("*").order("sort_order").order("created_at");
+  const rest = await getRestDays();
   const [habitsResult, logsResult, categories, goalsResult] = await Promise.all([
     includeArchived ? habitQuery : habitQuery.is("archived_at", null),
-    db.from("habit_logs").select("*").order("logged_on", { ascending: false }),
+    // Paged: a year of several habits is more rows than one response holds.
+    allRows<HabitLogRow>("Loading habit logs", (from, to) =>
+      db
+        .from("habit_logs")
+        .select("*")
+        .order("logged_on", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ).then((data) => ({ data, error: null })),
     getCategories(),
     db.from("goals").select("id, title"),
   ]);
@@ -1132,7 +1105,7 @@ export async function getHabits(
         .map((log) => log.logged_on),
       // The streak and the rates are about where the habit stands now, not
       // about the day you happen to be filling in.
-      ...summariseHabit(habit, mine, actualToday),
+      ...summariseHabit(habit, mine, actualToday, rest),
     };
   });
 }
@@ -1170,6 +1143,7 @@ export async function getNonNegotiable(
   const db = supabaseAdmin();
   const today = todayIn(timeZone);
 
+  const rest = await getRestDays();
   const [goalResult, completionsResult, categories] = await Promise.all([
     db.from("goals").select("*").eq("id", id).eq("tier", "atomic").maybeSingle(),
     db
@@ -1219,6 +1193,7 @@ export async function getNonNegotiable(
       { ...schedule, target_per_day: 1 },
       loggedDates.map((day) => ({ logged_on: day, count: 1 })),
       today,
+      rest,
     ),
   };
 }
@@ -1361,17 +1336,6 @@ export const getJournal = cache(async function getJournal(): Promise<Map<string,
     ((data ?? []) as JournalEntryRow[]).map((row) => [row.prompt_key, row.response ?? ""]),
   );
 });
-
-export async function getReadingList(): Promise<ReadingListRow[]> {
-  const db = supabaseAdmin();
-  const { data, error } = await db
-    .from("reading_list")
-    .select("*")
-    .order("sort_order")
-    .order("created_at");
-  fail("Loading the reading list", error);
-  return (data ?? []) as ReadingListRow[];
-}
 
 /** Wins written down for one day — what the "Also today" list shows. */
 export async function getWinsOn(day: string): Promise<Pick<EvidenceEntryRow, "id" | "title">[]> {

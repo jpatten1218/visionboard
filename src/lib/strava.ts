@@ -228,10 +228,7 @@ export async function listActivitiesBetween(
       distanceM: activity.distance ?? null,
       movingS: activity.moving_time ?? null,
     }))
-    .filter(
-      (activity) =>
-        activity.localDate >= fromDate && activity.localDate <= toDate,
-    );
+    .filter((activity) => activity.localDate >= fromDate && activity.localDate <= toDate);
 }
 
 /** "5.2 mi · 45 min", or just the duration for something with no distance. */

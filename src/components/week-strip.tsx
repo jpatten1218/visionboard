@@ -26,6 +26,12 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
       aria-label="Recent days"
       dir="rtl"
       className="no-scrollbar -mx-4 mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4"
+      // Earlier days fade out at the edge instead of being cut by it: a hint
+      // that the row scrolls, not a ring that looks sliced.
+      style={{
+        maskImage: "linear-gradient(to right, transparent, black 1.75rem)",
+        WebkitMaskImage: "linear-gradient(to right, transparent, black 1.75rem)",
+      }}
     >
       {[...strip].reverse().map((dot) => {
         const selected = dot.day === on;
@@ -39,7 +45,7 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
             dir="ltr"
             href={isToday ? "/" : `/?on=${dot.day}`}
             aria-current={selected ? "date" : undefined}
-            aria-label={`${dot.day}: ${dot.closed} of ${dot.asked} done${dot.reserve ? ", reserve day" : ""}`}
+            aria-label={`${dot.day}: ${dot.closed} of ${dot.asked} done${dot.rest ? ", rest day" : dot.reserve || dot.rest ? ", reserve day" : ""}`}
             // Seven to a screen: the gaps are part of the sum.
             className={`pressable flex w-[calc((100%-1.5rem)/7)] shrink-0 snap-end flex-col items-center gap-1.5 rounded-2xl py-2 ${
               selected ? "bg-surface shadow-card ring-1 ring-hairline" : ""
@@ -62,11 +68,11 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
                   cy={SIZE / 2}
                   r={RADIUS}
                   fill={full ? "var(--accent)" : "none"}
-                  stroke={dot.reserve ? "var(--calm)" : "var(--accent)"}
-                  strokeOpacity={dot.reserve ? 0.7 : full ? 1 : 0.16}
+                  stroke={dot.reserve || dot.rest ? "var(--calm)" : "var(--accent)"}
+                  strokeOpacity={dot.reserve || dot.rest ? 0.7 : full ? 1 : 0.16}
                   strokeWidth={STROKE}
                   // A reserve day is drawn dashed: held, not earned.
-                  strokeDasharray={dot.reserve ? "3 4" : undefined}
+                  strokeDasharray={dot.reserve || dot.rest ? "3 4" : undefined}
                 />
                 {!full && fraction > 0 ? (
                   <circle

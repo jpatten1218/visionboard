@@ -702,3 +702,146 @@ than a week, Strava's Year in Sport, and Miller's law for how a menu is read.
   pause) instead of one list with two cards floating above it. (S6, S8)
 - **UI — a résumé with pictures.** Month headings, photo tiles two across
   with the win set on them, and a compact dated list for the rest. (U3, U7)
+
+## Checkpoint 1 (after loop 25)
+
+The loops stopped here for the three things a checkpoint is: a full debug, a
+feature review, and a fresh round of research against the app as built. The
+short version: it works, it is far better than where it started, and two
+strict outside reviewers scored it lower than this log had — **UI 6,
+Effectiveness 5, Simplicity 5**. Those are the numbers the loops now work
+from.
+
+### 1. Full debug
+
+| Check | Result |
+| --- | --- |
+| Type-check, lint | Clean — no errors, no warnings. |
+| Unit tests | 21 pass (run rules, reserve days, pauses, milestones, reminder choice). |
+| Production build | Passes; 18 routes. |
+| End-to-end, production build, 393×852 | 101 checks pass: every screen in both themes with no console or server errors and no sideways scroll, the old addresses redirecting, then every flow — tick and un-tick, Big 3 pick and finish, the plus in all five modes, a goal from dream to finished, daily setup, weekly review, editing a win, pause and resume, compass. |
+| Not checkable here | A real iPhone. Haptics, the keyboard lifting a sheet, safe areas, and whether the evening notification is delivered all still rest on reading the documentation rather than on a device. |
+
+A second independent code review found fifteen defects. All fifteen are
+fixed and covered by the run above.
+
+| # | What was wrong | Fix |
+| --- | --- | --- |
+| 1 | Highlights and the year page read only the newest 200 entries of the record, so on an active board older highlights silently vanished. | Highlights are read from the whole record, paged. |
+| 2 | Habit history stopped at the database's 1,000-row page, undercounting long-running habits. | Paged, through one shared helper (`src/lib/paging.ts`). |
+| 3 | A pause protected the run but not the rest of the screen: paused days showed as missed in the strip, broke per-item counts, and produced "skipped yesterday" nudges the morning after. | The strip, the per-item counts and the nudges all treat a paused day as rest. |
+| 4 | Closing last week's review after the week had rolled over could file the answers under the wrong week, and then showed the new empty week instead of the one just closed. | The review names the week it is closing, and returns to it. |
+| 5 | A pause had no upper bound, and starting a second pause discarded the days the first had already covered. | Thirty days at most; days already rested are kept. Tested. |
+| 6 | The Big 3 cap counted steps differently from how Today drew them, so a step under a goal no longer in focus could hold an invisible slot. | The cap counts exactly what Today shows. |
+| 7 | Reopening a step finished on a past day left it filed under that day. | It returns to the pool. |
+| 8 | Naming "the big one" cleared the old one before setting the new; a failure in between left none. | Set first, clear second. |
+| 9 | Reordering daily items rewrote every row every time. | Only the rows that moved. |
+| 10 | The reminder endpoint would post to whatever address a subscription claimed. | Only the push services browsers actually use, and five devices at most. |
+| 11 | Photo uploads accepted an id for a goal or win that did not exist. | The id is checked for shape and existence first. |
+| 12 | A phone left open over midnight kept showing yesterday; coming back offline flashed an error. | The screen re-reads at midnight and on return, and waits when offline. |
+| 13 | The date field offered due-date choices ("12 weeks") when asking how long to pause. | Its own choices for a pause: tomorrow, three days, a week, two weeks. |
+| 14 | Three small deletes went through on a single tap. | Two taps, like the others. |
+| 15 | Dead code from features removed in earlier loops (a reading list, an unused week summary, three unused components). | Removed. |
+
+And the "looks broken" list from the interface review, also fixed:
+
+- The tab bar sat flush against both edges of the screen (one utility was
+  cancelling another). It is inset again.
+- "of 13" collided with the inner ring on the main scoreboard. The hole is
+  wider and the label fits.
+- Big 3 read 0/2 in the rings and 0/3 beside its heading. One count.
+- "The big one" chip was unreadable in the light theme. Fixed gold.
+- The first ring in the week strip was sliced by the screen edge. It fades.
+- The seven-day bars on a goal's feeders were close to invisible. Height
+  carries them now, not a faint tint.
+- Two milestones wore the same camera. Each rung of a ladder now carries its
+  number.
+- "Highlights" appeared twice, as a heading and directly under it as a
+  choice. The heading is "The record".
+- A single photo or finished goal sat half-width beside a hole. A lone tile
+  takes the row.
+- A truncated subtitle on More; placeholders in the weekly review that read
+  as answers already given; a "Mark the whole goal finished" button that
+  looked switched off; a daily count on Daily setup that disagreed with
+  Today without saying why.
+
+### 2. Feature review
+
+What the app does, and the verdict on each part.
+
+| Part | Verdict |
+| --- | --- |
+| Today: rings, strip, one list, Big 3, wins field, evening close | The core. **But it measures taps on a list, not movement on a goal**, and on an overloaded board the rings cannot close. First priority. |
+| The run with reserve days, pause, welcome back | Earning its place; the best-grounded part of the app. |
+| Per-item streak flames and the per-item history screens | Contradict the run. A classic streak on every row is the thing the run was built to replace. Cut or redraw. |
+| "Skipped yesterday" nudges | Right idea, wrong at volume: on a long list most rows carry one. One nudge, not six. |
+| Vision: covers, North Star, dream board, finished shelf | Earning its place; needs to become a board (several goals to a screen), and a goal needs a number. |
+| Goal: why, obstacle, plan, steps, feeders | Sound. The plan fields are optional free text, which is the weakest form of the strongest idea. |
+| Three checks, "blocked by", the mini tier | Rarely needed; candidates to fold away. |
+| Wins: level, run tiles, heatmap, milestones, photos, year, list | Too many sections for one screen. Levels count ticks; milestone ladders overlap. Trim toward four sections. |
+| Weekly review | Exists, but **does not produce the week**: nothing chosen in it appears on Today. Too long; the only button is far below the fold. |
+| Evening reminder | Unverified on a device, and the same words every night. |
+| Programs, Compass (directions, life areas, Strava) | The owner's own earlier features. Kept, out of the daily path. |
+| Plus button, sheets, optimistic taps | Earning their place. |
+
+Missing, in order of expected effect: habits that are "N times a week"
+rather than daily; a one-time "right-size the day" pass when a board is over
+its own limits; a number on each goal; weekly commitments that the review
+sets and Today shows; a named person the week is sent to; the board visible
+without opening the app; a twelve-week season that ends in a re-choice.
+
+### 3. Fresh research, against this design
+
+Written up in full, with sources and what was and was not verified, in
+[`docs/research/04-checkpoint-1.md`](research/04-checkpoint-1.md). What it
+changes:
+
+- **The risk is a list that reports failure daily.** Interviews with people
+  who quit a habit app: they stopped opening it when they were not doing the
+  behaviours and "didn't want to face up to" it — and then stopped all of
+  them. The habits that survived were specific, easy, and attached to
+  something already happening. An overloaded daily list is itself a cause of
+  leaving.
+- **Stopping is normal, and usually not final.** The design problem is the
+  way back, not only prevention.
+- **Game elements dip at about week four** and recover later. The mechanics
+  cannot be what holds someone through weeks four to ten.
+- **A reminder buys an open, not retention**, and the same message wears
+  out. Send on state, vary the words, and stop after silence.
+- **If-then plans: most people skip them when optional, a vague one is worse
+  than none, and picking from a list beats writing.** One good plan tied to
+  a daily moment, kept for a long time.
+- **A weekly plan of about eight minutes** — three goals, a cue, one
+  obstacle and its if-then — reduced unfinished work in a field experiment.
+  Start of the week, short, ending in something visible during the week.
+- **The source system's own objection**: daily contact with the board
+  "without needing another app". The board should be visible without
+  opening this one.
+
+### Scores at Checkpoint 1
+
+| Category | Baseline | Independent, strict, after loop 25 |
+| --- | --- | --- |
+| Effectiveness | 2.0 | **5** |
+| Simplicity | 1.5 | **5** |
+| UI | 2.0 | **6** |
+
+The app's score is the lowest of the three: **5 out of 10**. Twenty-five
+loops moved it from 2 to 5. The scorecard's checks stay, but from here a
+point is only counted when a reviewer who did not build the feature agrees.
+
+### Agenda for loops 26 to 50
+
+1. **A winnable day.** Habits as "times a week"; a right-size pass for a
+   board over its limits; one nudge at most; the scoreboard's centre says
+   the floor is held.
+2. **Goals measured, weeks planned.** A number per goal; the review sets up
+   to three commitments and one if-then plan, and Today shows them.
+3. **The way back.** Varied reminder words, quiet after silence, a lighter
+   restart; the board as an image for the lock screen.
+4. **Fewer things.** Row flames and per-item history redrawn or removed;
+   Wins to four sections; Today toward two groups; fewer nouns.
+5. **A drawn game.** A larger ring hero with a "won" state; rows that show
+   their own week; the run as a chain; real badges; a board that is a board;
+   one job per colour; a smaller type scale; the weekly review as paged
+   steps.

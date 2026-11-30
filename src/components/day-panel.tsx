@@ -77,7 +77,6 @@ export function DayPanel({
   day,
   isToday,
   work: workItems,
-  slots,
   workFooter,
   extrasTitle,
   runWithToday,
@@ -88,8 +87,6 @@ export function DayPanel({
   isToday: boolean;
   /** Today's chosen work — the Big 3. */
   work: WorkItem[];
-  /** How many slots the day has. */
-  slots: number;
   /** Rendered under the chosen work: the picker, and anything carried over. */
   workFooter?: React.ReactNode;
   /** Heading of the last group, where the day's own wins are written. */
@@ -264,12 +261,12 @@ export function DayPanel({
   return (
     <>
       <section className="card flex items-center gap-5 p-5" aria-label="Today's score">
-        <Rings rings={rings}>
+        <Rings rings={rings} size={156} stroke={12}>
           <div>
-            <p className="font-display text-[2.5rem] font-bold leading-none tabular-nums">
+            <p className="font-display text-[2.25rem] font-bold leading-none tabular-nums">
               {closed}
             </p>
-            <p className="mt-0.5 text-xs font-medium text-muted">of {asked}</p>
+            <p className="mt-0.5 text-[11px] font-medium leading-none text-muted">of {asked}</p>
           </div>
         </Rings>
 
@@ -311,7 +308,7 @@ export function DayPanel({
           <h2 className="font-display text-lg font-semibold tracking-tight">Big 3</h2>
           {work.total > 0 ? (
             <span className="font-display text-sm font-medium tabular-nums text-muted">
-              {work.done}/{Math.max(work.total, slots)}
+              {work.done}/{work.total}
             </span>
           ) : null}
         </div>

@@ -6,37 +6,80 @@ import { useEffect } from "react";
 /** How long the app must have been away before it is worth re-reading. */
 const STALE_AFTER_MS = 60_000;
 
+/** The device's calendar date, as a comparable string. */
+const localDate = () => new Date().toDateString();
+
 /**
  * An installed app is not reopened, it is brought back — sometimes days
- * later, still showing the screen it was left on. Whenever it returns after
- * more than a minute away, the current screen is re-read from the server, so
- * Today is today and the rings are right without anything being pulled.
+ * later, still showing the screen it was left on. This keeps what is on
+ * screen true without anything being pulled:
+ *
+ * - back after more than a minute away → the screen is re-read;
+ * - the date has changed, whether the app was away or open the whole time →
+ *   re-read at once, so a tick can never land on yesterday;
+ * - no connection → nothing is attempted until there is one, because a
+ *   failed re-read would replace a readable screen with the browser's
+ *   offline page.
  */
 export function Freshness() {
   const router = useRouter();
 
   useEffect(() => {
     let hiddenAt: number | null = null;
+    let shownOn = localDate();
+    let owed = false;
+    let midnight: number | undefined;
 
-    function onChange() {
+    function reread() {
+      if (!navigator.onLine) {
+        owed = true;
+        return;
+      }
+      owed = false;
+      shownOn = localDate();
+      router.refresh();
+    }
+
+    // One timer to the next midnight, re-armed each time it fires, for the
+    // app that is simply left open.
+    function armMidnight() {
+      window.clearTimeout(midnight);
+      const next = new Date();
+      next.setHours(24, 0, 5, 0);
+      midnight = window.setTimeout(() => {
+        if (document.visibilityState === "visible") reread();
+        armMidnight();
+      }, next.getTime() - Date.now());
+    }
+
+    function onVisibility() {
       if (document.visibilityState === "hidden") {
         hiddenAt = Date.now();
         return;
       }
-      if (hiddenAt !== null && Date.now() - hiddenAt > STALE_AFTER_MS) router.refresh();
+      const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
       hiddenAt = null;
+      if (localDate() !== shownOn || away > STALE_AFTER_MS) reread();
     }
 
     // Restored from the back/forward cache: the page was frozen, not rendered.
     function onShow(event: PageTransitionEvent) {
-      if (event.persisted) router.refresh();
+      if (event.persisted) reread();
     }
 
-    document.addEventListener("visibilitychange", onChange);
+    function onOnline() {
+      if (owed) reread();
+    }
+
+    armMidnight();
+    document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("pageshow", onShow);
+    window.addEventListener("online", onOnline);
     return () => {
-      document.removeEventListener("visibilitychange", onChange);
+      window.clearTimeout(midnight);
+      document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("online", onOnline);
     };
   }, [router]);
 

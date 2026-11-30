@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ConfirmButton } from "@/components/confirm-button";
 import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { GoalCover } from "@/components/goal-cover";
 import { MilestoneWatcher } from "@/components/milestone-watcher";
@@ -103,7 +104,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   ]);
   // "Never miss twice" only means something while there is a rhythm to
   // protect. After a long gap every row would carry it, which is noise.
-  const nudging = isToday && !returning && !paused;
+  const nudging = isToday && !returning && !paused && !momentum.restedYesterday;
   const secondAsk = (missed: boolean, floor: string | null) =>
     nudging && missed
       ? floor
@@ -362,7 +363,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           due: goal.target_on ? dueLabel(goal.target_on, actualToday) : null,
           done: goal.status === "done",
         }))}
-        slots={BIG}
         extrasTitle={
           closing
             ? wins.length > 0
@@ -384,14 +384,17 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                   {carried.map((goal) => (
                     <li key={goal.id} className="flex items-center gap-2">
                       <span className="min-w-0 flex-1 text-sm text-pretty">{goal.title}</span>
-                      <form action={planForDay.bind(null, goal.id, today)}>
-                        <button
-                          type="submit"
-                          className="pressable min-h-9 shrink-0 rounded-full bg-accent-soft px-3.5 text-xs font-semibold text-accent"
-                        >
-                          Today
-                        </button>
-                      </form>
+                      {/* Offered only while there is a slot for it. */}
+                      {chosen < BIG ? (
+                        <form action={planForDay.bind(null, goal.id, today)}>
+                          <button
+                            type="submit"
+                            className="pressable min-h-9 shrink-0 rounded-full bg-accent-soft px-3.5 text-xs font-semibold text-accent"
+                          >
+                            Today
+                          </button>
+                        </form>
+                      ) : null}
                       <form action={unplanGoal.bind(null, goal.id)}>
                         <button
                           type="submit"
@@ -581,8 +584,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
               {win.title}
             </span>
             <form action={deleteEvidenceEntry.bind(null, win.id)}>
-              <button
-                type="submit"
+              <ConfirmButton
+                confirm="Remove?"
                 aria-label={`Remove ${win.title}`}
                 className="pressable grid h-11 w-11 place-items-center text-muted/60"
               >
@@ -597,7 +600,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 >
                   <path d="M6 6l12 12M18 6L6 18" />
                 </svg>
-              </button>
+              </ConfirmButton>
             </form>
           </div>
         ))}

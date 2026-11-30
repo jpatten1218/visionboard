@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/confirm-button";
 import { EmptyState, Section } from "@/components/screen";
 import { addAvoidanceItem, deleteAvoidanceItem, promoteAvoidanceItem } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";
@@ -111,12 +112,12 @@ export function ParkedSection({ board }: { board: AvoidanceBoard }) {
                       </button>
                     </form>
                     <form action={deleteAvoidanceItem.bind(null, item.id)}>
-                      <button
-                        type="submit"
+                      <ConfirmButton
+                        confirm="Tap again"
                         className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium"
                       >
                         Let it go
-                      </button>
+                      </ConfirmButton>
                     </form>
                   </div>
                 </li>

@@ -19,5 +19,5 @@ test("a pause covers every day from start to end", () => {
 
 test("a pause is capped, however it was stored", () => {
   const pauses = parsePauses('[{"from":"2026-01-01","to":"2026-12-31"}]');
-  assert.equal(restDaysOf(pauses).size, 31);
+  assert.equal(restDaysOf(pauses).size, 30);
 });

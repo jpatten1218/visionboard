@@ -14,32 +14,12 @@ import type {
 import { isDueOn } from "@/lib/habits";
 import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/milestones";
 import { computeMomentum, countComebacks, type Momentum } from "@/lib/momentum";
+import { allRows } from "@/lib/paging";
 import { PAUSES_KEY, activePause, parsePauses, restDaysOf, type Pause } from "@/lib/pause";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 
-/** PostgREST caps a response at a thousand rows; history outgrows that. */
-const PAGE = 1000;
-
 function fail(context: string, error: { message: string } | null): never | void {
   if (error) throw new Error(`${context}: ${error.message}`);
-}
-
-/** Every row of a query, fetched a page at a time. */
-async function allRows<T>(
-  context: string,
-  page: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await page(from, from + PAGE - 1);
-    fail(context, error);
-    const batch = (data ?? []) as T[];
-    rows.push(...batch);
-    if (batch.length < PAGE) return rows;
-  }
 }
 
 type Completion = Pick<GoalCompletionRow, "goal_id" | "completed_on">;
@@ -136,8 +116,10 @@ export type DayDot = {
   closed: number;
   /** Anything at all was done. */
   active: boolean;
-  /** A missed day the run was carried through. */
+  /** A missed day the run was carried through by a reserve. */
   reserve: boolean;
+  /** A day taken off on purpose. */
+  rest: boolean;
 };
 
 function stripOf(
@@ -147,6 +129,7 @@ function stripOf(
   timeZone: string,
   days: string[],
 ): DayDot[] {
+  const rest = restDaysOf(history.pauses);
   const floor = history.goals
     .filter(
       (goal) => goal.tier === "atomic" && goal.status === "active" && goal.one_off_on === null,
@@ -164,12 +147,16 @@ function stripOf(
       floorAsked.filter((goal) => doneFloor.has(`${goal.id}|${day}`)).length +
       habitsAsked.filter((habit) => (reps.get(`${habit.id}|${day}`) ?? 0) >= habit.target_per_day)
         .length;
+    // A paused day is not asked for. Whatever was done on one still counts
+    // in full, so it can only ever help the week's score.
+    const paused = rest.has(day);
     return {
       day,
-      asked: floorAsked.length + habitsAsked.length,
+      asked: paused ? closed : floorAsked.length + habitsAsked.length,
       closed,
       active: activeDays.has(day),
-      reserve: momentum.reserveDays.has(day),
+      reserve: momentum.reserveDays.has(day) && !paused,
+      rest: paused,
     };
   });
 }
@@ -177,6 +164,8 @@ function stripOf(
 export type MomentumBoard = Momentum & {
   /** The last `stripDays` days, oldest first, ending today. */
   strip: DayDot[];
+  /** Yesterday was taken off on purpose, so nothing on it was "skipped". */
+  restedYesterday: boolean;
   /** The pause covering today, if one is running. */
   pause: Pause | null;
 };
@@ -194,6 +183,7 @@ export async function getMomentum(timeZone: string, stripDays = 14): Promise<Mom
     ...momentum,
     strip: stripOf(history, momentum, activeDays, timeZone, recentDays(today, stripDays)),
     pause: activePause(history.pauses, today),
+    restedYesterday: restDaysOf(history.pauses).has(recentDays(today, 2)[0]),
   };
 }
 
@@ -310,7 +300,7 @@ export type WeekReview = {
  * as long as that week has no review — a review skipped on Sunday can be done
  * on Monday without the numbers having moved on.
  */
-export async function getWeekReview(timeZone: string): Promise<WeekReview> {
+export async function getWeekReview(timeZone: string, week?: string): Promise<WeekReview> {
   const db = supabaseAdmin();
   const today = todayIn(timeZone);
   const thisWeek = weekStartOf(today);
@@ -332,7 +322,13 @@ export async function getWeekReview(timeZone: string): Promise<WeekReview> {
   // Early in the week, an unreviewed last week is still the one to close —
   // but only if something happened in it. An empty week is not owed a review.
   const lookBack = weekday <= 2 && !reviewed(lastWeek) && lastWeekActive;
-  const weekStart = lookBack ? lastWeek : thisWeek;
+  // A named week wins, so that the week just closed can still be looked at
+  // (and shared) after closing it has moved the default on to the next.
+  const named =
+    week && /^\d{4}-\d{2}-\d{2}$/.test(week) && weekStartOf(week) === week && week <= thisWeek
+      ? week
+      : null;
+  const weekStart = named ?? (lookBack ? lastWeek : thisWeek);
 
   const allDays: string[] = [];
   for (let day = weekStart; allDays.length < 7; day = nextDay(day)) allDays.push(day);

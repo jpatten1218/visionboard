@@ -1,5 +1,5 @@
 import { DateField } from "@/components/date-field";
-import { LABEL_CLASS, PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/fields";
+import { LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
 import { Sheet } from "@/components/sheet";
 import { endPause, startPause } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";
@@ -57,7 +57,7 @@ export function PauseSetting({ pause }: { pause: Pause | null }) {
           <p className="text-[15px] text-muted text-pretty">
             Paused days don&apos;t spend reserve days and don&apos;t end a run. Up to a month.
           </p>
-          <DateField name="until" label="Through" />
+          <DateField name="until" label="Through" picks="pause" required />
           <fieldset>
             <legend className={LABEL_CLASS}>Why (optional)</legend>
             <div className="flex gap-1.5">
@@ -75,7 +75,6 @@ export function PauseSetting({ pause }: { pause: Pause | null }) {
           <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
             Pause
           </button>
-          <p className={`${QUIET_BUTTON} hidden`} />
         </form>
       )}
     </Sheet>

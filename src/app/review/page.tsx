@@ -58,10 +58,11 @@ function verdict(week: WeekReview): { label: string; tone: string; line: string 
  * problems on purpose — a review that opens on what went wrong is one you
  * stop doing.
  */
-export default async function ReviewPage() {
+export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
+  const params = await searchParams;
   const timeZone = await getTimezone();
   const [week, focus, categories, evidence] = await Promise.all([
-    getWeekReview(timeZone),
+    getWeekReview(timeZone, typeof params.week === "string" ? params.week : undefined),
     getPyramid(timeZone),
     getCategories(),
     getEvidence(timeZone, 1000),
@@ -165,7 +166,7 @@ export default async function ReviewPage() {
             name="biggest_win"
             rows={2}
             defaultValue={week.review?.biggest_win ?? ""}
-            placeholder="Got up before the sun five days running."
+            placeholder="e.g. Got up before the sun five days running."
             className={`${INPUT_CLASS} resize-none py-3 leading-snug`}
           />
         </label>
@@ -179,7 +180,7 @@ export default async function ReviewPage() {
             name="lesson"
             rows={2}
             defaultValue={week.review?.lesson ?? ""}
-            placeholder="Travel Thursday and Friday; nothing had a road version."
+            placeholder="e.g. Travel Thursday and Friday; nothing had a road version."
             className={`${INPUT_CLASS} resize-none py-3 leading-snug`}
           />
         </label>
@@ -223,7 +224,7 @@ export default async function ReviewPage() {
                         enterKeyHint="done"
                         placeholder="No next step yet — what is it?"
                         aria-label={`Next step for ${goal.title}`}
-                        className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+                        className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:italic placeholder:text-muted/55 focus:ring-2 focus:ring-accent"
                       />
                       <button
                         type="submit"
@@ -256,7 +257,7 @@ export default async function ReviewPage() {
             name="next_change"
             rows={2}
             defaultValue={week.review?.next_change ?? ""}
-            placeholder="When I travel, the floor is the two-minute version."
+            placeholder="e.g. When I travel, the floor is the two-minute version."
             className={`${INPUT_CLASS} resize-none py-3 leading-snug`}
           />
         </label>
@@ -315,7 +316,9 @@ export default async function ReviewPage() {
       {closedOut ? (
         <ShareWeek
           text={[
-            `Week of ${short(week.weekStart)}: ${week.score ?? 0}% of my daily list, showed up ${week.shownUp} of ${week.days.length} days, ${week.winCount} wins.`,
+            `Week of ${short(week.weekStart)}: ${
+              week.score === null ? "" : `${week.score}% of my daily list, `
+            }showed up ${week.shownUp} of ${week.days.length} days, ${week.winCount} wins.`,
             week.review?.biggest_win ? `Win: ${week.review.biggest_win}` : null,
             week.review?.next_change ? `Changing: ${week.review.next_change}` : null,
           ]
@@ -328,23 +331,25 @@ export default async function ReviewPage() {
         <Section title="Earlier weeks">
           <ul className="card divide-y divide-hairline">
             {week.past.map((row) => (
-              <li key={row.id} className="px-4 py-3">
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="font-medium">Week of {short(row.week_start)}</span>
-                  {row.consistency_pct !== null ? (
-                    <span className="font-display font-semibold tabular-nums text-muted">
-                      {row.consistency_pct}%
-                    </span>
+              <li key={row.id}>
+                <Link href={`/review?week=${row.week_start}`} className="pressable block px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-medium">Week of {short(row.week_start)}</span>
+                    {row.consistency_pct !== null ? (
+                      <span className="font-display font-semibold tabular-nums text-muted">
+                        {row.consistency_pct}%
+                      </span>
+                    ) : null}
+                  </div>
+                  {(row.biggest_win ?? row.note) ? (
+                    <p className="mt-0.5 text-sm text-muted text-pretty">
+                      {row.biggest_win ?? row.note}
+                    </p>
                   ) : null}
-                </div>
-                {(row.biggest_win ?? row.note) ? (
-                  <p className="mt-0.5 text-sm text-muted text-pretty">
-                    {row.biggest_win ?? row.note}
-                  </p>
-                ) : null}
-                {row.next_change ? (
-                  <p className="mt-0.5 text-sm text-pretty">→ {row.next_change}</p>
-                ) : null}
+                  {row.next_change ? (
+                    <p className="mt-0.5 text-sm text-pretty">→ {row.next_change}</p>
+                  ) : null}
+                </Link>
               </li>
             ))}
           </ul>

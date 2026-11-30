@@ -301,16 +301,20 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
                             {thisWeek} this week · {habit.total} in all
                           </span>
                         </span>
-                        <span className="flex shrink-0 gap-1" aria-hidden>
+                        {/* Seven days: a full bar where it happened, a short
+                            stub where it was asked and didn't, a dot where it
+                            wasn't asked. Height carries it, so it reads on
+                            either theme without leaning on a faint tint. */}
+                        <span className="flex h-6 shrink-0 items-end gap-1" aria-hidden>
                           {habit.days.map((entry) => (
                             <span
                               key={entry.day}
-                              className={`h-6 w-2 rounded-full ${
+                              className={`w-2 rounded-full ${
                                 entry.met
-                                  ? "bg-good"
+                                  ? "h-6 bg-good"
                                   : entry.due
-                                    ? "bg-surface-sunk ring-1 ring-hairline"
-                                    : "bg-surface-sunk opacity-40"
+                                    ? "h-2.5 bg-foreground/25"
+                                    : "h-2 bg-foreground/10"
                               }`}
                             />
                           ))}

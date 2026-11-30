@@ -38,7 +38,7 @@ export function ConfirmButton({
         event.preventDefault();
         setArmed(true);
       }}
-      className={`${className ?? ""} ${armed ? "!text-danger" : ""}`}
+      className={`${className ?? ""} ${armed ? "!w-auto !px-3 !text-danger" : ""}`}
     >
       <span aria-live="polite">{armed ? confirm : children}</span>
     </button>

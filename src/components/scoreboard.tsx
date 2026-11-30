@@ -184,13 +184,25 @@ const KIND_TINT: Record<MilestoneKind, [string, string]> = {
   return: ["var(--cat-7)", "var(--cat-7-b)"],
 };
 
+/** 1000 → "1k", so four digits never have to fit in a medal. */
+function compact(count: number): string {
+  return count >= 1000 ? `${Math.round(count / 100) / 10}k` : String(count);
+}
+
+/**
+ * A rung of a ladder carries its number, so "Album" (5 photos) and "Proof"
+ * (the first) are different objects rather than the same camera twice. The
+ * first rung of each ladder is the plain symbol.
+ */
 function Medal({ milestone, size = 60 }: { milestone: Milestone; size?: number }) {
   const [from, to] = KIND_TINT[milestone.kind];
   const filled = milestone.kind === "run";
+  const numbered = milestone.need > 1;
+  const icon = size * (numbered ? 0.24 : 0.42);
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-full text-white"
+      className="flex shrink-0 flex-col items-center justify-center rounded-full text-white"
       style={{
         width: size,
         height: size,
@@ -203,15 +215,23 @@ function Medal({ milestone, size = 60 }: { milestone: Milestone; size?: number }
     >
       <svg
         viewBox="0 0 24 24"
-        style={{ width: size * 0.42, height: size * 0.42 }}
+        style={{ width: icon, height: icon }}
         fill={filled ? "currentColor" : "none"}
         stroke={filled ? "none" : "currentColor"}
-        strokeWidth="2.2"
+        strokeWidth={numbered ? 2.6 : 2.2}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
         <path d={KIND_ICON[milestone.kind]} />
       </svg>
+      {numbered ? (
+        <span
+          className="font-display font-bold leading-none tabular-nums"
+          style={{ fontSize: size * 0.3, marginTop: size * 0.03 }}
+        >
+          {compact(milestone.need)}
+        </span>
+      ) : null}
     </span>
   );
 }

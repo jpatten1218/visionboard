@@ -128,13 +128,13 @@ export function StepList({ steps }: { steps: Step[] }) {
                       </span>
                     </button>
                     <form action={deleteGoal.bind(null, part.id)}>
-                      <button
-                        type="submit"
+                      <ConfirmButton
+                        confirm="Remove?"
                         aria-label={`Remove ${part.title}`}
                         className="pressable grid h-12 w-11 place-items-center text-muted/60"
                       >
                         <Cross />
-                      </button>
+                      </ConfirmButton>
                     </form>
                   </div>
                 ))}

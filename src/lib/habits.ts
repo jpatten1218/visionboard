@@ -1,15 +1,10 @@
-import type { HabitRepeat, HabitRow, HabitSlot } from "@/lib/database.types";
+import type { HabitRow, HabitSlot } from "@/lib/database.types";
 
 export const SLOT_LABEL: Record<HabitSlot, string> = {
   anytime: "Anytime",
   morning: "Morning",
   afternoon: "Afternoon",
   evening: "Evening",
-};
-
-export const REPEAT_LABEL: Record<HabitRepeat, string> = {
-  daily: "Every day",
-  weekdays: "Chosen days",
 };
 
 /** 0 = Sunday, matching `Date.getUTCDay()`. */

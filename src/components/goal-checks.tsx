@@ -103,37 +103,6 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
   );
 }
 
-export function ChecksSummary({ goal }: { goal: GoalRow }) {
-  const answered = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(Boolean);
-  if (answered.length === 0) return null;
-
-  const label: Record<CheckRating, string> = { high: "High", mixed: "Mixed", low: "Low" };
-  const tone: Record<CheckRating, string> = {
-    high: "text-good",
-    mixed: "text-muted",
-    low: "text-danger",
-  };
-
-  const rows: [string, CheckRating | null][] = [
-    ["Alignment", goal.check_alignment],
-    ["Energy", goal.check_energy],
-    ["Impact", goal.check_impact],
-  ];
-
-  return (
-    <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-      {rows.map(([name, value]) =>
-        value ? (
-          <div key={name} className="flex gap-1.5">
-            <dt className="text-muted">{name}</dt>
-            <dd className={tone[value]}>{label[value]}</dd>
-          </div>
-        ) : null,
-      )}
-    </dl>
-  );
-}
-
 /** Same problem, same fix: choosing a prerequisite saves on change. */
 export function BlockedBySelect({
   goal,

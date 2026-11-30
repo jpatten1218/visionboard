@@ -53,7 +53,10 @@ export default async function DailyPage() {
           <span className="font-display text-[3.25rem] font-bold leading-none tabular-nums">
             {perDay}
           </span>
-          <span className="text-[15px] font-medium text-muted">asked of you every day</span>
+          <span className="text-[15px] font-medium text-muted">
+            asked every single day
+            {habits.length > everyDay ? ` · ${habits.length - everyDay} more on set days` : ""}
+          </span>
         </p>
         {advice ? <p className="mt-2.5 text-[15px] leading-snug text-pretty">{advice}</p> : null}
       </section>

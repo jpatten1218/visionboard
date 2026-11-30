@@ -53,13 +53,6 @@ export function monthEndOf(isoDate: string): string {
   return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 }
 
-/** The last day of the calendar quarter containing `isoDate`. */
-export function quarterEndOf(isoDate: string): string {
-  const [year, month] = isoDate.split("-").map(Number);
-  const quarterEndMonth = Math.ceil(month / 3) * 3;
-  return new Date(Date.UTC(year, quarterEndMonth, 0)).toISOString().slice(0, 10);
-}
-
 /** `count` days back from `isoDate`, oldest first, inclusive of `isoDate`. */
 export function recentDays(isoDate: string, count: number): string[] {
   const days: string[] = [];

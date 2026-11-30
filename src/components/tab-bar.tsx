@@ -83,8 +83,15 @@ export function TabBar({ add }: { add?: React.ReactNode }) {
     // side of the pill; only the pill itself is a target.
     <nav
       aria-label="Main"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center justify-center gap-2.5 px-4 pad-safe-x"
-      style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center justify-center gap-2.5"
+      // Sixteen points clear of each edge, or the safe area where that is
+      // wider (landscape). Set here because a utility for one would override
+      // the other rather than take the larger.
+      style={{
+        paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)",
+        paddingLeft: "max(env(safe-area-inset-left), 1rem)",
+        paddingRight: "max(env(safe-area-inset-right), 1rem)",
+      }}
     >
       <ul
         className="pointer-events-auto flex min-w-0 max-w-sm flex-1 items-stretch gap-0.5 rounded-[1.75rem] border border-hairline bg-surface-raised/85 p-1.5 shadow-float backdrop-blur-xl"

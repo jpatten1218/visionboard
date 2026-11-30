@@ -100,14 +100,19 @@ export default async function VisionPage() {
         <Section title="Finished" aside={`${finished.length}`}>
           <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4">
             {finished.map((goal) => (
-              <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
+              // One finished goal fills the row; a lone half-width tile
+              // beside empty space reads as something missing.
+              <li
+                key={goal.id}
+                className={`shrink-0 snap-start ${finished.length === 1 ? "w-full" : "w-[11.5rem]"}`}
+              >
                 <Link href={`/goal/${goal.id}`} className="pressable block">
                   <GoalCover
                     imageUrl={goal.imageUrl}
                     slot={goal.categorySlot}
                     area={goal.categoryName}
-                    sizes="184px"
-                    className="aspect-[4/3] rounded-3xl"
+                    sizes={finished.length === 1 ? "(max-width: 430px) 100vw, 400px" : "184px"}
+                    className={`rounded-3xl ${finished.length === 1 ? "aspect-[21/9]" : "aspect-[4/3]"}`}
                   >
                     <div className="flex h-full flex-col justify-between p-3.5">
                       <span className="grid h-7 w-7 place-items-center self-end rounded-full bg-good text-(--background)">

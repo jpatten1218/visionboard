@@ -26,12 +26,13 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
       : thisYear;
 
   const [entries, board] = await Promise.all([
-    getEvidence(timeZone, 1000),
+    getEvidence(timeZone, 0, { highlightsOnly: true }),
     getScoreboard(timeZone),
   ]);
 
   const inYear = entries.filter((entry) => entry.on.startsWith(year));
-  const highlights = inYear.filter((entry) => entry.kind === "finished" || entry.kind === "added");
+  // Already only what was finished or written down, for the whole record.
+  const highlights = inYear;
   const goals = highlights.filter((entry) => entry.tier === "macro").length;
   const photos = highlights.filter((entry) => entry.imageUrl).length;
   const earlier = entries.some((entry) => entry.on < `${year}-01-01`);
@@ -77,16 +78,22 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
               <ul className="mb-2.5 grid grid-cols-2 gap-2.5">
                 {list
                   .filter((entry) => entry.imageUrl)
-                  .map((entry) => (
+                  .map((entry, index, photos) => (
                     <li
                       key={entry.id}
-                      className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-surface-sunk"
+                      // An odd one out leads at full width, so the grid never
+                      // ends on a tile beside a hole.
+                      className={`relative overflow-hidden rounded-3xl bg-surface-sunk ${
+                        photos.length % 2 === 1 && index === 0
+                          ? "col-span-2 aspect-[16/10]"
+                          : "aspect-[4/5]"
+                      }`}
                     >
                       <Image
                         src={entry.imageUrl!}
                         alt=""
                         fill
-                        sizes="(max-width: 42rem) 50vw, 21rem"
+                        sizes="(max-width: 42rem) 100vw, 42rem"
                         className="object-cover"
                       />
                       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-10">

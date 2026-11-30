@@ -29,7 +29,7 @@ export default async function MorePage() {
     {
       href: "/review",
       title: "Weekly review",
-      note: "Score the week, wins first, set up the next",
+      note: "Wins first, then next week",
       tint: "var(--cat-2)",
       icon: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4",
     },

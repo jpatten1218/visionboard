@@ -36,7 +36,7 @@ export function restDaysOf(pauses: Pause[]): Set<string> {
   const days = new Set<string>();
   for (const pause of pauses) {
     let guard = 0;
-    for (let day = pause.from; day <= pause.to && guard < MAX_PAUSE_DAYS + 1; day = nextDay(day)) {
+    for (let day = pause.from; day <= pause.to && guard < MAX_PAUSE_DAYS; day = nextDay(day)) {
       days.add(day);
       guard += 1;
     }

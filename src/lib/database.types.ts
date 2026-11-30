@@ -288,7 +288,10 @@ export type Database = {
       weekly_reviews: TableShape<WeeklyReviewRow, "week_start">;
       journal_entries: TableShape<JournalEntryRow, "prompt_key">;
       reading_list: TableShape<ReadingListRow, "title">;
-      strava_accounts: TableShape<StravaAccountRow, "athlete_id" | "access_token" | "refresh_token" | "expires_at">;
+      strava_accounts: TableShape<
+        StravaAccountRow,
+        "athlete_id" | "access_token" | "refresh_token" | "expires_at"
+      >;
       strava_links: TableShape<StravaLinkRow, "sport_type">;
       push_subscriptions: TableShape<PushSubscriptionRow, "endpoint" | "p256dh" | "auth">;
       strava_activities: TableShape<StravaActivityRow, "id" | "sport_type" | "local_date">;

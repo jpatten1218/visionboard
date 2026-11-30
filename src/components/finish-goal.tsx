@@ -36,7 +36,11 @@ export function FinishGoalButton({
         })
       }
       className={`pressable min-h-14 w-full rounded-2xl text-base font-semibold disabled:opacity-60 ${
-        ready ? "bg-good text-(--background)" : "bg-surface text-muted ring-1 ring-hairline"
+        ready
+          ? "bg-good text-(--background)"
+          : // Still a live button with steps open — outlined in the colour it
+            // will fill with, rather than greyed like something switched off.
+            "bg-good/10 text-good ring-1 ring-good/40"
       }`}
     >
       {pending

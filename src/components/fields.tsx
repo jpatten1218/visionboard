@@ -2,7 +2,7 @@ import type { CategoryRow } from "@/lib/database.types";
 
 /** 48pt tall; the 16px font size set globally is what stops iOS zooming on focus. */
 export const INPUT_CLASS =
-  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-accent";
+  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:font-normal placeholder:italic placeholder:text-muted/55 focus:ring-2 focus:ring-accent";
 
 export const LABEL_CLASS = "mb-1.5 block px-1 text-[13px] font-medium text-muted";
 
@@ -103,34 +103,5 @@ export function CategorySelect({
         ))}
       </select>
     </label>
-  );
-}
-
-/**
- * Floor and ceiling. The floor is the version you do on the day you have
- * nothing; the ceiling is the version for a good one.
- */
-export function FloorCeilingFields({
-  floor,
-  ceiling,
-}: {
-  floor?: string | null;
-  ceiling?: string | null;
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-2">
-      <Field
-        name="floor"
-        label="Floor (bad day)"
-        defaultValue={floor ?? ""}
-        placeholder="Walk 2 minutes"
-      />
-      <Field
-        name="ceiling"
-        label="Ceiling (good day)"
-        defaultValue={ceiling ?? ""}
-        placeholder="Train 90 minutes"
-      />
-    </div>
   );
 }

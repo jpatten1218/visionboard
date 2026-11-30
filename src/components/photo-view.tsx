@@ -41,7 +41,14 @@ export function PhotoView({
         aria-label={`Open the photo of ${title}`}
         className={`relative block overflow-hidden ${className}`}
       >
-        <Image src={src} alt="" width={width} height={height} sizes={sizes} className="h-full w-full object-cover" />
+        <Image
+          src={src}
+          alt=""
+          width={width}
+          height={height}
+          sizes={sizes}
+          className="h-full w-full object-cover"
+        />
         {children}
       </button>
 

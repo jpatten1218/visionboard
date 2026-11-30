@@ -23,7 +23,7 @@ import {
   todayIn,
   weekStartOf,
 } from "@/lib/dates";
-import { getAvoidanceBoard } from "@/lib/queries";
+import { getAvoidanceBoard, getToday } from "@/lib/queries";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
@@ -188,15 +188,18 @@ export async function swapIntoFocus(inId: string, outId: string) {
  */
 export async function setKeystone(id: string, on: boolean) {
   const db = supabaseAdmin();
-  const { error: clearError } = await db
-    .from("goals")
-    .update({ keystone: false })
-    .eq("tier", "macro")
-    .eq("keystone", true);
-  assertOk("Clearing the big one", clearError);
+  // Set first, clear the others second: if the second write fails there are
+  // briefly two, which the next change repairs — rather than none.
+  const { error } = await db.from("goals").update({ keystone: on }).eq("id", id);
+  assertOk("Naming the big one", error);
   if (on) {
-    const { error } = await db.from("goals").update({ keystone: true }).eq("id", id);
-    assertOk("Naming the big one", error);
+    const { error: clearError } = await db
+      .from("goals")
+      .update({ keystone: false })
+      .eq("tier", "macro")
+      .eq("keystone", true)
+      .neq("id", id);
+    assertOk("Clearing the previous big one", clearError);
   }
   refresh();
 }
@@ -227,7 +230,9 @@ export async function moveDailyItem(kind: "floor" | "habit", id: string, directi
           .order("created_at");
   assertOk("Reading the order", error);
 
-  const ids = (data ?? []).map((row) => row.id);
+  const rows = (data ?? []) as { id: string; sort_order: number }[];
+  const before = new Map(rows.map((row) => [row.id, row.sort_order]));
+  const ids = rows.map((row) => row.id);
   const from = ids.indexOf(id);
   const to = from + direction;
   if (from === -1 || to < 0 || to >= ids.length) return;
@@ -235,6 +240,8 @@ export async function moveDailyItem(kind: "floor" | "habit", id: string, directi
 
   const table = kind === "floor" ? "goals" : "habits";
   for (const [index, rowId] of ids.entries()) {
+    // Usually two rows; more only when earlier rows shared a position.
+    if (before.get(rowId) === index + 1) continue;
     const { error: writeError } = await db
       .from(table)
       .update({ sort_order: index + 1 })
@@ -411,19 +418,17 @@ export async function completeGoalOn(id: string, day: string) {
 /** How many steps a day holds. */
 const BIG_3 = 3;
 
-/** Steps already chosen for a day, finished or not. */
+/**
+ * Steps chosen for a day, finished or not — counted exactly as Today shows
+ * them. A step under a goal that has since left focus is not on the screen,
+ * so it must not hold a slot either.
+ */
 async function chosenFor(day: string): Promise<number> {
-  const db = supabaseAdmin();
-  const { data, error } = await db
-    .from("goals")
-    .select("id")
-    .eq("planned_on", day)
-    .in("tier", ["micro", "mini"])
-    .neq("status", "archived");
-  assertOk("Counting the day's work", error);
-  return (data ?? []).length;
+  const board = await getToday(await getTimezone(), day);
+  return board.committed.length + board.closed.length;
 }
 
+/** Pulls a step onto a given day — the digital version of moving the sticky. */
 export async function planForDay(id: string, day: string) {
   // The cap is held here rather than in each screen that can pick.
   if ((await chosenFor(day)) >= BIG_3) return;
@@ -442,9 +447,23 @@ export async function unplanGoal(id: string) {
 
 export async function reopenGoal(id: string) {
   const db = supabaseAdmin();
+  const today = todayIn(await getTimezone());
+  const { data: goal, error: readError } = await db
+    .from("goals")
+    .select("planned_on")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the goal", readError);
+
   const { error } = await db
     .from("goals")
-    .update({ status: "active", completed_at: null })
+    .update({
+      status: "active",
+      completed_at: null,
+      // A step marked done on a past day was filed under that day. Reopened,
+      // it goes back to the pool rather than turning up as "picked earlier".
+      ...(goal?.planned_on && goal.planned_on < today ? { planned_on: null } : {}),
+    })
     .eq("id", id);
   assertOk("Reopening the goal", error);
   refresh();
@@ -518,6 +537,8 @@ export async function setCeiling(goalId: string, day: string, hit: boolean) {
   refresh();
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -535,6 +556,7 @@ function assertImage(file: File) {
 }
 
 export async function uploadGoalImage(goalId: string, formData: FormData) {
+  if (!UUID.test(goalId)) return;
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -546,6 +568,8 @@ export async function uploadGoalImage(goalId: string, formData: FormData) {
     .eq("id", goalId)
     .maybeSingle();
   assertOk("Finding the goal", readError);
+  // Nothing is stored for a goal that does not exist.
+  if (!existing) return;
 
   const extension = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
   // Randomised name so replacing an image never collides with a cached URL.
@@ -590,6 +614,17 @@ async function readProofPath(target: "goal" | "entry", id: string): Promise<stri
   return data?.image_path ?? null;
 }
 
+async function proofTargetExists(target: "goal" | "entry", id: string): Promise<boolean> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from(target === "goal" ? "goals" : "evidence_entries")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding what the photo belongs to", error);
+  return data !== null;
+}
+
 async function writeProofPath(target: "goal" | "entry", id: string, path: string | null) {
   const db = supabaseAdmin();
   const { error } =
@@ -606,6 +641,9 @@ async function writeProofPath(target: "goal" | "entry", id: string, path: string
  * never on the board can carry a picture too.
  */
 export async function attachProofPhoto(target: "goal" | "entry", id: string, formData: FormData) {
+  if (!UUID.test(id)) return;
+  // Nothing is stored for a win or goal that does not exist.
+  if (!(await proofTargetExists(target, id))) return;
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -1225,36 +1263,19 @@ export async function saveWeeklyReview(formData: FormData) {
   );
   assertOk("Saving the weekly review", error);
   refresh();
+  // Closing last week's review moves the default on to the new week, so the
+  // screen is pointed back at the one just closed — where "Week closed" and
+  // the share button are.
+  redirect(`/review?week=${weekStart}`);
 }
 
-export async function addBook(formData: FormData) {
-  const title = text(formData.get("title"));
-  if (!title) return;
-
-  const db = supabaseAdmin();
-  const { error } = await db
-    .from("reading_list")
-    .insert({ title, why_it_matters: text(formData.get("why_it_matters")) });
-  assertOk("Adding the book", error);
-  refresh();
-}
-
-export async function toggleBookFinished(id: string, finished: boolean) {
-  const db = supabaseAdmin();
-  const { error } = await db
-    .from("reading_list")
-    .update({ finished_at: finished ? new Date().toISOString() : null })
-    .eq("id", id);
-  assertOk("Updating the book", error);
-  refresh();
-}
-
-export async function deleteBook(id: string) {
-  const db = supabaseAdmin();
-  const { error } = await db.from("reading_list").delete().eq("id", id);
-  assertOk("Removing the book", error);
-  refresh();
-}
+const PUSH_HOSTS = [
+  "push.apple.com",
+  "fcm.googleapis.com",
+  "push.services.mozilla.com",
+  "notify.windows.com",
+];
+const MAX_DEVICES = 5;
 
 /**
  * Remembers a device for the evening reminder. Keyed by the endpoint the
@@ -1264,8 +1285,33 @@ export async function savePushSubscription(
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
   timeZone: string,
 ) {
-  if (!subscription?.endpoint?.startsWith("https://")) return;
+  // Only the push services browsers actually use. The reminder run posts to
+  // whatever is stored here, so it must not be an address of someone's choosing.
+  let host: string;
+  try {
+    host = new URL(subscription.endpoint).hostname;
+  } catch {
+    return;
+  }
+  if (
+    !subscription.endpoint.startsWith("https://") ||
+    !PUSH_HOSTS.some((ok) => host === ok || host.endsWith(`.${ok}`))
+  ) {
+    return;
+  }
+  if (!subscription.keys?.p256dh || !subscription.keys.auth) return;
+
   const db = supabaseAdmin();
+  // A handful of devices at most. Past that, the oldest are let go.
+  const { data: existing } = await db
+    .from("push_subscriptions")
+    .select("id, endpoint")
+    .order("created_at", { ascending: false });
+  const stale = (existing ?? [])
+    .filter((row) => row.endpoint !== subscription.endpoint)
+    .slice(MAX_DEVICES - 1);
+  for (const row of stale) await db.from("push_subscriptions").delete().eq("id", row.id);
+
   const { error } = await db.from("push_subscriptions").upsert(
     {
       endpoint: subscription.endpoint,
@@ -1291,8 +1337,15 @@ export async function removePushSubscription(endpoint: string) {
  */
 export async function startPause(formData: FormData) {
   const today = todayIn(await getTimezone());
-  const until = text(formData.get("until"));
-  if (!until || !/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today) return;
+  const asked = text(formData.get("until"));
+  // No date, or one that makes no sense, means "tomorrow too": the tap was
+  // still a request to pause, and doing nothing would look like a failure.
+  const tomorrow = new Date(`${today}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const until =
+    asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked >= today
+      ? asked
+      : tomorrow.toISOString().slice(0, 10);
 
   // Capped: past a month this is not a pause, and the run should say so.
   const limit = new Date(`${today}T00:00:00Z`);
@@ -1307,8 +1360,14 @@ export async function startPause(formData: FormData) {
     .maybeSingle();
   assertOk("Reading pauses", error);
 
-  // A new pause replaces one already running rather than stacking on it.
-  const earlier = parsePauses(data?.response).filter((pause) => pause.to < today);
+  // A new pause takes over from one already running. The days that one has
+  // already covered are kept — dropping them would turn rest into misses.
+  const dayBefore = new Date(`${today}T00:00:00Z`);
+  dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+  const yesterday = dayBefore.toISOString().slice(0, 10);
+  const earlier = parsePauses(data?.response)
+    .map((pause) => (pause.to >= today ? { ...pause, to: yesterday } : pause))
+    .filter((pause) => pause.from <= pause.to);
   const pauses = [...earlier, { from: today, to, why: text(formData.get("why")) }];
   await saveJournalEntry(PAUSES_KEY, JSON.stringify(pauses));
 }

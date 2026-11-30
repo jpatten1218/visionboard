@@ -31,7 +31,10 @@ export type Momentum = {
   lastActiveOn: string | null;
   /** Whole days since anything was logged. Zero when today is active. */
   awayDays: number;
-  /** Past days the run was carried through by a reserve. */
+  /**
+   * Past days the run was carried through without anything being done: days
+   * a reserve was spent on, and days taken off on purpose.
+   */
   reserveDays: Set<string>;
 };
 

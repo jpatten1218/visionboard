@@ -36,16 +36,22 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
   // a day buries the things worth reading back.
   const everything = params.show === "all";
   const asked = Number(typeof params.n === "string" ? params.n : "");
-  const listed = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 400) : LISTED;
+  const listed = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 2000) : LISTED;
 
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
-  const [entries, board, categories] = await Promise.all([
+  // Two reads of the record. Highlights are everything finished or written
+  // down, however far back. The recent list of every tick is capped — there
+  // are too many to carry, and the counts above already include them all.
+  const [entries, highlights, board, categories] = await Promise.all([
     getEvidence(timeZone, 400),
+    getEvidence(timeZone, 0, { highlightsOnly: true }),
     getScoreboard(timeZone),
     getCategories(),
   ]);
-  const stats = summariseEvidence(entries, today);
+  // Photos and the remembered win are drawn from the highlights, so an older
+  // one is never out of reach because of how many ticks came after it.
+  const stats = summariseEvidence(highlights, today);
 
   const last30 = new Set(recentDays(today, 30));
   const recent30 = entries.filter((entry) => last30.has(entry.on));
@@ -53,9 +59,7 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
 
   // Newest first, bucketed by the day they happened.
   const byDay = new Map<string, EvidenceEntry[]>();
-  const pool = everything
-    ? entries
-    : entries.filter((entry) => entry.kind === "finished" || entry.kind === "added");
+  const pool = everything ? entries : highlights;
   for (const entry of pool.slice(0, listed)) {
     byDay.set(entry.on, [...(byDay.get(entry.on) ?? []), entry]);
   }
@@ -150,7 +154,7 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
         </Section>
       ) : null}
 
-      <Section title={everything ? "Everything" : "Highlights"}>
+      <Section title="The record">
         {entries.length > 0 ? (
           <nav
             aria-label="What to list"

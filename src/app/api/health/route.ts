@@ -1,17 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { todayIn } from "@/lib/dates";
 import {
   getAvoidanceBoard,
   getCategories,
   getEvidence,
+  getHabits,
   getMacroStages,
   getPrograms,
   getPyramid,
   getToday,
   getUniversalGoals,
-  getWeek,
 } from "@/lib/queries";
+import { getScoreboard } from "@/lib/scoreboard";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -38,18 +38,29 @@ export async function GET(request: NextRequest) {
   const timeZone = "America/Chicago";
 
   try {
-    const [pyramid, universal, today, evidence, avoidance, week, categories, stages, programs] =
-      await Promise.all([
-        getPyramid(timeZone),
-        getUniversalGoals(),
-        getToday(timeZone),
-        getEvidence(timeZone),
-        getAvoidanceBoard(),
-        getWeek(timeZone),
-        getCategories(),
-        getMacroStages(),
-        getPrograms(timeZone),
-      ]);
+    const [
+      pyramid,
+      universal,
+      today,
+      habits,
+      evidence,
+      avoidance,
+      categories,
+      stages,
+      programs,
+      board,
+    ] = await Promise.all([
+      getPyramid(timeZone),
+      getUniversalGoals(),
+      getToday(timeZone),
+      getHabits(timeZone),
+      getEvidence(timeZone),
+      getAvoidanceBoard(),
+      getCategories(),
+      getMacroStages(),
+      getPrograms(timeZone),
+      getScoreboard(timeZone),
+    ]);
 
     // A trivial write-then-delete, so the report covers more than reads.
     const db = supabaseAdmin();
@@ -64,41 +75,27 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      elapsedMs: Date.now() - startedAt,
-      today: todayIn(timeZone),
-      reads: {
-        macroGoalsInFocus: pyramid.length,
+      ms: Date.now() - startedAt,
+      counts: {
+        goalsInFocus: pyramid.length,
+        steps: pyramid.reduce((sum, macro) => sum + macro.children.length, 0),
+        directions: universal.length,
+        floor: today.atomic.length,
+        habits: habits.length,
+        chosenToday: today.committed.length + today.closed.length,
+        recentWins: evidence.length,
+        winsAllTime: board.wins,
+        run: board.momentum.run,
+        parked: avoidance.items.length,
+        lifeAreas: categories.length,
         dreams: stages.dreams.length,
         shelved: stages.shelved.length,
-        blocked: pyramid.filter((macro) => macro.blocked_by).length,
-        microGoals: pyramid.reduce((n, macro) => n + macro.children.length, 0),
-        miniGoals: pyramid.reduce(
-          (n, macro) => n + macro.children.reduce((m, micro) => m + micro.children.length, 0),
-          0,
-        ),
-        universalGoals: universal.length,
-        categories: categories.map((category) => category.name),
-        atomicHabits: today.atomic.length,
-        committedToday: today.committed.length,
-        carriedOver: today.carried.length,
-        movedToday: today.movedToday.length,
-        pullCandidates: Object.fromEntries(
-          today.candidates.map((group) => [group.key, group.goals.length]),
-        ),
-        evidenceEntries: evidence.length,
         programs: programs.programs.length,
-        programsIdle: programs.idleCount,
-        invested: programs.totalInvested,
-        parkedIdeas: avoidance.items.length,
-        promotionCredits: avoidance.creditsAvailable,
-        weekStart: week.weekStart,
-        consistencyPct: week.consistencyPct,
       },
-      write: "insert and delete succeeded",
     });
   } catch (error) {
     return NextResponse.json(
-      { ok: false, elapsedMs: Date.now() - startedAt, error: (error as Error).message },
+      { ok: false, ms: Date.now() - startedAt, error: (error as Error).message },
       { status: 500 },
     );
   }
