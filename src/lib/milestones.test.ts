@@ -32,3 +32,24 @@ test("milestones are facts about the record", () => {
   assert.ok(earned.includes("proof:5"));
   assert.ok(!earned.includes("return:1"));
 });
+
+test("a badge knows the day it was earned, where the record can say", () => {
+  const days = Array.from(
+    { length: 31 },
+    (_, index) => `2026-10-${String(index + 1).padStart(2, "0")}`,
+  );
+  const all = milestonesFor({
+    wins: 0,
+    bestRun: 31,
+    daysBanked: 31,
+    goalsFinished: 1,
+    photos: 0,
+    comebacks: 0,
+    dates: { days, goals: ["2026-10-20"], photos: [] },
+  });
+  assert.equal(all.find((m) => m.key === "days:30")?.earnedOn, "2026-10-30");
+  assert.equal(all.find((m) => m.key === "goals:1")?.earnedOn, "2026-10-20");
+  // Not earned, no date; and a run's badge has none to give.
+  assert.equal(all.find((m) => m.key === "days:100")?.earnedOn, undefined);
+  assert.equal(all.find((m) => m.key === "run:7")?.earnedOn, undefined);
+});

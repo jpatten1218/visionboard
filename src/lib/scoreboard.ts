@@ -287,6 +287,19 @@ export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
         ],
         today,
       ),
+      dates: {
+        days: [...activeDays].sort(),
+        goals: finished
+          .filter((goal) => goal.tier === "macro")
+          .map((goal) => localDateOf(goal.completed_at!, timeZone))
+          .sort(),
+        photos: [
+          ...history.wins.filter((win) => win.image_path).map((win) => win.happened_on),
+          ...history.goals
+            .filter((goal) => goal.completion_image_path && goal.completed_at)
+            .map((goal) => localDateOf(goal.completed_at!, timeZone)),
+        ].sort(),
+      },
     }),
     heat: recentDays(today, HEAT_DAYS).map((day) => ({
       day,

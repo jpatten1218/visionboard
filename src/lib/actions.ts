@@ -166,17 +166,6 @@ export async function updateGoal(formData: FormData) {
 }
 
 /**
- * No cap. The counts on the dream board show what you are carrying and you
- * make the call — a tool that refuses is a tool you route around.
- */
-export async function promoteToFocus(id: string) {
-  const db = supabaseAdmin();
-  const { error } = await db.from("goals").update({ stage: "focus" }).eq("id", id);
-  assertOk("Moving the goal into focus", error);
-  refresh();
-}
-
-/**
  * The way into focus from the dream board. A goal comes in with a first
  * step, a why, and a plan for its likeliest obstacle — whichever of those it
  * does not already have arrives with the form. If focus is full, the form

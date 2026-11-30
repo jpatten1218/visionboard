@@ -53,6 +53,8 @@ export type Milestone = {
   have: number;
   need: number;
   earned: boolean;
+  /** The day it was reached, where the record can say. */
+  earnedOn?: string;
 };
 
 export type Record = {
@@ -63,12 +65,19 @@ export type Record = {
   photos: number;
   /** Times you came back after a week or more away. */
   comebacks: number;
+  /**
+   * The dates behind three of the counts, oldest first: days anything was
+   * done, goals finished, wins with a photo. With them a badge can say when
+   * it was earned — the Nth date is the day the Nth one happened.
+   */
+  dates?: { days: string[]; goals: string[]; photos: string[] };
 };
 
 const ladder = (
   kind: MilestoneKind,
   have: number,
   steps: [number, string, string][],
+  dates: string[] = [],
 ): Milestone[] =>
   steps.map(([need, title, detail]) => ({
     key: `${kind}:${need}`,
@@ -78,6 +87,7 @@ const ladder = (
     have: Math.min(have, need),
     need,
     earned: have >= need,
+    earnedOn: have >= need ? dates[need - 1] : undefined,
   }));
 
 export function milestonesFor(record: Record): Milestone[] {
@@ -92,23 +102,38 @@ export function milestonesFor(record: Record): Milestone[] {
       [60, "Sixty", "A 60-day run"],
       [100, "Hundred", "A 100-day run"],
     ]),
-    ...ladder("days", record.daysBanked, [
-      [30, "30 days in", "Showed up on 30 days"],
-      [100, "100 days in", "Showed up on 100 days"],
-      [200, "200 days in", "Showed up on 200 days"],
-      [365, "A year of days", "Showed up on 365 days"],
-    ]),
-    ...ladder("goals", record.goalsFinished, [
-      [1, "Finisher", "A goal, finished"],
-      [3, "Three done", "3 goals finished"],
-      [5, "Five done", "5 goals finished"],
-      [10, "Ten done", "10 goals finished"],
-    ]),
-    ...ladder("proof", record.photos, [
-      [1, "Proof", "A win with a photo"],
-      [5, "Album", "5 wins with photos"],
-      [20, "Wall", "20 wins with photos"],
-    ]),
+    ...ladder(
+      "days",
+      record.daysBanked,
+      [
+        [30, "30 days in", "Showed up on 30 days"],
+        [100, "100 days in", "Showed up on 100 days"],
+        [200, "200 days in", "Showed up on 200 days"],
+        [365, "A year of days", "Showed up on 365 days"],
+      ],
+      record.dates?.days,
+    ),
+    ...ladder(
+      "goals",
+      record.goalsFinished,
+      [
+        [1, "Finisher", "A goal, finished"],
+        [3, "Three done", "3 goals finished"],
+        [5, "Five done", "5 goals finished"],
+        [10, "Ten done", "10 goals finished"],
+      ],
+      record.dates?.goals,
+    ),
+    ...ladder(
+      "proof",
+      record.photos,
+      [
+        [1, "Proof", "A win with a photo"],
+        [5, "Album", "5 wins with photos"],
+        [20, "Wall", "20 wins with photos"],
+      ],
+      record.dates?.photos,
+    ),
     // The one that matters most on the day it is earned: stopping is common,
     // starting again is the skill.
     ...ladder("return", record.comebacks, [[1, "Came back", "Returned after a week away"]]),

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { formatDay } from "@/lib/calendar";
 import type { Milestone, MilestoneKind } from "@/lib/milestones";
 
 /** A locked badge's ground: far enough from the card to be seen in either theme. */
@@ -179,7 +180,11 @@ export function Badges({ milestones }: { milestones: Milestone[] }) {
           <strong className="font-semibold">{shown.title}.</strong>{" "}
           <span className="text-muted">
             {shown.detail}
-            {shown.earned ? " — earned." : ` — ${shown.have} of ${shown.need} so far.`}
+            {shown.earned
+              ? shown.earnedOn
+                ? ` — earned ${formatDay(shown.earnedOn)}.`
+                : " — earned."
+              : ` — ${shown.have} of ${shown.need} so far.`}
           </span>
         </p>
       ) : null}

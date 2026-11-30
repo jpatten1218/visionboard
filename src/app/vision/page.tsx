@@ -15,7 +15,7 @@ import {
 } from "@/lib/queries";
 import { getSeasonReport } from "@/lib/scoreboard";
 import { SEASON_KEY, parseSeason, seasonStanding } from "@/lib/season";
-import { NORTH_STAR_KEY } from "@/lib/workbook";
+import { FOCUS_CAP, NORTH_STAR_KEY } from "@/lib/workbook";
 
 export default async function VisionPage() {
   const timeZone = await getTimezone();
@@ -25,6 +25,9 @@ export default async function VisionPage() {
     getJournal(),
     getFinishedGoals(timeZone),
   ]);
+  // Room in focus and something waiting to fill it.
+  const openPlace =
+    macros.length > 0 && macros.length < FOCUS_CAP && dreams.length + shelved.length > 0;
   const season = parseSeason(journal.get(SEASON_KEY));
   // Only read when a season is running: which of its weeks have been closed.
   const seasonReport = season ? await getSeasonReport(timeZone) : null;
@@ -104,16 +107,22 @@ export default async function VisionPage() {
           </svg>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-medium leading-tight">Dream board</span>
+          {/* A finished goal leaves a place behind it. Saying so is what
+              turns finishing one thing into starting the next. */}
+          <span className="block font-medium leading-tight">
+            {openPlace ? "A place is open in focus" : "Dream board"}
+          </span>
           <span className="mt-0.5 block truncate text-sm text-muted">
-            {dreams.length === 0 && shelved.length === 0
-              ? "Capture what else you want"
-              : [
-                  dreams.length > 0 ? `${dreams.length} to weigh` : null,
-                  shelved.length > 0 ? `${shelved.length} set aside` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+            {openPlace
+              ? `${dreams.length + shelved.length} waiting — choose what comes in`
+              : dreams.length === 0 && shelved.length === 0
+                ? "Capture what else you want"
+                : [
+                    dreams.length > 0 ? `${dreams.length} to weigh` : null,
+                    shelved.length > 0 ? `${shelved.length} set aside` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
           </span>
         </span>
         <svg

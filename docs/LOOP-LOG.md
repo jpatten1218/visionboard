@@ -1586,3 +1586,25 @@ and the grouped-list pattern iOS Settings uses for rows that are set once.
   as the links above them. (U1, U9)
 
 Verified: 163 end-to-end checks on a production build.
+
+### Loop 49 — what comes next, and when it was earned
+
+Research this loop: the "what the hell" gap after a finish — the moment a
+goal is done is when the next one is easiest to choose and most often
+isn't; Itzler's "add one every quarter"; and the reviewer's note that
+badges had no dates.
+
+- **Effectiveness — an open place is said out loud.** When there is room
+  in focus and something waiting, Vision's dream-board row reads "A place
+  is open in focus — 3 waiting, choose what comes in". Finishing a goal now
+  points at starting the next. (E4, E5)
+- **Simplicity — one door into focus.** A goal that had been set aside
+  could be put straight back from its own page, skipping the three answers
+  every other goal is asked for. It now goes back the same way as any
+  other: from the dream board. (S3)
+- **UI — badges with their dates.** Tapping an earned badge says when:
+  "30 days in — showed up on 30 days, earned Fri, Oct 30". The record is
+  read for the day the thirtieth day, the third goal or the fifth photo
+  happened. (Runs have no single day to give.) (U6)
+
+Verified: 52 unit tests; 163 end-to-end checks on a production build.

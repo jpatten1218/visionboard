@@ -1,4 +1,6 @@
-import { promoteToFocus, undropGoal } from "@/lib/actions";
+import Link from "next/link";
+
+import { undropGoal } from "@/lib/actions";
 import { formatDay, localDateOf } from "@/lib/dates";
 import type { GoalRow } from "@/lib/database.types";
 
@@ -49,14 +51,14 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
           <strong className="font-medium">Set aside.</strong> Off the board, kept on the dream
           board.
         </p>
-        <form action={promoteToFocus.bind(null, goal.id)} className="mt-2">
-          <button
-            type="submit"
-            className="pressable min-h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg"
-          >
-            Put it back in focus
-          </button>
-        </form>
+        {/* Back into focus goes through the dream board, like any goal:
+            that is where it is asked for its step, its why and its plan. */}
+        <Link
+          href="/dreams"
+          className="pressable mt-2 inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg"
+        >
+          Bring it back from the dream board
+        </Link>
       </div>
     );
   }
