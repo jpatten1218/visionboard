@@ -1020,3 +1020,37 @@ ember buttons").
 Verified: 125 end-to-end checks on a production build, including that a
 floor item is refused without a cue and saved with a picked one, and the
 whole dream-to-focus path through the new sheet.
+
+### Loop 31 — the board, where you will actually see it
+
+Research this loop: the source system's own argument — discipline is "daily
+contact with the life you're building, without needing another app" — which
+Checkpoint 1 recorded as the one objection the app had no answer to; the
+evidence that a cue you meet in the world beats a reminder you are sent
+(Stawarz et al. 2015); how wallpapers are laid out around the iOS clock and
+the two bottom buttons; and the interface critique of Vision ("one goal per
+screen is a feed, not a board") and of the goal page ("leads with a nag and
+hides the next step").
+
+- **Effectiveness — the board on the lock screen.** One tap on Vision draws
+  the board as a picture sized for an iPhone: the North Star, the goals in
+  focus as their covers with their numbers, and the floor — the top third
+  left clear for the clock. On a phone it goes to the share sheet to be
+  saved; elsewhere it is shown in place to be saved by hand. It is the one
+  screen looked at a hundred times a day, and it needs no app opened.
+  (E9)
+- **Simplicity — a goal page in the order it is used.** The cover, then the
+  goal's number, then its steps, then what moves it, then why — instead of
+  a large "quiet" card and the plan standing between the cover and the next
+  step. A quiet goal now asks in one line with three answers: still on,
+  shelve, smaller. (S2, S8)
+- **UI — Vision is a board.** The big one (or the first) runs across the
+  top; the rest sit two to a row with their progress and next step, so
+  everything in focus is on one screen. "Quiet" is a plain grey note, not a
+  gold warning on every card. (U2, U3)
+
+Verified: 129 end-to-end checks on a production build, including the
+picture being drawn (a real PNG) and shown, the board's layout, and a quiet
+goal recommitted in one tap. Not verifiable here: that the iPhone share
+sheet accepts the picture after the moment it takes to draw — if it does
+not, the app falls back to showing it in place.

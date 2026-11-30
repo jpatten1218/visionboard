@@ -35,7 +35,7 @@ import {
   shelveGoal,
   updateGoal,
 } from "@/lib/actions";
-import { dueLabel, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
+import { dueLabel, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { isDueOn } from "@/lib/habits";
 import { measureOf, type Measure } from "@/lib/measure";
 import {
@@ -216,67 +216,6 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
           </p>
         ) : null}
 
-        <Section title="Why, and what gets in the way">
-          <Sheet
-            title="The plan behind it"
-            triggerLabel="Edit why and obstacle plan"
-            triggerClassName="card pressable block w-full px-5 py-4 text-left"
-            trigger={
-              hasPlan ? (
-                <span className="block space-y-3">
-                  {macro.why ? (
-                    <span className="block font-display text-lg font-medium leading-snug text-pretty">
-                      {macro.why}
-                    </span>
-                  ) : null}
-                  {macro.obstacle || macro.obstacle_plan ? (
-                    <span className="block text-[15px] leading-snug text-muted text-pretty">
-                      <strong className="font-semibold text-foreground">
-                        When {lowerFirst(macro.obstacle ?? "it gets hard")}
-                      </strong>
-                      {macro.obstacle_plan ? `, I will ${lowerFirst(macro.obstacle_plan)}` : ""}
-                    </span>
-                  ) : null}
-                </span>
-              ) : (
-                // The picture alone is the weakest form of a goal. This is
-                // the one prompt on the page that asks for writing.
-                <span className="block">
-                  <span className="block font-medium text-accent">Write why this matters</span>
-                  <span className="mt-0.5 block text-sm text-muted text-pretty">
-                    And what will get in the way. Three sentences now beat willpower later.
-                  </span>
-                </span>
-              )
-            }
-          >
-            <form action={saveGoalPlan.bind(null, macro.id)} className="space-y-3 pb-2">
-              <TextArea
-                name="why"
-                label="Why does this matter to you?"
-                defaultValue={macro.why ?? ""}
-                placeholder="Because my kids will remember who showed up."
-                rows={3}
-              />
-              <TextArea
-                name="obstacle"
-                label="What is most likely to get in the way?"
-                defaultValue={macro.obstacle ?? ""}
-                placeholder="I'm wiped out by 8pm"
-              />
-              <TextArea
-                name="obstacle_plan"
-                label="When that happens, I will…"
-                defaultValue={macro.obstacle_plan ?? ""}
-                placeholder="do the two-minute version before dinner"
-              />
-              <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
-                Save
-              </button>
-            </form>
-          </Sheet>
-        </Section>
-
         <Section title="Steps" aside={steps.length > 0 ? `${done}/${steps.length}` : undefined}>
           <StepList steps={steps} />
 
@@ -363,6 +302,7 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
                 })}
               </ul>
             ) : null}
+
             {live ? (
               <form
                 action={addHabit}
@@ -402,6 +342,67 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
             ) : null}
           </Section>
         ) : null}
+
+        <Section title="Why, and what gets in the way">
+          <Sheet
+            title="The plan behind it"
+            triggerLabel="Edit why and obstacle plan"
+            triggerClassName="card pressable block w-full px-5 py-4 text-left"
+            trigger={
+              hasPlan ? (
+                <span className="block space-y-3">
+                  {macro.why ? (
+                    <span className="block font-display text-lg font-medium leading-snug text-pretty">
+                      {macro.why}
+                    </span>
+                  ) : null}
+                  {macro.obstacle || macro.obstacle_plan ? (
+                    <span className="block text-[15px] leading-snug text-muted text-pretty">
+                      <strong className="font-semibold text-foreground">
+                        When {lowerFirst(macro.obstacle ?? "it gets hard")}
+                      </strong>
+                      {macro.obstacle_plan ? `, I will ${lowerFirst(macro.obstacle_plan)}` : ""}
+                    </span>
+                  ) : null}
+                </span>
+              ) : (
+                // The picture alone is the weakest form of a goal. This is
+                // the one prompt on the page that asks for writing.
+                <span className="block">
+                  <span className="block font-medium text-accent">Write why this matters</span>
+                  <span className="mt-0.5 block text-sm text-muted text-pretty">
+                    And what will get in the way. Three sentences now beat willpower later.
+                  </span>
+                </span>
+              )
+            }
+          >
+            <form action={saveGoalPlan.bind(null, macro.id)} className="space-y-3 pb-2">
+              <TextArea
+                name="why"
+                label="Why does this matter to you?"
+                defaultValue={macro.why ?? ""}
+                placeholder="Because my kids will remember who showed up."
+                rows={3}
+              />
+              <TextArea
+                name="obstacle"
+                label="What is most likely to get in the way?"
+                defaultValue={macro.obstacle ?? ""}
+                placeholder="I'm wiped out by 8pm"
+              />
+              <TextArea
+                name="obstacle_plan"
+                label="When that happens, I will…"
+                defaultValue={macro.obstacle_plan ?? ""}
+                placeholder="do the two-minute version before dinner"
+              />
+              <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                Save
+              </button>
+            </form>
+          </Sheet>
+        </Section>
 
         {live ? (
           <div className="mt-8">
@@ -595,51 +596,57 @@ function MeasureCard({
   );
 }
 
+/**
+ * A goal that has gone quiet asks for a decision — and asks in one line,
+ * not a card that pushes the goal's own steps off the screen.
+ */
 function QuietPrompt({ macro }: { macro: GoalNode }) {
   return (
-    <section className="card mt-4 px-5 py-4">
-      <p className="font-display text-lg font-semibold">Quiet for {macro.stalledDays} days.</p>
-      <p className="mt-1 text-sm text-muted text-pretty">
-        Nothing finished since {formatDay(macro.lastMovedOn!)}. That is a decision waiting, not a
-        failure. Which is it?
+    <section className="mt-3 rounded-3xl bg-surface-sunk px-4 py-3" aria-label="Quiet goal">
+      <p className="text-[15px] leading-snug text-pretty">
+        <strong className="font-semibold">Quiet for {macro.stalledDays} days.</strong>{" "}
+        <span className="text-muted">A decision waiting, not a failure.</span>
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <form action={recommitGoal.bind(null, macro.id)}>
+      <div className="mt-2.5 flex gap-2">
+        <form action={recommitGoal.bind(null, macro.id)} className="flex-1">
           <button
             type="submit"
-            className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
+            className="pressable min-h-11 w-full rounded-full bg-surface text-sm font-semibold shadow-card"
           >
             Still on
           </button>
         </form>
-        <form action={shelveGoal.bind(null, macro.id)}>
-          <button type="submit" className={QUIET_BUTTON}>
-            Shelve for now
+        <form action={shelveGoal.bind(null, macro.id)} className="flex-1">
+          <button
+            type="submit"
+            className="pressable min-h-11 w-full rounded-full bg-surface text-sm font-semibold shadow-card"
+          >
+            Shelve
           </button>
         </form>
+        {/* The third answer, and often the right one: the goal is fine, it
+            is just too big. Halve it or give it twice the time. */}
+        <Sheet
+          title="Make it smaller"
+          triggerClassName="pressable min-h-11 flex-1 rounded-full bg-surface text-sm font-semibold shadow-card"
+          trigger="Smaller"
+        >
+          <p className="mb-4 text-[15px] text-muted text-pretty">
+            A goal cut in half and finished beats a goal left whole and abandoned. Rewrite it at
+            half the size, or give it twice the time.
+          </p>
+          <form action={updateGoal} className="space-y-3 pb-2">
+            <input type="hidden" name="id" value={macro.id} />
+            <input type="hidden" name="category_id" value={macro.category_id ?? ""} />
+            <input type="hidden" name="detail" value={macro.detail ?? ""} />
+            <Field name="title" label="The smaller version" defaultValue={macro.title} required />
+            <DateField name="target_on" label="New target" defaultValue={macro.target_on ?? ""} />
+            <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+              Save the smaller goal
+            </button>
+          </form>
+        </Sheet>
       </div>
-      {/* The third answer, and often the right one: the goal is fine, it is
-          just too big. Halve it or give it twice the time. */}
-      <Sheet
-        title="Make it smaller"
-        triggerClassName="pressable mt-2 min-h-11 w-full text-[15px] font-medium text-accent"
-        trigger="Or make it smaller"
-      >
-        <p className="mb-4 text-[15px] text-muted text-pretty">
-          A goal cut in half and finished beats a goal left whole and abandoned. Rewrite it at half
-          the size, or give it twice the time.
-        </p>
-        <form action={updateGoal} className="space-y-3 pb-2">
-          <input type="hidden" name="id" value={macro.id} />
-          <input type="hidden" name="category_id" value={macro.category_id ?? ""} />
-          <input type="hidden" name="detail" value={macro.detail ?? ""} />
-          <Field name="title" label="The smaller version" defaultValue={macro.title} required />
-          <DateField name="target_on" label="New target" defaultValue={macro.target_on ?? ""} />
-          <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
-            Save the smaller goal
-          </button>
-        </form>
-      </Sheet>
     </section>
   );
 }

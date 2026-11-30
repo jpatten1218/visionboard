@@ -13,7 +13,7 @@ judged by, and what every improvement loop changed — is in
 | Tab | What it is for |
 | --- | --- |
 | **Today** | The daily loop. Three rings — Floor, Big 3, Habits — a strip of the last fourteen days, and one list to tick. Opens on a five-step guide when the board is empty, on "Welcome back" after time away, and on the weekly review when one is due. |
-| **Vision** | The board. The North Star, then the goals in focus as covers — photo or life-area gradient — each with its progress and next step. |
+| **Vision** | The board. The North Star, then the goals in focus as covers — the big one across the top, the rest two to a row — each with its number and next step. One tap draws the board as a picture for the lock screen. |
 | **Wins** | The record, in four parts: wins, level and run; a 17-week heatmap; milestones as badges; and the record itself — photos, the year, and the list. |
 | **More** | The slow-moving parts: the evening reminder, weekly review, daily setup, compass, dream board, parked ideas, programs. |
 

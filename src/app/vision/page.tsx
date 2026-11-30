@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BigOneChip, GoalCover, MeasureBadge, ProgressDial } from "@/components/goal-cover";
 import { NorthStar } from "@/components/north-star";
+import { SaveBoard } from "@/components/save-board";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { dueLabel, formatMonth, getTimezone, todayIn } from "@/lib/dates";
 import {
@@ -22,6 +23,8 @@ export default async function VisionPage() {
     getFinishedGoals(timeZone),
   ]);
   const today = todayIn(timeZone);
+  // The goal that would define the year leads, wherever it sits in the order.
+  const board = [...macros].sort((a, b) => Number(b.keystone) - Number(a.keystone));
 
   return (
     <Screen title="Vision">
@@ -41,19 +44,23 @@ export default async function VisionPage() {
             </Link>
           </EmptyState>
         ) : (
-          <ul className="space-y-3.5">
-            {macros.map((macro, index) => (
-              <li key={macro.id}>
-                <GoalCard macro={macro} today={today} priority={index === 0} />
+          // A board, not a feed: the big one (or the first) across the top,
+          // the rest two to a row, so everything in focus is on one screen.
+          <ul className="grid grid-cols-2 gap-2.5">
+            {board.map((macro, index) => (
+              <li key={macro.id} className={index === 0 ? "col-span-2" : ""}>
+                <GoalCard macro={macro} today={today} lead={index === 0} />
               </li>
             ))}
           </ul>
         )}
       </Section>
 
+      {macros.length > 0 ? <SaveBoard /> : null}
+
       <Link
         href="/dreams"
-        className="card pressable mt-4 flex min-h-16 items-center gap-3.5 px-4 py-3"
+        className="card pressable mt-3 flex min-h-16 items-center gap-3.5 px-4 py-3"
       >
         <span
           aria-hidden
@@ -152,11 +159,12 @@ export default async function VisionPage() {
 function GoalCard({
   macro,
   today,
-  priority,
+  lead,
 }: {
   macro: GoalNode;
   today: string;
-  priority: boolean;
+  /** The full-width card at the top of the board. */
+  lead: boolean;
 }) {
   const total = macro.children.length;
   const done = macro.children.filter((step) => step.status === "done").length;
@@ -167,22 +175,21 @@ function GoalCard({
   const due = macro.target_on ? dueLabel(macro.target_on, today) : null;
 
   return (
-    <Link href={`/goal/${macro.id}`} className="card pressable block overflow-hidden">
+    <Link href={`/goal/${macro.id}`} className="card pressable block h-full overflow-hidden">
       <GoalCover
         imageUrl={macro.imageUrl}
         slot={macro.category?.color_slot}
         area={macro.category?.name}
-        sizes="(max-width: 42rem) 100vw, 42rem"
-        priority={priority}
-        // The big one gets the room its name asks for.
-        className={macro.keystone ? "aspect-[4/3]" : "aspect-[2/1]"}
+        sizes={lead ? "(max-width: 42rem) 100vw, 42rem" : "(max-width: 42rem) 50vw, 21rem"}
+        priority={lead}
+        className={lead ? "aspect-[16/10]" : "aspect-[5/6]"}
       >
-        <div className="flex h-full flex-col justify-between p-4">
-          <div className="flex items-start justify-between gap-3">
-            <span className="flex flex-wrap gap-1.5">
+        <div className={`flex h-full flex-col justify-between ${lead ? "p-4" : "p-3"}`}>
+          <div className="flex items-start justify-between gap-2">
+            <span className="flex min-w-0 flex-wrap gap-1.5">
               {macro.keystone ? <BigOneChip /> : null}
-              {macro.category ? (
-                <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+              {macro.category && (lead || !macro.keystone) ? (
+                <span className="max-w-full truncate rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
                   {macro.category.name}
                 </span>
               ) : null}
@@ -190,47 +197,59 @@ function GoalCard({
             {macro.measure ? (
               <MeasureBadge measure={macro.measure} />
             ) : total > 0 ? (
-              <ProgressDial done={done} total={total} />
+              <ProgressDial done={done} total={total} size={lead ? 48 : 42} />
             ) : null}
           </div>
-          <h3 className="font-display text-[1.6rem] font-bold leading-[1.1] tracking-tight text-white text-balance">
+          <h3
+            className={`font-display font-bold tracking-tight text-white text-balance ${
+              lead ? "text-[1.6rem] leading-[1.1]" : "text-[1.15rem] leading-[1.12]"
+            }`}
+          >
             {macro.title}
           </h3>
         </div>
       </GoalCover>
 
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className={`flex items-center gap-3 ${lead ? "px-4 py-3" : "px-3 py-2.5"}`}>
         <span className="min-w-0 flex-1">
           {next ? (
             <>
               <span className="eyebrow block">Next</span>
-              <span className="mt-0.5 block truncate text-[15px] font-medium">{next.title}</span>
+              <span
+                className={`mt-0.5 block truncate font-medium ${lead ? "text-[15px]" : "text-[14px]"}`}
+              >
+                {next.title}
+              </span>
             </>
           ) : total > 0 ? (
-            <span className="text-[15px] font-medium text-good">
-              Every step done — finish it or add one
+            <span className={`font-medium text-good ${lead ? "text-[15px]" : "text-[14px]"}`}>
+              {lead ? "Every step done — finish it or add one" : "Every step done"}
             </span>
           ) : (
             // Not a warning. A goal with no step is one sentence away from moving.
-            <span className="text-[15px] font-medium text-accent">Write the first step</span>
+            <span className={`font-medium text-accent ${lead ? "text-[15px]" : "text-[14px]"}`}>
+              Write the first step
+            </span>
           )}
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1 text-[13px]">
-          {due ? (
-            <span className={due.overdue ? "font-medium text-danger" : "text-muted"}>
-              {due.label}
-            </span>
-          ) : null}
-          {macro.blockedByTitle ? (
-            <span className="max-w-36 truncate text-muted">After {macro.blockedByTitle}</span>
-          ) : macro.stalledDays ? (
-            // Quiet, not "stalled": the goal page turns this into a decision
-            // — recommit, shelve or drop — rather than a red mark to live with.
-            <span className="rounded-full bg-gold/15 px-2 py-0.5 font-medium text-gold">
-              Quiet {macro.stalledDays}d · decide
-            </span>
-          ) : null}
-        </span>
+        {lead ? (
+          <span className="flex shrink-0 flex-col items-end gap-1 text-[13px]">
+            {due ? (
+              <span className={due.overdue ? "font-medium text-danger" : "text-muted"}>
+                {due.label}
+              </span>
+            ) : null}
+            {macro.blockedByTitle ? (
+              <span className="max-w-36 truncate text-muted">After {macro.blockedByTitle}</span>
+            ) : macro.stalledDays ? (
+              // Quiet, not "stalled", and said plainly rather than in a
+              // warning colour: the goal page turns it into a decision.
+              <span className="rounded-full bg-surface-sunk px-2 py-0.5 font-medium text-muted">
+                Quiet {macro.stalledDays}d
+              </span>
+            ) : null}
+          </span>
+        ) : null}
       </div>
     </Link>
   );
