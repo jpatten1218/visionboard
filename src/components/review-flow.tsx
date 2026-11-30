@@ -205,11 +205,11 @@ export function ReviewFlow({
                   {kept.filter((entry) => entry.done).length}
                   <span className="text-muted">/{kept.length}</span>
                 </span>
-                <span className="text-[15px] font-medium text-muted">commitments done</span>
+                <span className="text-sm font-medium text-muted">commitments done</span>
               </p>
               <ul className="mt-3.5 space-y-2">
                 {kept.map((entry) => (
-                  <li key={entry.id} className="flex items-start gap-2.5 text-[15px]">
+                  <li key={entry.id} className="flex items-start gap-2.5 text-sm">
                     <Mark done={entry.done} />
                     <span
                       className={`min-w-0 flex-1 text-pretty ${entry.done ? "" : "text-muted"}`}
@@ -240,7 +240,7 @@ export function ReviewFlow({
                       className="pressable flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left"
                     >
                       <Mark done={win === title} />
-                      <span className="min-w-0 flex-1 text-[15px] text-pretty">{title}</span>
+                      <span className="min-w-0 flex-1 text-sm text-pretty">{title}</span>
                     </button>
                   </li>
                 ))}
@@ -308,7 +308,7 @@ export function ReviewFlow({
               className={`${INPUT_CLASS} resize-none py-3 leading-snug`}
             />
           </label>
-          <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
+          <p className="mt-2 px-1 text-xs text-muted text-pretty">
             This sits on Today all {underway ? "this" : "next"} week.
           </p>
 
@@ -342,7 +342,7 @@ export function ReviewFlow({
                     happened {item.done} of {item.asked} {item.weekly ? "times" : "days"}.
                   </span>
                 </p>
-                <p className="mt-0.5 text-[13px] text-muted">Change the ask, not the effort.</p>
+                <p className="mt-0.5 text-xs text-muted">Change the ask, not the effort.</p>
                 <div className="mt-3 flex gap-1.5">
                   {options.map(([value, label]) => (
                     <button
@@ -350,7 +350,7 @@ export function ReviewFlow({
                       type="button"
                       aria-pressed={answer === value}
                       onClick={() => setFixes((current) => ({ ...current, [item.id]: value }))}
-                      className={`pressable min-h-11 flex-1 rounded-full px-2 text-[13px] font-semibold ${
+                      className={`pressable min-h-11 flex-1 rounded-full px-2 text-xs font-semibold ${
                         answer === value
                           ? "bg-accent text-accent-fg"
                           : "bg-surface-sunk text-foreground"
@@ -380,7 +380,7 @@ export function ReviewFlow({
 
       {step === 3 ? (
         <div>
-          <p className="mb-3 px-1 text-[15px] text-muted text-pretty">
+          <p className="mb-3 px-1 text-sm text-muted text-pretty">
             Still want each of these? One step per goal, three at most. These are what{" "}
             {underway ? "this" : "next"} week is for.{" "}
             <strong className="font-semibold text-foreground">
@@ -388,7 +388,7 @@ export function ReviewFlow({
             </strong>
           </p>
           {goals.length === 0 ? (
-            <p className="card px-4 py-3.5 text-[15px] text-muted text-pretty">
+            <p className="card px-4 py-3.5 text-sm text-muted text-pretty">
               No goal is in focus yet, so there is nothing to commit to. Bring one into focus from
               the dream board.
             </p>
@@ -413,7 +413,7 @@ export function ReviewFlow({
                       setChosen(chosen.filter((id) => !goal.steps.some((item) => item.id === id)));
                       setWritten((current) => ({ ...current, [goal.id]: "" }));
                     }}
-                    className="pressable -my-1 min-h-11 shrink-0 px-1 text-[13px] font-semibold text-muted"
+                    className="pressable -my-1 min-h-11 shrink-0 px-1 text-xs font-semibold text-muted"
                   >
                     {down ? "Keep it" : "Set aside"}
                   </button>
@@ -425,7 +425,7 @@ export function ReviewFlow({
                         <span className="block truncate font-semibold text-muted line-through decoration-muted/50">
                           {goal.title}
                         </span>
-                        <span className="block text-[13px] text-muted">
+                        <span className="block text-xs text-muted">
                           Set aside on the dream board. Nothing is lost.
                         </span>
                       </span>
@@ -464,7 +464,7 @@ export function ReviewFlow({
                                 className="pressable flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left"
                               >
                                 <Mark done={on} />
-                                <span className="min-w-0 flex-1 text-[15px] text-pretty">
+                                <span className="min-w-0 flex-1 text-sm text-pretty">
                                   {item.title}
                                 </span>
                               </button>

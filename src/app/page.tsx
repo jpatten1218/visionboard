@@ -288,7 +288,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
       title={isToday ? weekday(today) : formatDay(today)}
       // The identity statement, read every morning rather than visited.
       quote={journal.get(NORTH_STAR_KEY) || undefined}
-      action={<RunChip run={momentum.run} doneToday={momentum.doneToday} />}
+      action={
+        <RunChip
+          run={momentum.run}
+          doneToday={momentum.doneToday}
+          reservesLeft={momentum.reservesLeft}
+        />
+      }
     >
       <WeekStrip strip={momentum.strip} on={today} today={actualToday} />
 
@@ -325,10 +331,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           className="card pressable mb-3 flex min-h-12 items-center gap-3 rounded-full px-4 py-2"
         >
           <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-calm" />
-          <span className="min-w-0 flex-1 truncate text-[15px]">
+          <span className="min-w-0 flex-1 truncate text-sm">
             <span className="font-semibold">Close out the week.</span>{" "}
             <span className="text-muted">
-              {week.score !== null ? `${week.score}% · ` : ""}five minutes, wins first
+              {week.score !== null ? `${week.score}% · ` : ""}five minutes
             </span>
           </span>
           <svg
@@ -360,7 +366,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
               <rect x="13.5" y="5" width="4" height="14" rx="1.5" />
             </svg>
           </span>
-          <p className="min-w-0 flex-1 text-[15px] leading-snug text-pretty">
+          <p className="min-w-0 flex-1 text-sm leading-snug text-pretty">
             <strong className="font-semibold">Paused until {formatDay(momentum.pause.to)}.</strong>{" "}
             <span className="text-muted">The run is waiting. Anything you tick still counts.</span>
           </p>
@@ -422,10 +428,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
               )}
               <div className="min-w-0 flex-1 pr-2">
                 <p className="eyebrow !text-gold">You did this</p>
-                <p className="mt-0.5 font-display text-[17px] font-semibold leading-snug text-pretty">
+                <p className="mt-0.5 font-display text-base font-semibold leading-snug text-pretty">
                   {memory.title}
                 </p>
-                <p className="mt-0.5 text-[13px] text-muted">
+                <p className="mt-0.5 text-xs text-muted">
                   {memory.daysAgo} days ago. Same person, today.
                 </p>
               </div>
@@ -476,12 +482,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 put in front of you with its next step one tap away. */}
             {isToday && chosen === 0 && weekOpen.length === 0 && quiet ? (
               <div className="card mb-3 px-4 py-3.5">
-                <p className="text-[13px] font-medium text-muted">
+                <p className="text-xs font-medium text-muted">
                   {quiet.goal.title} · quiet {quiet.goal.stalledDays} days
                 </p>
                 {quiet.step ? (
                   <div className="mt-1.5 flex items-center gap-3">
-                    <p className="min-w-0 flex-1 text-[17px] font-medium leading-snug text-pretty">
+                    <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
                       {quiet.step.title}
                     </p>
                     <form action={planForDay.bind(null, quiet.step.id, today)}>
@@ -496,7 +502,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 ) : (
                   <Link
                     href={`/goal/${quiet.goal.id}`}
-                    className="pressable mt-1.5 flex min-h-11 items-center text-[17px] font-medium text-accent"
+                    className="pressable mt-1.5 flex min-h-11 items-center text-base font-medium text-accent"
                   >
                     Write its next step
                   </Link>
@@ -559,7 +565,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                           </span>
                         ))}
                       </span>
-                      <span className="min-w-0 flex-1 text-[15px] font-medium">
+                      <span className="min-w-0 flex-1 text-sm font-medium">
                         {chosen === 0 ? "Pick what moves a goal today" : "Pick another"}
                       </span>
                       <svg
@@ -589,7 +595,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                   <ul className="space-y-5 pb-2">
                     {picker.map((goal) => (
                       <li key={goal.id}>
-                        <p className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold text-muted">
+                        <p className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold text-muted">
                           <span
                             aria-hidden
                             className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -622,12 +628,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                                   className="pressable flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left"
                                 >
                                   <span className="min-w-0 flex-1">
-                                    <span className="block text-[16px] font-medium leading-snug text-pretty">
+                                    <span className="block text-base font-medium leading-snug text-pretty">
                                       {step.title}
                                     </span>
                                     {clock ? (
                                       <span
-                                        className={`mt-0.5 block text-[13px] ${clock.overdue ? "text-danger" : "text-muted"}`}
+                                        className={`mt-0.5 block text-xs ${clock.overdue ? "text-danger" : "text-muted"}`}
                                       >
                                         {clock.label}
                                       </span>
@@ -712,7 +718,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                     <path d="M5 12.5l4.5 4.5L19 7.5" />
                   </svg>
                 </span>
-                <span className="min-w-0 flex-1 text-[17px] font-medium leading-snug text-pretty">
+                <span className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
                   {win.title}
                 </span>
                 <form action={deleteEvidenceEntry.bind(null, win.id)}>
@@ -797,7 +803,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                       className="aspect-[4/3] rounded-3xl"
                     >
                       <div className="flex h-full flex-col justify-end p-3.5">
-                        <p className="font-display text-[17px] font-bold leading-tight text-white text-balance">
+                        <p className="font-display text-base font-bold leading-tight text-white text-balance">
                           {goal.title}
                         </p>
                         <p className="mt-1 truncate text-xs font-medium text-white/80">
@@ -851,9 +857,7 @@ function WeekPlan({ rule, done, total }: { rule: string | null; done: number; to
           </span>
         ) : null}
       </p>
-      {rule ? (
-        <p className="mt-1 text-[15px] font-medium leading-snug text-pretty">{rule}</p>
-      ) : null}
+      {rule ? <p className="mt-1 text-sm font-medium leading-snug text-pretty">{rule}</p> : null}
     </div>
   );
 }

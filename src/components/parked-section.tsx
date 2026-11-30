@@ -32,7 +32,7 @@ export function ParkedSection({ board }: { board: AvoidanceBoard }) {
           >
             {creditsAvailable}
           </span>
-          <p className="min-w-0 flex-1 text-[15px] leading-snug text-pretty">
+          <p className="min-w-0 flex-1 text-sm leading-snug text-pretty">
             {locked ? (
               <>
                 <strong className="font-semibold">Locked.</strong> Finish a goal and one idea can
@@ -60,11 +60,11 @@ export function ParkedSection({ board }: { board: AvoidanceBoard }) {
             <ul className="space-y-2.5">
               {parked.map((item) => (
                 <li key={item.id} className="card px-4 py-3.5">
-                  <p className="font-display text-[17px] font-semibold leading-snug text-pretty">
+                  <p className="font-display text-base font-semibold leading-snug text-pretty">
                     {item.idea}
                   </p>
                   {item.replaces || item.revisit_on ? (
-                    <p className="mt-1 text-[13px] text-muted text-pretty">
+                    <p className="mt-1 text-xs text-muted text-pretty">
                       {[
                         item.replaces ? `Would cost: ${item.replaces}` : null,
                         item.revisit_on ? `Revisit ${formatDay(item.revisit_on)}` : null,
@@ -103,7 +103,7 @@ export function ParkedSection({ board }: { board: AvoidanceBoard }) {
         <Section title="Earned its place" aside={`${promoted.length}`}>
           <ul className="card divide-y divide-hairline">
             {promoted.map((item) => (
-              <li key={item.id} className="px-4 py-3 text-[15px] text-muted">
+              <li key={item.id} className="px-4 py-3 text-sm text-muted">
                 {item.idea}
               </li>
             ))}

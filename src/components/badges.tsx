@@ -110,14 +110,14 @@ function Badge({
               <path d={KIND_ICON[milestone.kind]} />
             </svg>
             {numbered ? (
-              <span className="font-display text-[17px] font-bold leading-none tabular-nums">
+              <span className="font-display text-base font-bold leading-none tabular-nums">
                 {compact(milestone.need)}
               </span>
             ) : null}
           </span>
         </span>
         <span
-          className={`mt-1.5 text-[12px] font-semibold leading-tight text-balance ${
+          className={`mt-1.5 text-xs font-semibold leading-tight text-balance ${
             milestone.earned ? "" : "text-muted"
           }`}
         >
@@ -173,7 +173,7 @@ export function Badges({ milestones }: { milestones: Milestone[] }) {
       </ul>
       {shown ? (
         <p
-          className="mt-3 rounded-2xl bg-surface-sunk px-3.5 py-2.5 text-[15px] text-pretty"
+          className="mt-3 rounded-2xl bg-surface-sunk px-3.5 py-2.5 text-sm text-pretty"
           aria-live="polite"
         >
           <strong className="font-semibold">{shown.title}.</strong>{" "}

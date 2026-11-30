@@ -88,7 +88,7 @@ export function BackLink({ href, label }: { href: string; label: string }) {
         writeTrail(index >= 0 ? trail.slice(0, index) : trail);
         router.back();
       }}
-      className="pressable -ml-1.5 inline-flex min-h-11 items-center gap-0.5 pr-3 text-[15px] font-medium text-accent"
+      className="pressable -ml-1.5 inline-flex min-h-11 items-center gap-0.5 pr-3 text-sm font-medium text-accent"
     >
       <svg
         viewBox="0 0 24 24"

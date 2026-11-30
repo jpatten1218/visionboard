@@ -31,7 +31,7 @@ export function HeroFigure({
         <span className="font-display text-[3.5rem] font-bold leading-none tracking-tight tabular-nums">
           {display ?? value}
         </span>
-        <span className="text-[15px] font-medium text-muted">{label}</span>
+        <span className="text-sm font-medium text-muted">{label}</span>
       </div>
       {note ? <p className="mt-2 text-sm text-muted text-pretty">{note}</p> : null}
     </div>
@@ -50,7 +50,7 @@ export function TileRow({ tiles }: { tiles: Tile[] }) {
             >
               {tile.display ?? tile.value}
             </p>
-            <p className="mt-1.5 text-[12px] font-medium leading-tight text-muted text-pretty">
+            <p className="mt-1.5 text-xs font-medium leading-tight text-muted text-pretty">
               {tile.label}
             </p>
           </li>

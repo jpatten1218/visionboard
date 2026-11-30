@@ -231,7 +231,7 @@ function ScoreCard({ week }: { week: WeekReview }) {
           {call.label}
         </span>
       </div>
-      <p className="mt-2 text-[15px] text-muted text-pretty">{call.line}</p>
+      <p className="mt-2 text-sm text-muted text-pretty">{call.line}</p>
 
       <ul className="mt-4 grid grid-cols-7 gap-1.5">
         {week.days.map((day) => {
@@ -244,7 +244,7 @@ function ScoreCard({ week }: { week: WeekReview }) {
                   style={{ height: `${Math.max(fraction * 100, day.active ? 8 : 0)}%` }}
                 />
               </span>
-              <span className="text-[11px] font-semibold text-muted">{letter(day.day)}</span>
+              <span className="text-2xs font-semibold text-muted">{letter(day.day)}</span>
             </li>
           );
         })}
@@ -293,13 +293,13 @@ function Summary({
             {committed.map((step) => (
               <li key={step.id} className="px-4 py-3">
                 <p
-                  className={`text-[16px] font-medium text-pretty ${
+                  className={`text-base font-medium text-pretty ${
                     step.done ? "text-muted line-through decoration-muted/50" : ""
                   }`}
                 >
                   {step.title}
                 </p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
                   <span
                     aria-hidden
                     className="h-2 w-2 shrink-0 rounded-full"
@@ -311,7 +311,7 @@ function Summary({
             ))}
           </ul>
         ) : (
-          <p className="card px-4 py-3.5 text-[15px] text-muted text-pretty">
+          <p className="card px-4 py-3.5 text-sm text-muted text-pretty">
             Nothing committed. A week with one chosen step moves further than a week with a list.
           </p>
         )}
@@ -344,7 +344,7 @@ function Summary({
         trigger={partner.name ? `Change who gets it` : "Name the person who gets your week"}
       >
         <form action={saveWeekPartner} className="space-y-3 pb-2">
-          <p className="text-[15px] text-muted text-pretty">
+          <p className="text-sm text-muted text-pretty">
             One person who will ask how it went. Closing a week then opens a message to them,
             already written.
           </p>
@@ -370,7 +370,7 @@ function Summary({
               className={INPUT_CLASS}
             />
           </label>
-          <p className="px-1 text-[13px] text-muted text-pretty">
+          <p className="px-1 text-xs text-muted text-pretty">
             With a number, the message opens addressed to them. Clear the name to stop.
           </p>
           <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
@@ -409,14 +409,14 @@ function Summary({
                     <path d={areaIcon(category.name)} />
                   </svg>
                 </span>
-                <span className="min-w-0 flex-1 text-[16px] font-medium">{category.name}</span>
-                <span className="shrink-0 text-[13px] text-muted">
+                <span className="min-w-0 flex-1 text-base font-medium">{category.name}</span>
+                <span className="shrink-0 text-xs text-muted">
                   {weeks === null ? "Nothing yet" : `${weeks} weeks`}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
+          <p className="mt-2 px-1 text-xs text-muted text-pretty">
             Focus means some areas get less. Decide whether that is a choice — one small win this
             week keeps an area off zero.
           </p>
@@ -431,7 +431,7 @@ function Answer({ label, value }: { label: string; value: string | null }) {
   return (
     <div className="px-4 py-3">
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1 text-[16px] text-pretty">{value}</dd>
+      <dd className="mt-1 text-base text-pretty">{value}</dd>
     </div>
   );
 }
@@ -440,7 +440,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="rounded-2xl bg-surface-sunk px-2 py-2.5">
       <dd className="font-display text-xl font-bold tabular-nums">{value}</dd>
-      <dt className="mt-0.5 text-[11px] font-medium text-muted">{label}</dt>
+      <dt className="mt-0.5 text-2xs font-medium text-muted">{label}</dt>
     </div>
   );
 }

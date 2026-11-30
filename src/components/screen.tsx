@@ -78,7 +78,7 @@ export function NavBar({
       </div>
       <p
         aria-hidden
-        className="nav-title min-w-0 max-w-[45%] truncate text-center text-[15px] font-semibold"
+        className="nav-title min-w-0 max-w-[45%] truncate text-center text-sm font-semibold"
       >
         {title}
       </p>

@@ -274,10 +274,10 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
                         className="pressable flex min-h-16 items-center gap-3 px-4 py-3"
                       >
                         <span className="min-w-0 flex-1">
-                          <span className="block text-[17px] font-medium leading-snug text-pretty">
+                          <span className="block text-base font-medium leading-snug text-pretty">
                             {habit.name}
                           </span>
-                          <span className="mt-0.5 block text-[13px] text-muted">
+                          <span className="mt-0.5 block text-xs text-muted">
                             {habit.standing
                               ? `${habit.standing.done} of ${habit.standing.target} this week`
                               : `${thisWeek} in seven days`}{" "}
@@ -363,7 +363,7 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
                     </span>
                   ) : null}
                   {macro.obstacle || macro.obstacle_plan ? (
-                    <span className="block text-[15px] leading-snug text-muted text-pretty">
+                    <span className="block text-sm leading-snug text-muted text-pretty">
                       <strong className="font-semibold text-foreground">
                         When {lowerFirst(macro.obstacle ?? "it gets hard")}
                       </strong>
@@ -508,7 +508,7 @@ function MeasureCard({
           ))}
         </div>
       </fieldset>
-      <p className="px-1 text-[13px] text-muted text-pretty">
+      <p className="px-1 text-xs text-muted text-pretty">
         {hasHabits
           ? "Its habits: every day one of this goal's habits is done adds one, from today."
           : "Point a habit at this goal and it can do the counting."}{" "}
@@ -543,10 +543,10 @@ function MeasureCard({
     <section className="card mt-4 p-5" aria-label="Measure">
       <div className="flex items-end justify-between gap-3">
         <p className="min-w-0">
-          <span className="font-display text-[2.75rem] font-bold leading-none tracking-tight tabular-nums">
+          <span className="font-display text-[2.5rem] font-bold leading-none tracking-tight tabular-nums">
             {measure.value}
           </span>
-          <span className="ml-1.5 text-[15px] font-medium text-muted">
+          <span className="ml-1.5 text-sm font-medium text-muted">
             of {measure.target} {measure.label}
           </span>
         </p>
@@ -556,13 +556,13 @@ function MeasureCard({
       </div>
       <MeasurePath measure={measure} />
       <div className="mt-1 flex items-center justify-between gap-3">
-        <p className="text-[13px] text-muted text-pretty">
+        <p className="text-xs text-muted text-pretty">
           {measure.source === "habits" ? "Counts each day one of its habits is done." : ""}
         </p>
         {live ? (
           <Sheet
             title="The number"
-            triggerClassName="pressable -my-2 min-h-11 shrink-0 px-1 text-[13px] font-semibold text-accent"
+            triggerClassName="pressable -my-2 min-h-11 shrink-0 px-1 text-xs font-semibold text-accent"
             trigger="Change"
           >
             {form}
@@ -580,7 +580,7 @@ function MeasureCard({
 function QuietPrompt({ macro }: { macro: GoalNode }) {
   return (
     <section className="mt-3 rounded-3xl bg-surface-sunk px-4 py-3" aria-label="Quiet goal">
-      <p className="text-[15px] leading-snug text-pretty">
+      <p className="text-sm leading-snug text-pretty">
         <strong className="font-semibold">Quiet for {macro.stalledDays} days.</strong>{" "}
         <span className="text-muted">A decision waiting, not a failure.</span>
       </p>
@@ -608,7 +608,7 @@ function QuietPrompt({ macro }: { macro: GoalNode }) {
           triggerClassName="pressable min-h-11 flex-1 rounded-full bg-surface text-sm font-semibold shadow-card"
           trigger="Smaller"
         >
-          <p className="mb-4 text-[15px] text-muted text-pretty">
+          <p className="mb-4 text-sm text-muted text-pretty">
             A goal cut in half and finished beats a goal left whole and abandoned. Rewrite it at
             half the size, or give it twice the time.
           </p>
@@ -676,7 +676,7 @@ function Settings({
                 : "Make this the year's big one"}
             </button>
           </form>
-          <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
+          <p className="mt-2 px-1 text-xs text-muted text-pretty">
             One goal that would define the year if it happened. It leads the board and Today. Only
             one at a time.
           </p>
@@ -707,7 +707,7 @@ function Settings({
             </summary>
             <form action={dropGoal.bind(null, macro.id)} className="mt-3 space-y-3">
               <label className="block">
-                <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
+                <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
                   Why are you letting it go?
                 </span>
                 <select
@@ -757,7 +757,7 @@ function Settings({
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <h3 className="mb-2 px-1 text-[13px] font-medium text-muted">{title}</h3>
+      <h3 className="mb-2 px-1 text-xs font-medium text-muted">{title}</h3>
       {children}
     </div>
   );

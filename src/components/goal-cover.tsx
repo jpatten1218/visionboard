@@ -171,7 +171,7 @@ export function ProgressDial({
           />
         ) : null}
       </svg>
-      <span className="relative font-display text-[13px] font-bold tabular-nums text-white">
+      <span className="relative font-display text-xs font-bold tabular-nums text-white">
         {done}/{total}
       </span>
     </span>
@@ -188,9 +188,9 @@ export function MeasureBadge({ measure }: { measure: Measure }) {
     >
       <span className="block font-display text-xl font-bold leading-none tabular-nums">
         {measure.value}
-        <span className="text-[13px] font-semibold text-white/70">/{measure.target}</span>
+        <span className="text-xs font-semibold text-white/70">/{measure.target}</span>
       </span>
-      <span className="mt-0.5 block max-w-28 truncate text-[11px] font-semibold text-white/85">
+      <span className="mt-0.5 block max-w-28 truncate text-2xs font-semibold text-white/85">
         {measure.label}
       </span>
       <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-white/25">
@@ -210,7 +210,7 @@ export function MeasureBadge({ measure }: { measure: Measure }) {
  */
 export function BigOneChip() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[#ffc53d] px-2.5 py-1 text-[11px] font-bold text-[#1c1300]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[#ffc53d] px-2.5 py-1 text-2xs font-bold text-[#1c1300]">
       <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
         <path d="M12 2l2.9 6.300 6.900.800-5.100 4.700 1.400 6.800L12 17.200 5.900 20.600l1.400-6.800L2.200 9.100l6.900-.8z" />
       </svg>

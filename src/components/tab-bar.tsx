@@ -111,7 +111,7 @@ export function TabBar({ add }: { add?: React.ReactNode }) {
               <Link
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`pressable flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-[10.5px] font-semibold tracking-wide transition-colors ${
+                className={`pressable flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-[1.25rem] text-2xs font-semibold tracking-wide transition-colors ${
                   active ? "bg-accent-soft text-accent" : "text-muted"
                 }`}
               >

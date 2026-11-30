@@ -79,13 +79,13 @@ export function AddSheet({
           </button>
         ))}
       </div>
-      <p className="mb-4 mt-2.5 px-1 text-[13px] text-muted">{hint}</p>
+      <p className="mb-4 mt-2.5 px-1 text-xs text-muted">{hint}</p>
 
       {kind === "win" ? <AddEvidenceForm categories={categories} today={today} /> : null}
 
       {kind === "step" ? (
         goals.length === 0 ? (
-          <p className="pb-4 text-[15px] text-muted text-pretty">
+          <p className="pb-4 text-sm text-muted text-pretty">
             Steps belong to a goal in focus, and nothing is in focus yet. Add a goal first.
           </p>
         ) : (
@@ -110,7 +110,7 @@ export function AddSheet({
                 value={today}
                 className="h-5 w-5 accent-(--accent)"
               />
-              <span className="text-[15px]">Put it in today&apos;s Big 3</span>
+              <span className="text-sm">Put it in today&apos;s Big 3</span>
             </label>
             <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
               Add step
@@ -268,7 +268,7 @@ function Choice({
       }`}
     >
       <span className={`block font-semibold ${active ? "text-accent" : ""}`}>{title}</span>
-      <span className="mt-0.5 block text-[13px] leading-tight text-muted">{note}</span>
+      <span className="mt-0.5 block text-xs leading-tight text-muted">{note}</span>
     </button>
   );
 }

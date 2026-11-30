@@ -4,13 +4,13 @@ import type { CategoryRow } from "@/lib/database.types";
 export const INPUT_CLASS =
   "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:font-normal placeholder:italic placeholder:text-muted/55 focus:ring-2 focus:ring-accent";
 
-export const LABEL_CLASS = "mb-1.5 block px-1 text-[13px] font-medium text-muted";
+export const LABEL_CLASS = "mb-1.5 block px-1 text-xs font-medium text-muted";
 
 export const PRIMARY_BUTTON =
   "pressable min-h-13 w-full rounded-2xl bg-accent text-base font-semibold text-accent-fg disabled:opacity-60";
 
 export const QUIET_BUTTON =
-  "pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium text-foreground";
+  "pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-sm font-medium text-foreground";
 
 export function Field({
   name,

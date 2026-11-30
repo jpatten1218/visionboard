@@ -58,7 +58,7 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
               selected ? "bg-surface shadow-card ring-1 ring-hairline" : ""
             }`}
           >
-            <span className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}>
+            <span className={`text-2xs font-semibold ${isToday ? "text-accent" : "text-muted"}`}>
               {letter(dot.day)}
             </span>
             <span
@@ -87,8 +87,15 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
                   cx={SIZE / 2}
                   cy={SIZE / 2}
                   r={RADIUS}
-                  fill={full ? "var(--accent)" : "none"}
-                  stroke={dot.reserve || dot.rest ? "var(--calm)" : "var(--accent)"}
+                  // Everything asked for, done: the day is drawn in gold.
+                  fill={full ? "var(--day-gold)" : "none"}
+                  stroke={
+                    full
+                      ? "var(--day-gold)"
+                      : dot.reserve || dot.rest
+                        ? "var(--calm)"
+                        : "var(--accent)"
+                  }
                   strokeOpacity={dot.reserve || dot.rest ? 0.7 : full ? 1 : 0.16}
                   strokeWidth={STROKE}
                   // A reserve day is drawn dashed: held, not earned.
@@ -109,8 +116,8 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
                 ) : null}
               </svg>
               <span
-                className={`relative font-display text-[13px] font-semibold tabular-nums ${
-                  full ? "text-accent-fg" : dot.active || isToday ? "" : "text-muted"
+                className={`relative font-display text-xs font-semibold tabular-nums ${
+                  full ? "text-[#2b1600]" : dot.active || isToday ? "" : "text-muted"
                 }`}
               >
                 {Number(dot.day.slice(8))}
@@ -123,18 +130,43 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
   );
 }
 
-/** The run, as a chip. Lit when there is one; quiet, not red, when there isn't. */
-export function RunChip({ run, doneToday }: { run: number; doneToday: boolean }) {
+/** The run lengths that are marked, in order. The chip counts toward the next. */
+const RUNGS = [3, 7, 14, 30, 60, 100, 200, 365];
+
+/**
+ * The run, as an object rather than a number: the flame and its count, the
+ * week's two reserve days as tokens — whole when in hand, hollow when spent —
+ * and a line along the foot filling toward the next length that is marked.
+ * Lit when there is a run; quiet, not red, when there isn't.
+ */
+export function RunChip({
+  run,
+  doneToday,
+  reservesLeft,
+}: {
+  run: number;
+  doneToday: boolean;
+  /** Reserve days still in hand this week, out of two. */
+  reservesLeft: number;
+}) {
   const lit = run > 0;
   // Never a zero: with no run standing, the chip says what today would be.
   const label = lit ? String(run) : "Day 1";
+  const next = RUNGS.find((rung) => rung > run) ?? null;
+  const before = [...RUNGS].reverse().find((rung) => rung <= run) ?? 0;
+  const toward = next === null ? 1 : (run - before) / (next - before);
+
   return (
     <Link
       href="/wins"
       aria-label={
-        lit ? `${run}-day run${doneToday ? ", today counted" : ""}` : "No run yet: today is day 1"
+        lit
+          ? `${run}-day run${doneToday ? ", today counted" : ""}. ${reservesLeft} of 2 reserve days left this week.${
+              next ? ` ${next - run} to a ${next}-day run.` : ""
+            }`
+          : "No run yet: today is day 1"
       }
-      className={`pressable flex min-h-11 items-center gap-1 rounded-full px-3.5 font-display text-lg font-bold tabular-nums ${
+      className={`pressable relative flex min-h-11 items-center gap-1 overflow-hidden rounded-full px-3.5 font-display text-lg font-bold tabular-nums ${
         lit ? "bg-accent-soft text-accent" : "bg-surface text-muted ring-1 ring-hairline"
       }`}
     >
@@ -152,6 +184,28 @@ export function RunChip({ run, doneToday }: { run: number; doneToday: boolean })
         />
       </svg>
       {label}
+      {lit ? (
+        <>
+          <span className="ml-1 flex flex-col gap-[3px]" aria-hidden>
+            {[0, 1].map((token) => (
+              <span
+                key={token}
+                className={`h-[7px] w-[7px] rounded-full ${
+                  token < reservesLeft ? "bg-calm" : "ring-[1.5px] ring-inset ring-calm/50"
+                }`}
+              />
+            ))}
+          </span>
+          {next !== null ? (
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] bg-accent/15">
+              <span
+                className="block h-full rounded-r-full bg-accent"
+                style={{ width: `${Math.max(6, toward * 100)}%` }}
+              />
+            </span>
+          ) : null}
+        </>
+      ) : null}
     </Link>
   );
 }

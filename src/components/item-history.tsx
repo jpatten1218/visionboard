@@ -37,7 +37,7 @@ export function ItemHistory({
           <span className="font-display text-[3.5rem] font-bold leading-none tracking-tight tabular-nums">
             {record.days}
           </span>
-          <span className="text-[15px] font-medium text-muted">
+          <span className="text-sm font-medium text-muted">
             {record.days === 1 ? "day done" : "days done"}
           </span>
         </p>
@@ -49,7 +49,7 @@ export function ItemHistory({
               <li key={day} className="flex flex-col items-center gap-1">
                 <span
                   aria-hidden
-                  className={`grid h-8 w-8 place-items-center rounded-full text-[11px] font-semibold ${
+                  className={`grid h-8 w-8 place-items-center rounded-full text-2xs font-semibold ${
                     met.has(day)
                       ? "bg-good text-(--background)"
                       : day === today
@@ -67,7 +67,7 @@ export function ItemHistory({
               {done}
               <span className="text-muted">/{target}</span>
             </span>
-            <span className="block text-[12px] font-medium text-muted">this week</span>
+            <span className="block text-xs font-medium text-muted">this week</span>
           </p>
         </div>
       </section>
@@ -108,7 +108,7 @@ function Tile({ label, value }: { label: string; value: number }) {
   return (
     <li className="card px-3.5 py-3">
       <p className="font-display text-2xl font-bold leading-none tabular-nums">{value}</p>
-      <p className="mt-1.5 text-[12px] font-medium leading-tight text-muted text-pretty">{label}</p>
+      <p className="mt-1.5 text-xs font-medium leading-tight text-muted text-pretty">{label}</p>
     </li>
   );
 }
@@ -136,7 +136,7 @@ function WeekBars({ weeks }: { weeks: ItemRecord["weeks"] }) {
           </li>
         ))}
       </ol>
-      <figcaption className="mt-3 flex items-center justify-between text-[13px] text-muted">
+      <figcaption className="mt-3 flex items-center justify-between text-xs text-muted">
         <span>
           <strong className="font-semibold text-foreground">{total}</strong>{" "}
           {total === 1 ? "day" : "days"} in twelve weeks
@@ -166,7 +166,7 @@ function MonthCalendar({ met, today, month }: { met: Set<string>; today: string;
 
   return (
     <div className="card p-4">
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-muted">
+      <div className="grid grid-cols-7 gap-1 text-center text-2xs font-semibold text-muted">
         {[1, 2, 3, 4, 5, 6, 0].map((weekday) => (
           <div key={weekday}>{DAY_NAMES[weekday].slice(0, 1)}</div>
         ))}
@@ -179,7 +179,7 @@ function MonthCalendar({ met, today, month }: { met: Set<string>; today: string;
             <div
               key={cell.iso}
               title={`${formatDay(cell.iso)}${done ? " — done" : ""}`}
-              className={`grid aspect-square place-items-center rounded-full text-[13px] tabular-nums ${
+              className={`grid aspect-square place-items-center rounded-full text-xs tabular-nums ${
                 done
                   ? "bg-good font-semibold text-(--background)"
                   : cell.iso === today

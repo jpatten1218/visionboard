@@ -68,14 +68,14 @@ export function StepList({ steps }: { steps: Step[] }) {
               <Tick done={step.done} />
               <span className="min-w-0 flex-1">
                 <span
-                  className={`block text-[17px] font-medium leading-snug text-pretty ${
+                  className={`block text-base font-medium leading-snug text-pretty ${
                     step.done ? "text-muted line-through decoration-muted/50" : ""
                   }`}
                 >
                   {step.title}
                 </span>
                 {!step.done && (step.due || step.detail) ? (
-                  <span className="mt-0.5 block truncate text-[13px] text-muted">
+                  <span className="mt-0.5 block truncate text-xs text-muted">
                     {step.due ? (
                       <span className={step.due.overdue ? "font-medium text-danger" : ""}>
                         {step.due.label}
@@ -110,7 +110,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                 </button>
               </form>
 
-              <h3 className="mb-2 mt-6 px-1 text-[13px] font-medium text-muted">Break it down</h3>
+              <h3 className="mb-2 mt-6 px-1 text-xs font-medium text-muted">Break it down</h3>
               <div className="divide-y divide-hairline overflow-hidden rounded-3xl bg-surface">
                 {step.parts.map((part) => (
                   <div key={part.id} className="flex items-center">
@@ -122,7 +122,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                     >
                       <Tick done={part.done} small />
                       <span
-                        className={`min-w-0 flex-1 text-[15px] ${part.done ? "text-muted line-through" : ""}`}
+                        className={`min-w-0 flex-1 text-sm ${part.done ? "text-muted line-through" : ""}`}
                       >
                         {part.title}
                       </span>
@@ -173,7 +173,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                 <form action={deleteGoal.bind(null, step.id)}>
                   <ConfirmButton
                     data-sheet-close
-                    className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
+                    className="pressable min-h-11 px-2 text-sm font-medium text-danger"
                   >
                     Delete step
                   </ConfirmButton>
@@ -193,7 +193,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                     <button
                       type="button"
                       onClick={() => tap(part.id, part.done)}
-                      className="pressable flex min-h-10 w-full items-center gap-2.5 text-left text-[15px] text-muted"
+                      className="pressable flex min-h-10 w-full items-center gap-2.5 text-left text-sm text-muted"
                     >
                       <Tick done={false} small />
                       {part.title}

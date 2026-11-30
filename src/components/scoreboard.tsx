@@ -40,10 +40,10 @@ export function WinsHero({
             <span className="block font-display text-[3.5rem] font-bold leading-none tracking-tight tabular-nums">
               {wins.toLocaleString("en-US")}
             </span>
-            <span className="mt-1 block text-[15px] font-medium text-muted">
+            <span className="mt-1 block text-sm font-medium text-muted">
               {wins === 1 ? "win" : "wins"} stacked
               {climbing ? (
-                <span className="block text-[13px] font-semibold text-good">
+                <span className="block text-xs font-semibold text-good">
                   ↑ {last30 - prior30} on last month
                 </span>
               ) : null}
@@ -68,7 +68,7 @@ export function WinsHero({
             }}
           />
         </div>
-        <p className="mt-2 text-[13px] text-muted">
+        <p className="mt-2 text-xs text-muted">
           {level.next === null
             ? "Top of the ladder. Keep stacking."
             : `${level.toGo} to Level ${level.level + 1}`}
@@ -86,13 +86,11 @@ export function WinsHero({
             >
               {figure.value}
             </dd>
-            <dt className="mt-1.5 text-[12px] font-medium leading-tight text-muted">
-              {figure.label}
-            </dt>
+            <dt className="mt-1.5 text-xs font-medium leading-tight text-muted">{figure.label}</dt>
           </div>
         ))}
       </dl>
-      <p className="relative border-t border-hairline px-5 py-3 text-[13px] text-muted text-pretty">
+      <p className="relative border-t border-hairline px-5 py-3 text-xs text-muted text-pretty">
         {momentum.run > 0
           ? `${momentum.reservesLeft} reserve ${momentum.reservesLeft === 1 ? "day" : "days"} left this week. A missed day spends one; the run holds.`
           : "A run starts with one tick. Two reserve days a week carry it through the bad ones."}
@@ -137,7 +135,7 @@ function LevelEmblem({ level }: { level: number }) {
         <span className="block text-[9px] font-bold uppercase leading-none tracking-wider">
           Level
         </span>
-        <span className="block font-display text-[1.6rem] font-bold leading-none tabular-nums">
+        <span className="block font-display text-2xl font-bold leading-none tabular-nums">
           {level}
         </span>
       </span>
@@ -176,7 +174,7 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
   return (
     <figure className="card p-4">
       <div
-        className="mb-1.5 grid gap-[3px] text-[10px] font-semibold text-muted"
+        className="mb-1.5 grid gap-[3px] text-2xs font-semibold text-muted"
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         aria-hidden
       >
@@ -208,7 +206,7 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
           />
         ))}
       </div>
-      <figcaption className="mt-3 flex items-center justify-between gap-3 text-[13px] text-muted">
+      <figcaption className="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
         <span>
           <strong className="font-semibold text-foreground">{active}</strong> active days in 17
           weeks

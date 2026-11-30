@@ -371,7 +371,7 @@ export function DayPanel({
                 >
                   <path d="M5 12.5l4.5 4.5L19 7.5" />
                 </svg>
-                <p className="mt-0.5 font-display text-[13px] font-bold leading-none tabular-nums text-muted">
+                <p className="mt-0.5 font-display text-xs font-bold leading-none tabular-nums text-muted">
                   {closed}/{asked}
                 </p>
               </div>
@@ -380,7 +380,7 @@ export function DayPanel({
                 <p className="font-display text-[2.5rem] font-bold leading-none tabular-nums">
                   {closed}
                 </p>
-                <p className="mt-1 text-[13px] font-medium leading-none text-muted">of {asked}</p>
+                <p className="mt-1 text-xs font-medium leading-none text-muted">of {asked}</p>
               </div>
             )}
           </Rings>
@@ -388,7 +388,7 @@ export function DayPanel({
           <p className="mt-3 font-display text-2xl font-bold leading-tight tracking-tight text-balance">
             {status.head}
           </p>
-          <p className="mt-1 text-[15px] leading-snug text-muted text-pretty">{status.sub}</p>
+          <p className="mt-1 text-sm leading-snug text-muted text-pretty">{status.sub}</p>
 
           <ul className="mt-3 grid w-full grid-cols-3 gap-2">
             <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
@@ -434,10 +434,10 @@ export function DayPanel({
               </svg>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-display text-[17px] font-semibold leading-tight">
+              <span className="block font-display text-base font-semibold leading-tight">
                 Floor
               </span>
-              <span className="mt-0.5 block truncate text-[13px] text-muted">
+              <span className="mt-0.5 block truncate text-xs text-muted">
                 {floor.map((item) => item.title).join(" · ")}
               </span>
             </span>
@@ -512,14 +512,14 @@ export function DayPanel({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span
-                      className={`block text-[17px] font-medium leading-snug text-pretty ${
+                      className={`block text-base font-medium leading-snug text-pretty ${
                         item.done ? "text-muted line-through decoration-muted/50" : ""
                       }`}
                     >
                       {item.title}
                     </span>
                     {item.area || item.due || item.committed ? (
-                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                         {item.committed ? (
                           <span className="font-semibold text-calm">This week</span>
                         ) : null}
@@ -654,10 +654,10 @@ function Legend({
 }) {
   return (
     <li className="rounded-2xl bg-surface-sunk px-2 py-2">
-      <span className="block font-display text-[17px] font-bold leading-none tabular-nums">
+      <span className="block font-display text-base font-bold leading-none tabular-nums">
         {clear ? "✓" : total === 0 ? "–" : `${done}/${total}`}
       </span>
-      <span className="mt-1.5 flex items-center justify-center gap-1.5 text-[12px] font-medium text-muted">
+      <span className="mt-1.5 flex items-center justify-center gap-1.5 text-xs font-medium text-muted">
         <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
         {label}
         {clear ? <span className="sr-only">: on track</span> : null}
@@ -729,22 +729,22 @@ function Row({
         />
         <span className="min-w-0 flex-1">
           <span
-            className={`block text-[17px] font-medium leading-snug text-pretty transition-colors ${
+            className={`block text-base font-medium leading-snug text-pretty transition-colors ${
               done ? "text-muted" : ""
             }`}
           >
             {item.title}
           </span>
           {!done && item.nudge ? (
-            <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-foreground/80 text-pretty">
+            <span className="mt-0.5 block text-xs font-semibold leading-snug text-foreground/80 text-pretty">
               {item.nudge}
             </span>
           ) : done && item.hitCeiling && item.ceiling ? (
-            <span className="mt-0.5 block truncate text-[13px] font-medium text-gold">
+            <span className="mt-0.5 block truncate text-xs font-medium text-gold">
               {item.ceiling}
             </span>
           ) : item.note ? (
-            <span className="mt-0.5 block truncate text-[13px] text-muted">{item.note}</span>
+            <span className="mt-0.5 block truncate text-xs text-muted">{item.note}</span>
           ) : null}
         </span>
         {done && item.ceiling ? null : item.week ? (
@@ -844,7 +844,7 @@ function Check({
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       ) : partial ? (
-        <span className="font-display text-[11px] font-bold tabular-nums" style={{ color }}>
+        <span className="font-display text-2xs font-bold tabular-nums" style={{ color }}>
           {item.count}/{item.target}
         </span>
       ) : null}
@@ -888,7 +888,7 @@ function WeekPips({ done, target, color }: { done: number; target: number; color
           />
         ))}
       </span>
-      <span className="font-display text-[13px] font-semibold tabular-nums text-muted">
+      <span className="font-display text-xs font-semibold tabular-nums text-muted">
         <span className="sr-only">This week: </span>
         {Math.min(done, target)}/{target}
       </span>

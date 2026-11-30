@@ -41,7 +41,7 @@ export default async function SeasonPage() {
           <p className="mb-3 font-display text-lg font-semibold text-pretty">{season.name}</p>
         ) : null}
         <SeasonTrack standing={standing} weeks={report.weeks} />
-        <p className="mt-3 text-[13px] text-muted">
+        <p className="mt-3 text-xs text-muted">
           {standing.over
             ? "Twelve weeks, done. Whatever they held is yours to keep."
             : `${standing.daysLeft} ${standing.daysLeft === 1 ? "day" : "days"} left. Closing a week stamps it.`}
@@ -51,12 +51,12 @@ export default async function SeasonPage() {
           {figures.map((figure) => (
             <div key={figure.label} className="rounded-2xl bg-surface-sunk px-2 py-2.5">
               <dd className="font-display text-xl font-bold tabular-nums">{figure.value}</dd>
-              <dt className="mt-0.5 text-[11px] font-medium text-muted">{figure.label}</dt>
+              <dt className="mt-0.5 text-2xs font-medium text-muted">{figure.label}</dt>
             </div>
           ))}
         </dl>
         {report.commitmentsMade > 0 ? (
-          <p className="mt-3 text-[15px] text-pretty">
+          <p className="mt-3 text-sm text-pretty">
             <strong className="font-semibold">
               {report.commitmentsKept} of {report.commitmentsMade}
             </strong>{" "}
@@ -86,7 +86,7 @@ export default async function SeasonPage() {
                     <path d="M5 12.5l4.500 4.500L19 7.500" />
                   </svg>
                 </span>
-                <span className="min-w-0 flex-1 text-[16px] font-medium text-pretty">{title}</span>
+                <span className="min-w-0 flex-1 text-base font-medium text-pretty">{title}</span>
               </li>
             ))}
           </ul>
@@ -95,12 +95,12 @@ export default async function SeasonPage() {
 
       <Section title={standing.over ? "Choose again" : "In focus this season"}>
         {standing.over ? (
-          <p className="mb-2.5 px-1 text-[15px] text-muted text-pretty">
+          <p className="mb-2.5 px-1 text-sm text-muted text-pretty">
             For each one: keep it, make it smaller, or set it down. Open a goal to decide.
           </p>
         ) : null}
         {focus.length === 0 ? (
-          <p className="card px-4 py-3.5 text-[15px] text-muted text-pretty">
+          <p className="card px-4 py-3.5 text-sm text-muted text-pretty">
             Nothing is in focus. Bring a goal in from the dream board.
           </p>
         ) : (
@@ -124,12 +124,12 @@ export default async function SeasonPage() {
                           {goal.measure ? (
                             <MeasureBadge measure={goal.measure} />
                           ) : total > 0 ? (
-                            <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                            <span className="rounded-full bg-black/35 px-2.5 py-1 text-2xs font-semibold text-white backdrop-blur-md">
                               {done}/{total} steps
                             </span>
                           ) : null}
                         </span>
-                        <span className="font-display text-[1.15rem] font-bold leading-[1.12] text-white text-balance">
+                        <span className="font-display text-lg font-bold leading-[1.12] text-white text-balance">
                           {goal.title}
                         </span>
                       </span>
@@ -175,7 +175,7 @@ export default async function SeasonPage() {
                     · {formatDay(past.start)} – {formatDay(past.end)}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[13px] text-muted text-pretty">
+                <p className="mt-0.5 text-xs text-muted text-pretty">
                   {past.wins} wins · {past.daysShownUp} days shown up
                   {past.commitmentsMade > 0
                     ? ` · ${past.commitmentsKept}/${past.commitmentsMade} commitments`

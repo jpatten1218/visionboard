@@ -46,7 +46,7 @@ export function ProgramForm({
           placeholder="$1,200"
         />
         <label className="block">
-          <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
+          <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
             Or how much it stung
           </span>
           <select
@@ -65,7 +65,7 @@ export function ProgramForm({
       </div>
 
       <label className="block">
-        <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
+        <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
           What it asks of you
         </span>
         <select
@@ -93,7 +93,7 @@ export function ProgramForm({
           select overwrite it. New programs still pick one up front. */}
       {program ? null : (
         <label className="block">
-          <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
+          <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
             Which goal does it serve?
           </span>
           <select name="goal_id" defaultValue="" className={SELECT_CLASS}>
@@ -127,7 +127,7 @@ export function ProgramForm({
       </label>
 
       <label className="block">
-        <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">Status</span>
+        <span className="mb-1.5 block px-1 text-xs font-medium text-muted">Status</span>
         <select name="status" defaultValue={program?.status ?? "active"} className={SELECT_CLASS}>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
@@ -148,7 +148,7 @@ export function ProgramForm({
       <button
         type="submit"
         data-sheet-close
-        className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
+        className="pressable min-h-12 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
       >
         {program ? "Save changes" : "Add program"}
       </button>

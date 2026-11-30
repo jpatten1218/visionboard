@@ -94,7 +94,7 @@ export default async function DreamBoardPage() {
                   }`}
                 >
                   <span className="flex h-full items-end p-2.5">
-                    <span className="line-clamp-2 font-display text-[13px] font-bold leading-tight text-white">
+                    <span className="line-clamp-2 font-display text-xs font-bold leading-tight text-white">
                       {goal.title}
                     </span>
                   </span>
@@ -107,7 +107,7 @@ export default async function DreamBoardPage() {
             <li
               key={`open-${index}`}
               aria-hidden
-              className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-hairline text-[13px] font-medium text-muted"
+              className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-hairline text-xs font-medium text-muted"
             >
               Open
             </li>
@@ -162,7 +162,7 @@ export default async function DreamBoardPage() {
               {dropped.map((goal) => (
                 <li key={goal.id} className="px-4 py-3">
                   <p className="font-medium leading-snug text-pretty">{goal.title}</p>
-                  <p className="mt-0.5 text-[13px] text-muted text-pretty">
+                  <p className="mt-0.5 text-xs text-muted text-pretty">
                     {goal.dropped_at ? formatDay(localDateOf(goal.dropped_at, timeZone)) : ""}
                     {goal.dropped_reason ? ` · ${goal.dropped_reason}` : ""}
                   </p>
@@ -229,10 +229,10 @@ function Candidate({
             className={`rounded-3xl ${wide ? "aspect-[16/7]" : "aspect-[4/5]"}`}
           >
             <span className="flex h-full flex-col justify-between p-3.5">
-              <span className="self-start rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+              <span className="self-start rounded-full bg-black/35 px-2.5 py-1 text-2xs font-semibold text-white backdrop-blur-md">
                 {shelved ? "Set aside" : answered === 0 ? "Weigh it" : `${strong}/3 strong`}
               </span>
-              <span className="font-display text-[17px] font-bold leading-tight text-white text-balance">
+              <span className="font-display text-base font-bold leading-tight text-white text-balance">
                 {goal.title}
               </span>
             </span>
@@ -244,7 +244,7 @@ function Candidate({
 
           {full ? (
             <div>
-              <p className="text-[15px] text-pretty">
+              <p className="text-sm text-pretty">
                 <strong className="font-semibold">Focus is full.</strong> One in, one out — which
                 goal makes room?
               </p>

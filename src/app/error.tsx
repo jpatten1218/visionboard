@@ -7,7 +7,7 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
       <p className="max-w-xs text-sm text-muted text-pretty">{error.message}</p>
       <button
         onClick={reset}
-        className="pressable min-h-12 rounded-full bg-accent px-7 text-[15px] font-semibold text-accent-fg"
+        className="pressable min-h-12 rounded-full bg-accent px-7 text-sm font-semibold text-accent-fg"
       >
         Try again
       </button>

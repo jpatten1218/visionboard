@@ -77,7 +77,7 @@ export function SaveBoard() {
             <button
               type="button"
               onClick={() => dialog.current?.close()}
-              className="pressable min-h-12 rounded-full bg-white px-8 text-[15px] font-semibold text-black"
+              className="pressable min-h-12 rounded-full bg-white px-8 text-sm font-semibold text-black"
             >
               Done
             </button>

@@ -48,7 +48,7 @@ export function MeasurePath({ measure }: { measure: Measure }) {
           </span>
         ))}
       </div>
-      <p className="mt-3.5 text-[13px] text-muted text-pretty">
+      <p className="mt-3.5 text-xs text-muted text-pretty">
         {next
           ? `Next: ${next.label.toLowerCase()} at ${next.at} — ${next.at - measure.value} to go.`
           : "Target reached."}

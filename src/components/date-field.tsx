@@ -63,7 +63,7 @@ export function DateField({
     if (input.current) input.current.value = value;
   };
   const chip =
-    "pressable min-h-9 shrink-0 rounded-full bg-surface-sunk px-3.5 text-[13px] font-medium text-muted";
+    "pressable min-h-9 shrink-0 rounded-full bg-surface-sunk px-3.5 text-xs font-medium text-muted";
 
   return (
     <div>

@@ -60,7 +60,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                     </svg>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-display text-[17px] font-semibold leading-snug text-pretty">
+                    <span className="block font-display text-base font-semibold leading-snug text-pretty">
                       {goal.title}
                     </span>
                     {goal.detail ? (
@@ -87,7 +87,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
               <form action={deleteGoal.bind(null, goal.id)} className="mt-3 pb-2 text-center">
                 <ConfirmButton
                   data-sheet-close
-                  className="pressable min-h-11 px-3 text-[15px] font-medium text-danger"
+                  className="pressable min-h-11 px-3 text-sm font-medium text-danger"
                 >
                   Remove this direction
                 </ConfirmButton>
@@ -135,7 +135,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                         <path d={areaIcon(category.name)} />
                       </svg>
                     </span>
-                    <span className="min-w-0 flex-1 text-[17px] font-medium">{category.name}</span>
+                    <span className="min-w-0 flex-1 text-base font-medium">{category.name}</span>
                   </>
                 }
               >
@@ -151,7 +151,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                 >
                   <ConfirmButton
                     data-sheet-close
-                    className="pressable min-h-11 px-3 text-[15px] font-medium text-danger"
+                    className="pressable min-h-11 px-3 text-sm font-medium text-danger"
                   >
                     Remove — its goals stay, without the label
                   </ConfirmButton>

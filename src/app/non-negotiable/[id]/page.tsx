@@ -16,7 +16,7 @@ export default async function NonNegotiablePage({ params }: PageProps<"/non-nego
 
   return (
     <Screen eyebrow="Floor" title={item.title} back={{ href: "/daily", label: "Daily setup" }}>
-      <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+      <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {item.categoryName ? (
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -32,7 +32,7 @@ export default async function NonNegotiablePage({ params }: PageProps<"/non-nego
       </p>
 
       {item.detail || item.floor || item.ceiling ? (
-        <dl className="card mb-2.5 space-y-1.5 px-4 py-3.5 text-[15px]">
+        <dl className="card mb-2.5 space-y-1.5 px-4 py-3.5 text-sm">
           {item.detail ? <p className="text-muted text-pretty">{item.detail}</p> : null}
           {item.floor ? (
             <div className="flex gap-2 text-pretty">

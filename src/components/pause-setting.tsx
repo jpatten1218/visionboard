@@ -42,7 +42,7 @@ export function PauseSetting({ pause }: { pause: Pause | null }) {
     >
       {pause ? (
         <div className="space-y-3 pb-2">
-          <p className="text-[15px] text-muted text-pretty">
+          <p className="text-sm text-muted text-pretty">
             Nothing is being asked of you until {formatDay(pause.to)}
             {pause.why ? ` (${pause.why.toLowerCase()})` : ""}. Anything you do tick still counts.
           </p>
@@ -54,7 +54,7 @@ export function PauseSetting({ pause }: { pause: Pause | null }) {
         </div>
       ) : (
         <form action={startPause} className="space-y-3 pb-2">
-          <p className="text-[15px] text-muted text-pretty">
+          <p className="text-sm text-muted text-pretty">
             Paused days don&apos;t spend reserve days and don&apos;t end a run. Up to a month.
           </p>
           <DateField name="until" label="Through" picks="pause" required />

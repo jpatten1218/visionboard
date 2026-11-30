@@ -93,7 +93,7 @@ export default async function ProgramsPage() {
       <section className="mt-7">
         <Sheet
           title="Add a program"
-          triggerClassName="pressable flex min-h-13 w-full items-center justify-center rounded-3xl border border-dashed border-border text-[15px] font-medium text-muted"
+          triggerClassName="pressable flex min-h-13 w-full items-center justify-center rounded-3xl border border-dashed border-border text-sm font-medium text-muted"
           trigger="+ Add a program"
         >
           <div className="pb-2">
@@ -141,7 +141,7 @@ function StatusSection({
     <section>
       <h2 className="flex items-baseline justify-between gap-3 px-1">
         <span
-          className={`text-[11px] uppercase tracking-[0.16em] ${
+          className={`text-2xs uppercase tracking-[0.16em] ${
             group.status === "active" ? "text-foreground" : "text-muted"
           }`}
         >
@@ -235,11 +235,11 @@ function ProgramCard({
         </svg>
 
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-medium leading-snug text-pretty">
+          <span className="block text-base font-medium leading-snug text-pretty">
             {program.name}
           </span>
           <span
-            className={`mt-0.5 block text-[13px] ${idle || overrun !== null ? "font-medium text-foreground" : "text-muted"}`}
+            className={`mt-0.5 block text-xs ${idle || overrun !== null ? "font-medium text-foreground" : "text-muted"}`}
           >
             {program.provider ? `${program.provider} · ` : ""}
             {summarise(program, overrun)}
@@ -268,7 +268,7 @@ function ProgramCard({
         ) : null}
 
         {!program.goalTitle ? (
-          <p className="mt-1.5 text-[13px] text-muted text-pretty">Not pointed at a goal yet.</p>
+          <p className="mt-1.5 text-xs text-muted text-pretty">Not pointed at a goal yet.</p>
         ) : null}
 
         <div className="mt-2.5">
@@ -279,7 +279,7 @@ function ProgramCard({
           <form action={logProgramEngagement.bind(null, program.id, today)} className="flex-1">
             <button
               type="submit"
-              className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
+              className="pressable min-h-12 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
             >
               I showed up today
             </button>
@@ -289,7 +289,7 @@ function ProgramCard({
               href={program.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="pressable flex min-h-12 items-center rounded-2xl bg-surface-sunk px-5 text-[15px] font-medium"
+              className="pressable flex min-h-12 items-center rounded-2xl bg-surface-sunk px-5 text-sm font-medium"
             >
               Open
             </Link>
@@ -299,7 +299,7 @@ function ProgramCard({
         <div className="mt-2">
           <Sheet
             title={program.name}
-            triggerClassName="pressable min-h-11 text-[15px] font-medium text-accent"
+            triggerClassName="pressable min-h-11 text-sm font-medium text-accent"
             trigger="Edit"
           >
             <div className="space-y-3 pb-2">
@@ -307,7 +307,7 @@ function ProgramCard({
               <form action={deleteProgram.bind(null, program.id)}>
                 <ConfirmButton
                   data-sheet-close
-                  className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium text-danger"
+                  className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-sm font-medium text-danger"
                 >
                   Remove program
                 </ConfirmButton>

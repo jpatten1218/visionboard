@@ -88,6 +88,9 @@
    (`-b`) so covers and rings can be drawn as a two-stop gradient. The name is
    always shown beside the colour; identity is never carried by colour alone. */
 :root {
+  /* A day with everything done: one bright gold in both themes, like the
+     level it sits beside. */
+  --day-gold: #ffc53d;
   --cat-1: #2f7bf0;
   --cat-1-b: #5ac8fa;
   --cat-2: #f0531c;
@@ -130,6 +133,24 @@
   --color-danger: var(--danger);
   --font-sans: var(--font-sans);
   --font-display: var(--font-display);
+  /* One type scale, the steps iOS itself uses: caption 11, footnote 13,
+     subhead 15, body 17, then 20 and 24 for headings. Everything set in
+     text is one of these six; numbers on scoreboards have their own larger
+     steps. Redefining the framework's names means no screen can drift. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1.3;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.4;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.25;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.25;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.2;
   /* Kept so older markup resolves; headings now use the display face. */
   --font-serif: var(--font-display);
   --shadow-card: var(--shadow-card);

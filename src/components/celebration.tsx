@@ -160,11 +160,11 @@ export function CelebrationLayer() {
               </svg>
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-[15px] font-bold leading-tight">
+              <span className="block font-display text-sm font-bold leading-tight">
                 {moment.title}
               </span>
               {moment.detail ? (
-                <span className="block text-[13px] leading-tight opacity-70">{moment.detail}</span>
+                <span className="block text-xs leading-tight opacity-70">{moment.detail}</span>
               ) : null}
             </span>
           </div>
@@ -201,7 +201,7 @@ export function CelebrationLayer() {
               {moment.title}
             </h2>
             {moment.detail ? (
-              <p className="mx-auto mt-2 max-w-xs text-[15px] text-muted text-pretty">
+              <p className="mx-auto mt-2 max-w-xs text-sm text-muted text-pretty">
                 {moment.detail}
               </p>
             ) : null}

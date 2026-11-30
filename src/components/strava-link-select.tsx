@@ -43,8 +43,8 @@ export function StravaLinkSelect({
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wide text-muted">{label}</span>
-        <span className="shrink-0 text-[10px] text-muted">
+        <span className="text-2xs uppercase tracking-wide text-muted">{label}</span>
+        <span className="shrink-0 text-2xs text-muted">
           {pending ? "Saving…" : saved ? "Saved" : ""}
         </span>
       </div>

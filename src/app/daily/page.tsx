@@ -71,15 +71,15 @@ export default async function DailyPage() {
     <Screen title="Daily setup" back={{ href: "/more", label: "More" }}>
       <section className="card p-5">
         <p className="flex items-baseline gap-2">
-          <span className="font-display text-[3.25rem] font-bold leading-none tabular-nums">
+          <span className="font-display text-[3.5rem] font-bold leading-none tabular-nums">
             {perDay}
           </span>
-          <span className="text-[15px] font-medium text-muted">
+          <span className="text-sm font-medium text-muted">
             asked every single day
             {acrossWeek > 0 ? ` · ${acrossWeek} more across the week` : ""}
           </span>
         </p>
-        {advice ? <p className="mt-2.5 text-[15px] leading-snug text-pretty">{advice}</p> : null}
+        {advice ? <p className="mt-2.5 text-sm leading-snug text-pretty">{advice}</p> : null}
       </section>
 
       <Section title="Floor" aside={`${atomic.length}`}>
@@ -115,14 +115,14 @@ export default async function DailyPage() {
                   <div className="mt-5 flex items-center justify-between gap-3 pb-2">
                     <Link
                       href={`/non-negotiable/${goal.id}`}
-                      className="pressable min-h-11 content-center text-[15px] font-medium text-accent"
+                      className="pressable min-h-11 content-center text-sm font-medium text-accent"
                     >
                       See its history
                     </Link>
                     <form action={deleteGoal.bind(null, goal.id)}>
                       <ConfirmButton
                         data-sheet-close
-                        className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
+                        className="pressable min-h-11 px-2 text-sm font-medium text-danger"
                       >
                         Delete
                       </ConfirmButton>
@@ -173,7 +173,7 @@ export default async function DailyPage() {
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 pb-2">
                     <Link
                       href={`/habits/${habit.id}`}
-                      className="pressable min-h-11 content-center text-[15px] font-medium text-accent"
+                      className="pressable min-h-11 content-center text-sm font-medium text-accent"
                     >
                       See its history
                     </Link>
@@ -182,7 +182,7 @@ export default async function DailyPage() {
                         <button
                           type="submit"
                           data-sheet-close
-                          className="pressable min-h-11 px-2 text-[15px] font-medium text-muted"
+                          className="pressable min-h-11 px-2 text-sm font-medium text-muted"
                         >
                           Let go
                         </button>
@@ -190,7 +190,7 @@ export default async function DailyPage() {
                       <form action={deleteHabit.bind(null, habit.id)}>
                         <ConfirmButton
                           data-sheet-close
-                          className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
+                          className="pressable min-h-11 px-2 text-sm font-medium text-danger"
                         >
                           Delete
                         </ConfirmButton>
@@ -211,10 +211,10 @@ export default async function DailyPage() {
             {letGo.map((item) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                 <Link href={`/non-negotiable/${item.id}`} className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-medium text-muted">
+                  <span className="block truncate text-base font-medium text-muted">
                     {item.title}
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">Floor item, let go</span>
+                  <span className="mt-0.5 block text-xs text-muted">Floor item, let go</span>
                 </Link>
                 <form action={restoreFloorItem.bind(null, item.id)}>
                   <button
@@ -229,10 +229,10 @@ export default async function DailyPage() {
             {archived.map((habit) => (
               <li key={habit.id} className="flex items-center gap-3 px-4 py-2.5">
                 <Link href={`/habits/${habit.id}`} className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-medium text-muted">
+                  <span className="block truncate text-base font-medium text-muted">
                     {habit.name}
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-muted">
+                  <span className="mt-0.5 block text-xs text-muted">
                     {habit.loggedDates.length} days logged, kept
                   </span>
                 </Link>
@@ -257,8 +257,8 @@ function Row({ title, note, missing }: { title: string; note: string; missing: s
   return (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-medium leading-snug text-pretty">{title}</span>
-        {note ? <span className="mt-0.5 block truncate text-[13px] text-muted">{note}</span> : null}
+        <span className="block text-base font-medium leading-snug text-pretty">{title}</span>
+        {note ? <span className="mt-0.5 block truncate text-xs text-muted">{note}</span> : null}
       </span>
       {missing ? (
         <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
@@ -295,7 +295,7 @@ function Mover({
 }) {
   if (first && last) return null;
   const button =
-    "pressable min-h-11 flex-1 rounded-2xl bg-surface-sunk text-[15px] font-medium disabled:opacity-40";
+    "pressable min-h-11 flex-1 rounded-2xl bg-surface-sunk text-sm font-medium disabled:opacity-40";
   return (
     <div className="mt-3 flex gap-2">
       <form action={moveDailyItem.bind(null, kind, id, -1)} className="flex flex-1">

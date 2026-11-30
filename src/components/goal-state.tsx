@@ -9,7 +9,7 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
 
   if (goal.status === "done") {
     return (
-      <p className="rounded-3xl bg-good-soft px-5 py-4 text-[15px] font-medium text-pretty">
+      <p className="rounded-3xl bg-good-soft px-5 py-4 text-sm font-medium text-pretty">
         <span className="text-good">Finished</span>
         {goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}. It is
         stacked on Wins.

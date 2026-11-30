@@ -22,7 +22,7 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
       title={habit.name}
       back={{ href: "/daily", label: "Daily setup" }}
     >
-      <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
+      <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
           <span className="inline-flex items-center gap-1.5">
             <span
@@ -52,12 +52,12 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
         <form action={archiveHabit.bind(null, habit.id, habit.archived_at === null)}>
           <button
             type="submit"
-            className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium"
+            className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-sm font-medium"
           >
             {habit.archived_at ? "Bring this habit back" : "Let it go — keeps the history"}
           </button>
         </form>
-        <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
+        <p className="mt-2 px-1 text-xs text-muted text-pretty">
           Letting it go takes it off Today. Every day already done stays counted.
         </p>
       </section>

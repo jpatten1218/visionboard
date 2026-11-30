@@ -97,7 +97,7 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
                         className="object-cover"
                       />
                       <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pb-2.5 pt-10">
-                        <span className="block font-display text-[15px] font-bold leading-tight text-white text-balance">
+                        <span className="block font-display text-sm font-bold leading-tight text-white text-balance">
                           {entry.title}
                         </span>
                         <span className="mt-0.5 block text-xs font-medium text-white/75">
@@ -130,11 +130,11 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
                       >
                         <path d={areaIcon(entry.categoryName)} />
                       </svg>
-                      <span className="min-w-0 flex-1 text-[15px] font-medium leading-snug text-pretty">
+                      <span className="min-w-0 flex-1 text-sm font-medium leading-snug text-pretty">
                         {entry.title}
                       </span>
                       {entry.tier === "macro" ? (
-                        <span className="shrink-0 rounded-full bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good">
+                        <span className="shrink-0 rounded-full bg-good-soft px-2 py-0.5 text-2xs font-semibold text-good">
                           Goal
                         </span>
                       ) : null}
@@ -149,7 +149,7 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
       {earlier ? (
         <Link
           href={`/wins/year?y=${Number(year) - 1}`}
-          className="pressable mt-7 flex min-h-12 items-center justify-center rounded-2xl bg-surface-sunk text-[15px] font-medium"
+          className="pressable mt-7 flex min-h-12 items-center justify-center rounded-2xl bg-surface-sunk text-sm font-medium"
         >
           {Number(year) - 1}
         </Link>
@@ -162,7 +162,7 @@ function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="px-2 py-4">
       <p className="font-display text-[2rem] font-bold leading-none tabular-nums">{value}</p>
-      <p className="mx-auto mt-1.5 max-w-[6.5rem] text-[12px] font-medium leading-tight text-muted">
+      <p className="mx-auto mt-1.5 max-w-[6.5rem] text-xs font-medium leading-tight text-muted">
         {label}
       </p>
     </div>

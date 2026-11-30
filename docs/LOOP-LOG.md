@@ -1382,3 +1382,26 @@ rising as a marked point nears, and why sub-goals help long pursuits; and
 
 Verified: 51 unit tests (stages among them); 153 end-to-end checks on a
 production build.
+
+### Loop 41 — the run as an object, and one type scale
+
+Research this loop: Apple's own type ramp (caption 11, footnote 13, subhead
+15, body 17, titles at 20 and up) as the scale an iPhone app is read
+against; the reviewer's count of twenty-six sizes; and "put reserves and the
+next rung on Today as objects".
+
+- **Effectiveness — the run shows what protects it and what is next.** The
+  run chip on Today now carries the week's two reserve days as tokens —
+  whole while in hand, hollow once spent — and a line along its foot filling
+  toward the next run length that is marked (3, 7, 14, 30…). What had been a
+  sentence on another screen is on the first one, as a thing. (E3, E10)
+- **Simplicity — one type scale.** Twenty-six sizes became six for text —
+  11, 13, 15, 17, 20, 24, the steps iOS uses — plus the large numbers on
+  scoreboards. They are defined once, by redefining the framework's own
+  size names, so no screen can drift to a seventh. (S9)
+- **UI — a fully closed day is gold.** In the week strip a day on which
+  everything asked for was done is drawn as a gold disc rather than an
+  ember one: gold is what was earned, and that is the day that earned it.
+  (U6, U8)
+
+Verified: 153 end-to-end checks on a production build.

@@ -56,7 +56,7 @@ export function NorthStar({ initial }: { initial: string }) {
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Edit your north star"
-          className={`relative mt-2 block w-full text-left font-display text-[1.6rem] font-semibold leading-[1.15] tracking-tight text-balance ${
+          className={`relative mt-2 block w-full text-left font-display text-2xl font-semibold leading-[1.15] tracking-tight text-balance ${
             value ? "" : "text-muted"
           }`}
         >

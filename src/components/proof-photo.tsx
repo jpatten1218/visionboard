@@ -187,7 +187,7 @@ export function VisionPhotoButton({
 
   return (
     <div>
-      <label className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-surface-sunk text-[15px] font-medium">
+      <label className="pressable flex min-h-12 cursor-pointer items-center justify-center rounded-2xl bg-surface-sunk text-sm font-medium">
         <input
           ref={input}
           type="file"

@@ -21,7 +21,7 @@ export function GiveMoments({
       trigger={
         <>
           <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
-          <span className="min-w-0 flex-1 truncate text-[15px]">
+          <span className="min-w-0 flex-1 truncate text-sm">
             <span className="font-semibold">{items.length} have no moment yet.</span>{" "}
             <span className="text-muted">Tie each to one</span>
           </span>
@@ -41,13 +41,13 @@ export function GiveMoments({
       }
     >
       <form action={setCues} className="space-y-4 pb-2">
-        <p className="text-[15px] text-muted text-pretty">
+        <p className="text-sm text-muted text-pretty">
           Something done &ldquo;after coffee&rdquo; gets done. Something done &ldquo;sometime
           today&rdquo; gets remembered at 10pm. Pick the moment for each; skip any you like.
         </p>
         {items.map((item) => (
           <fieldset key={item.id}>
-            <legend className="mb-1.5 px-1 text-[15px] font-semibold">{item.title}</legend>
+            <legend className="mb-1.5 px-1 text-sm font-semibold">{item.title}</legend>
             <div className="no-scrollbar fade-right -mx-5 flex gap-1.5 overflow-x-auto py-0.5 pl-5 pr-10">
               {ANCHORS.map((anchor) => (
                 <label

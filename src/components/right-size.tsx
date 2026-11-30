@@ -33,7 +33,7 @@ export function RightSize({ habits }: { habits: { id: string; name: string }[] }
       trigger={
         <>
           <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
-          <span className="min-w-0 flex-1 truncate text-[15px]">
+          <span className="min-w-0 flex-1 truncate text-sm">
             <span className="font-semibold">{habits.length} habits ask every day.</span>{" "}
             <span className="text-muted">Give each its number</span>
           </span>
@@ -53,7 +53,7 @@ export function RightSize({ habits }: { habits: { id: string; name: string }[] }
       }
     >
       <form action={setHabitRhythms} className="space-y-4 pb-2">
-        <p className="text-[15px] text-muted text-pretty">
+        <p className="text-sm text-muted text-pretty">
           How many times a week is each one, really? A weekly habit is offered every day and only
           asked for when the week is running out.
         </p>
@@ -61,7 +61,7 @@ export function RightSize({ habits }: { habits: { id: string; name: string }[] }
           const start = guess(habit.name);
           return (
             <fieldset key={habit.id}>
-              <legend className="mb-1.5 px-1 text-[15px] font-semibold">{habit.name}</legend>
+              <legend className="mb-1.5 px-1 text-sm font-semibold">{habit.name}</legend>
               <div className="flex gap-1.5">
                 {["daily", "2", "3", "4", "5"].map((value) => (
                   <label key={value} className={CHIP}>

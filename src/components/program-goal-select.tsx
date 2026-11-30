@@ -34,7 +34,7 @@ export function ProgramGoalSelect({
   return (
     <div>
       <label className="block">
-        <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
+        <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
           Which goal does it serve?
         </span>
         <select
@@ -50,7 +50,7 @@ export function ProgramGoalSelect({
           ))}
         </select>
       </label>
-      <p className="h-4 text-[11px] text-muted">{pending ? "Saving…" : saved ? "Saved" : ""}</p>
+      <p className="h-4 text-2xs text-muted">{pending ? "Saving…" : saved ? "Saved" : ""}</p>
     </div>
   );
 }

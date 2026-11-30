@@ -159,7 +159,7 @@ export default async function VisionPage() {
                         </svg>
                       </span>
                       <div>
-                        <p className="font-display text-[17px] font-bold leading-tight text-white text-balance">
+                        <p className="font-display text-base font-bold leading-tight text-white text-balance">
                           {goal.title}
                         </p>
                         <p className="mt-1 text-xs font-medium text-white/80">
@@ -215,7 +215,7 @@ function GoalCard({
             <span className="flex min-w-0 flex-wrap gap-1.5">
               {macro.keystone ? <BigOneChip /> : null}
               {macro.category && (lead || !macro.keystone) ? (
-                <span className="max-w-full truncate rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                <span className="max-w-full truncate rounded-full bg-black/35 px-2.5 py-1 text-2xs font-semibold text-white backdrop-blur-md">
                   {macro.category.name}
                 </span>
               ) : null}
@@ -228,7 +228,7 @@ function GoalCard({
           </div>
           <h3
             className={`font-display font-bold tracking-tight text-white text-balance ${
-              lead ? "text-[1.6rem] leading-[1.1]" : "text-[1.15rem] leading-[1.12]"
+              lead ? "text-2xl leading-[1.1]" : "text-lg leading-[1.12]"
             }`}
           >
             {macro.title}
@@ -241,25 +241,23 @@ function GoalCard({
           {next ? (
             <>
               <span className="eyebrow block">Next</span>
-              <span
-                className={`mt-0.5 block truncate font-medium ${lead ? "text-[15px]" : "text-[14px]"}`}
-              >
+              <span className={`mt-0.5 block truncate font-medium ${lead ? "text-sm" : "text-sm"}`}>
                 {next.title}
               </span>
             </>
           ) : total > 0 ? (
-            <span className={`font-medium text-good ${lead ? "text-[15px]" : "text-[14px]"}`}>
+            <span className={`font-medium text-good ${lead ? "text-sm" : "text-sm"}`}>
               {lead ? "Every step done — finish it or add one" : "Every step done"}
             </span>
           ) : (
             // Not a warning. A goal with no step is one sentence away from moving.
-            <span className={`font-medium text-accent ${lead ? "text-[15px]" : "text-[14px]"}`}>
+            <span className={`font-medium text-accent ${lead ? "text-sm" : "text-sm"}`}>
               Write the first step
             </span>
           )}
         </span>
         {lead ? (
-          <span className="flex shrink-0 flex-col items-end gap-1 text-[13px]">
+          <span className="flex shrink-0 flex-col items-end gap-1 text-xs">
             {due ? (
               <span className={due.overdue ? "font-medium text-danger" : "text-muted"}>
                 {due.label}

@@ -99,7 +99,7 @@ export function AddEvidenceForm({
       {/* Same native sheet as everywhere else — Photo Library, Take Photo,
           Choose File — with a thumbnail so you can see what you picked. */}
       <div className="flex items-center gap-3">
-        <label className="pressable inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl bg-surface-sunk px-4 text-[15px] font-medium text-muted">
+        <label className="pressable inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl bg-surface-sunk px-4 text-sm font-medium text-muted">
           <svg
             viewBox="0 0 24 24"
             className="h-4 w-4"

@@ -172,7 +172,7 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
               <Link
                 href={listHref(everything, listed + LISTED)}
                 scroll={false}
-                className="pressable flex min-h-12 items-center justify-center rounded-2xl bg-surface-sunk text-[15px] font-medium"
+                className="pressable flex min-h-12 items-center justify-center rounded-2xl bg-surface-sunk text-sm font-medium"
               >
                 Show earlier
               </Link>
@@ -244,10 +244,8 @@ function WinRow({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-medium leading-snug text-pretty">
-          {entry.title}
-        </span>
-        <span className="mt-0.5 block truncate text-[13px] text-muted">
+        <span className="block text-base font-medium leading-snug text-pretty">{entry.title}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted">
           {[KIND_LABEL[entry.kind], entry.categoryName, entry.note].filter(Boolean).join(" · ")}
         </span>
       </span>
@@ -333,14 +331,14 @@ function WinRow({
               <form action={deleteEvidenceEntry.bind(null, entryId)} className="text-center">
                 <ConfirmButton
                   data-sheet-close
-                  className="pressable min-h-11 px-3 text-[15px] font-medium text-muted"
+                  className="pressable min-h-11 px-3 text-sm font-medium text-muted"
                 >
                   Remove this win
                 </ConfirmButton>
               </form>
             </>
           ) : (
-            <p className="text-[15px] text-muted text-pretty">
+            <p className="text-sm text-muted text-pretty">
               <span className="font-medium text-foreground">{entry.title}</span> —{" "}
               {formatDay(entry.on)}
               {entry.categoryName ? ` · ${entry.categoryName}` : ""}.

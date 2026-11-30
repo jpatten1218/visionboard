@@ -85,7 +85,7 @@ export function SeasonTrack({
             }`}
           >
             <span
-              className={`text-[11px] font-semibold uppercase tracking-wide ${
+              className={`text-2xs font-semibold uppercase tracking-wide ${
                 week.reviewed ? "text-white/80" : "text-muted"
               }`}
             >
@@ -116,7 +116,7 @@ export function SeasonTrack({
                 </span>
               </>
             ) : (
-              <span className="mt-0.5 text-[13px] font-medium text-muted">
+              <span className="mt-0.5 text-xs font-medium text-muted">
                 {now ? "This week" : past ? "Not closed" : ""}
               </span>
             )}
@@ -131,7 +131,7 @@ export function SeasonTrack({
 export function StartSeasonForm({ again = false }: { again?: boolean }) {
   return (
     <form action={startSeason} className="space-y-3 pb-2">
-      <p className="text-[15px] text-muted text-pretty">
+      <p className="text-sm text-muted text-pretty">
         Twelve weeks, starting this Monday, with what is in focus now. At the end you look back at
         what it held and choose again — keep, shrink or swap each goal — rather than carrying
         everything forever.
@@ -189,11 +189,11 @@ export function SeasonCard({
   return (
     <Link href="/season" className="card pressable mt-3 block px-4 py-3.5">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold">
+        <span className="min-w-0 flex-1 truncate font-display text-base font-semibold">
           {standing.over ? "Season complete" : `Week ${standing.week} of ${SEASON_WEEKS}`}
           {season.name ? <span className="font-medium text-muted"> · {season.name}</span> : null}
         </span>
-        <span className="shrink-0 text-[13px] font-medium text-calm">
+        <span className="shrink-0 text-xs font-medium text-calm">
           {standing.over
             ? "Look back, choose again"
             : `${standing.daysLeft} ${standing.daysLeft === 1 ? "day" : "days"} left`}
