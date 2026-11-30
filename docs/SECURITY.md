@@ -47,7 +47,7 @@ Without those set, neither route exists.
 - **No audit trail.** Deletions are soft where it matters, but there is no
   record of who changed what, because there is no "who".
 
-- **The board picture.** `/board` draws the North Star, the goals in focus
+- **The board picture.** `/lock-screen` draws the North Star, the goals in focus
   and the floor as an image for the lock screen. Like every other screen it
   answers anyone who has the address. Once saved to a phone it is an
   ordinary photo: it shows on the lock screen to whoever picks the phone up,

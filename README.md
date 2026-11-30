@@ -10,6 +10,9 @@ judged by, and what every improvement loop changed — is in
 scored by an independent review, with what is and is not verified — is in
 [`docs/AUDIT.md`](docs/AUDIT.md).
 
+The app opens on one quote for the day, with a single button through to
+Today. The four tabs are everything behind that.
+
 ## The four tabs
 
 | Tab | What it is for |

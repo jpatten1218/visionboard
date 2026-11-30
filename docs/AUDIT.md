@@ -125,11 +125,13 @@ iPhone, not on a phone:
 
 ## Before using it
 
-1. **It is on a branch, not live.** All of this is on
-   `claude/confident-carson-qn5meg`; nothing has been merged or deployed
-   from here, and no pull request was opened.
-2. **The live database has already been changed**, in ways the old version
-   ignores: new empty columns for a habit's weekly number, a step's
+1. **It is live.** On 30 November 2026 this work was merged into `main`
+   and deployed. `main` had meanwhile gained a daily quote as the opening
+   screen; that was kept. The app opens on the quote, and one button leads
+   to Today at `/today`. The older board that sat at `/board` is replaced
+   by Today, and that address now leads there. The lock-screen picture
+   moved to `/lock-screen`.
+2. **The live database has already been changed**, in ways that only add: new empty columns for a habit's weekly number, a step's
    committed week, a goal's number, and (earlier) a goal's why and plan, a
    review's answers, a cue, the big one, and a table for reminder devices.
    Nothing was removed or rewritten.
