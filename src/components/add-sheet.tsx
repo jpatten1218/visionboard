@@ -14,7 +14,7 @@ const KINDS: { key: Kind; label: string; hint: string }[] = [
   { key: "win", label: "Win", hint: "Something you did. It goes on the stack." },
   { key: "step", label: "Step", hint: "The next action on a goal in focus." },
   { key: "daily", label: "Daily", hint: "Something to do every day, or on set days." },
-  { key: "goal", label: "Goal", hint: "It lands on the dream board until you weigh it." },
+  { key: "goal", label: "Goal", hint: "It waits on the dream board until you weigh it." },
   { key: "idea", label: "Idea", hint: "Park it, so it stops costing you attention." },
 ];
 

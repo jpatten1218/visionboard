@@ -3,13 +3,14 @@ import Link from "next/link";
 import { QUIET_BUTTON } from "@/components/fields";
 import { GoalChecks } from "@/components/goal-checks";
 import { ReasonTally } from "@/components/goal-state";
+import { ParkedSection } from "@/components/parked-section";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { createGoal, promoteToFocus, shelveGoal, swapIntoFocus, undropGoal } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import type { GoalRow } from "@/lib/database.types";
 import { formatDay, getTimezone, localDateOf } from "@/lib/dates";
-import { getMacroStages, getPyramid, type GoalNode } from "@/lib/queries";
+import { getAvoidanceBoard, getMacroStages, getPyramid, type GoalNode } from "@/lib/queries";
 import { FOCUS_CAP } from "@/lib/workbook";
 
 /**
@@ -18,9 +19,10 @@ import { FOCUS_CAP } from "@/lib/workbook";
  */
 export default async function DreamBoardPage() {
   const timeZone = await getTimezone();
-  const [focus, { dreams, shelved, dropped }] = await Promise.all([
+  const [focus, { dreams, shelved, dropped }, parked] = await Promise.all([
     getPyramid(timeZone),
     getMacroStages(),
+    getAvoidanceBoard(),
   ]);
   const full = focus.length >= FOCUS_CAP;
 
@@ -139,6 +141,8 @@ export default async function DreamBoardPage() {
           </ul>
         </Section>
       ) : null}
+
+      <ParkedSection board={parked} />
 
       {dropped.length > 0 ? (
         <Section title="Let go" aside={`${dropped.length}`}>

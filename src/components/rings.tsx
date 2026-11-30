@@ -67,9 +67,17 @@ export function Rings({
                 // A round cap draws a dot even at zero length; hide the arc
                 // entirely until there is something to show.
                 opacity={fraction === 0 ? 0 : 1}
-                style={{
-                  transition: "stroke-dashoffset 700ms var(--ease-out-quint), opacity 200ms linear",
-                }}
+                // Drawn in from empty on arrival, each ring a beat after the
+                // one outside it; after that, changes ease from where they are.
+                className="ring-draw"
+                style={
+                  {
+                    "--circumference": circumference,
+                    animationDelay: `${index * 90}ms`,
+                    transition:
+                      "stroke-dashoffset 700ms var(--ease-out-quint), opacity 200ms linear",
+                  } as React.CSSProperties
+                }
               />
             </g>
           );

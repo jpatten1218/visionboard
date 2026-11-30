@@ -4,9 +4,13 @@ import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
 import { Screen, Section } from "@/components/screen";
 import { createGoal, saveWeeklyReview } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import { getTimezone } from "@/lib/dates";
-import { getPyramid } from "@/lib/queries";
+import { daysBetween, getTimezone, todayIn } from "@/lib/dates";
+import { areaIcon } from "@/lib/area-icon";
+import { getCategories, getEvidence, getPyramid } from "@/lib/queries";
 import { EXECUTING_AT, IN_THE_GAME_AT, getWeekReview, type WeekReview } from "@/lib/scoreboard";
+
+/** An area with no win for this long is worth a look. */
+const QUIET_WEEKS = 8;
 
 const short = (isoDate: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" }).format(
@@ -55,7 +59,29 @@ function verdict(week: WeekReview): { label: string; tone: string; line: string 
  */
 export default async function ReviewPage() {
   const timeZone = await getTimezone();
-  const [week, focus] = await Promise.all([getWeekReview(timeZone), getPyramid(timeZone)]);
+  const [week, focus, categories, evidence] = await Promise.all([
+    getWeekReview(timeZone),
+    getPyramid(timeZone),
+    getCategories(),
+    getEvidence(timeZone, 1000),
+  ]);
+
+  // Life areas with nothing in them for eight weeks. Focus means some areas
+  // get less — that is the point of it — but none should sit at zero for
+  // long without that being a choice.
+  const today = todayIn(timeZone);
+  const lastWin = new Map<string, string>();
+  for (const entry of evidence) {
+    if (!entry.categoryName) continue;
+    const seen = lastWin.get(entry.categoryName);
+    if (!seen || entry.on > seen) lastWin.set(entry.categoryName, entry.on);
+  }
+  const quiet = categories
+    .map((category) => {
+      const last = lastWin.get(category.name);
+      return { category, weeks: last ? Math.floor(daysBetween(last, today) / 7) : null };
+    })
+    .filter((area) => area.weeks === null || area.weeks >= QUIET_WEEKS);
   const call = verdict(week);
   const closedOut = week.review !== null;
 
@@ -234,6 +260,44 @@ export default async function ReviewPage() {
           />
         </label>
       </Section>
+
+      {quiet.length > 0 ? (
+        <Section title="Quiet areas">
+          <ul className="card divide-y divide-hairline">
+            {quiet.map(({ category, weeks }) => (
+              <li key={category.id} className="flex items-center gap-3 px-4 py-3">
+                <span
+                  aria-hidden
+                  className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white"
+                  style={{
+                    background: `linear-gradient(135deg, ${categoryColor(category.color_slot)}, var(--cat-${category.color_slot}-b))`,
+                  }}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d={areaIcon(category.name)} />
+                  </svg>
+                </span>
+                <span className="min-w-0 flex-1 text-[16px] font-medium">{category.name}</span>
+                <span className="shrink-0 text-[13px] text-muted">
+                  {weeks === null ? "Nothing yet" : `${weeks} weeks`}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
+            Focus means some areas get less. Decide whether that is a choice — one small win this
+            week keeps an area off zero.
+          </p>
+        </Section>
+      ) : null}
 
       <form id="review" action={saveWeeklyReview} className="mt-6">
         <input type="hidden" name="week_start" value={week.weekStart} />

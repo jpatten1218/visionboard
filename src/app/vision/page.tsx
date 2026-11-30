@@ -3,16 +3,23 @@ import Link from "next/link";
 import { GoalCover, ProgressDial } from "@/components/goal-cover";
 import { NorthStar } from "@/components/north-star";
 import { EmptyState, Screen, Section } from "@/components/screen";
-import { dueLabel, getTimezone, todayIn } from "@/lib/dates";
-import { getJournal, getMacroStages, getPyramid, type GoalNode } from "@/lib/queries";
+import { dueLabel, formatMonth, getTimezone, todayIn } from "@/lib/dates";
+import {
+  getFinishedGoals,
+  getJournal,
+  getMacroStages,
+  getPyramid,
+  type GoalNode,
+} from "@/lib/queries";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
 
 export default async function VisionPage() {
   const timeZone = await getTimezone();
-  const [macros, { dreams, shelved }, journal] = await Promise.all([
+  const [macros, { dreams, shelved }, journal, finished] = await Promise.all([
     getPyramid(timeZone),
     getMacroStages(),
     getJournal(),
+    getFinishedGoals(timeZone),
   ]);
   const today = todayIn(timeZone);
 
@@ -85,6 +92,54 @@ export default async function VisionPage() {
           <path d="M9 5l7 7-7 7" />
         </svg>
       </Link>
+
+      {/* What the board has already produced. A goal leaves focus when it is
+          finished, but it does not leave the board — this is the life résumé
+          the rest of it is adding to. */}
+      {finished.length > 0 ? (
+        <Section title="Finished" aside={`${finished.length}`}>
+          <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4">
+            {finished.map((goal) => (
+              <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
+                <Link href={`/goal/${goal.id}`} className="pressable block">
+                  <GoalCover
+                    imageUrl={goal.imageUrl}
+                    slot={goal.categorySlot}
+                    area={goal.categoryName}
+                    sizes="184px"
+                    className="aspect-[4/3] rounded-3xl"
+                  >
+                    <div className="flex h-full flex-col justify-between p-3.5">
+                      <span className="grid h-7 w-7 place-items-center self-end rounded-full bg-good text-(--background)">
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-4 w-4"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3.4"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden
+                        >
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      </span>
+                      <div>
+                        <p className="font-display text-[17px] font-bold leading-tight text-white text-balance">
+                          {goal.title}
+                        </p>
+                        <p className="mt-1 text-xs font-medium text-white/80">
+                          {formatMonth(goal.finishedOn.slice(0, 7))}
+                        </p>
+                      </div>
+                    </div>
+                  </GoalCover>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
     </Screen>
   );
 }

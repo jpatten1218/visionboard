@@ -48,18 +48,15 @@ export default async function MorePage() {
       href: "/dreams",
       title: "Dream board",
       note:
-        stages.dreams.length > 0
-          ? `${stages.dreams.length} waiting to be weighed`
-          : "Capture freely, commit carefully",
+        [
+          stages.dreams.length > 0 ? `${stages.dreams.length} to weigh` : null,
+          stages.shelved.length > 0 ? `${stages.shelved.length} waiting` : null,
+          waiting > 0 ? `${waiting} parked` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Dreams, shelved goals and parked ideas",
       tint: "var(--cat-7)",
       icon: "M12 3l2.2 5.6L20 9.3l-4.4 3.9L17 19l-5-3-5 3 1.4-5.8L4 9.3l5.8-.7z",
-    },
-    {
-      href: "/parked",
-      title: "Parked ideas",
-      note: waiting > 0 ? `${waiting} on the avoidance list` : "Nothing parked",
-      tint: "var(--cat-4)",
-      icon: "M7 20V4h6a5 5 0 010 10H7",
     },
     {
       href: "/programs",

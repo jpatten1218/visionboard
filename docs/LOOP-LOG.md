@@ -5,6 +5,25 @@ in each of **Effectiveness**, **Simplicity** and **UI**. This file is the
 record — what the research said, how the app is scored, and what every loop
 changed and why.
 
+## Checkpoints
+
+At loops **25, 50 and 75** the loop cadence stops for a checkpoint before the
+next loop begins. Each checkpoint is three things, written up in this file:
+
+1. **A full debug.** Every screen and every flow exercised end to end —
+   empty board, active board, lapsed board, past-day fill-in, both themes —
+   plus type-check, lint, tests and a production build. Anything broken is
+   fixed before the loops resume.
+2. **A feature review.** The complete list of what the app does, checked
+   against what it is for: what is earning its place, what is redundant, what
+   is missing.
+3. **A fresh round of research**, this time against the design as it stands
+   rather than against a blank page — what the teachers, the evidence and the
+   best current apps would say about *this* app.
+
+The point is that at each stage what has been built is top-notch, meets the
+need, and works — not merely that loops have been counted.
+
 ## Research
 
 Three reports, kept in full under `docs/research/`:
@@ -486,3 +505,23 @@ four weeks before these loops began, with nothing to bring it back.
   is in the way — not set up on the server, needs installing to the home
   screen, blocked in Settings — instead of showing a switch that silently
   does nothing. (U9)
+
+### Loop 18 — nothing at zero, and one place for "not now"
+
+Research this loop: Martell's weekly pillar scores ("nothing reaches zero"),
+Itzler's Kevin's Rule (an adventure every eight weeks) and his life résumé,
+Acuff's "choose what to bomb" (neglect on purpose, not by drift), and Vincent
+and Goff on parking ideas rather than chasing them.
+
+- **Effectiveness — quiet areas in the weekly review.** Any life area with
+  no win in eight weeks is listed in the review, with how long it has been.
+  Focus means some areas get less; the review makes that a decision instead
+  of something noticed a year later. (E6, E8)
+- **Simplicity — one place for what you are not doing now.** Dreams to
+  weigh, shelved goals, parked ideas and what you let go were split across
+  two screens and two rows in More. Parked ideas now live on the dream board,
+  under the goals waiting their turn; the old path redirects. (S6, S9)
+- **UI — a shelf of finished goals, and rings that draw in.** Vision ends
+  with the goals already finished, as covers with their proof photo — a goal
+  that leaves focus no longer leaves the board. The day's rings draw
+  themselves in on arrival, one a beat after the other. (U3, U5)

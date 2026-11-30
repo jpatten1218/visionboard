@@ -366,3 +366,13 @@ dialog.sheet.closing::backdrop {
 @utility animate-toast {
   animation: toast 2400ms var(--ease-out-quint) both;
 }
+
+@keyframes ring-draw {
+  from {
+    stroke-dashoffset: var(--circumference);
+  }
+}
+
+.ring-draw {
+  animation: ring-draw 900ms var(--ease-out-quint) backwards;
+}

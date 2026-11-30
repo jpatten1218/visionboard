@@ -1356,3 +1356,45 @@ export async function getWinsOn(day: string): Promise<Pick<EvidenceEntryRow, "id
   fail("Loading the day's wins", error);
   return (data ?? []) as Pick<EvidenceEntryRow, "id" | "title">[];
 }
+
+export type FinishedGoal = {
+  id: string;
+  title: string;
+  finishedOn: string;
+  categoryName: string | null;
+  categorySlot: number | null;
+  /** The proof photo if there is one, else the picture it was aiming at. */
+  imageUrl: string | null;
+};
+
+/** Goals finished outright, newest first — the shelf at the foot of the board. */
+export async function getFinishedGoals(timeZone: string): Promise<FinishedGoal[]> {
+  const db = supabaseAdmin();
+  const [result, categories] = await Promise.all([
+    db
+      .from("goals")
+      .select("*")
+      .eq("tier", "macro")
+      .eq("status", "done")
+      .order("completed_at", { ascending: false }),
+    getCategories(),
+  ]);
+  fail("Loading finished goals", result.error);
+
+  const rows = (result.data ?? []) as GoalRow[];
+  const picture = (goal: GoalRow) => goal.completion_image_path ?? goal.image_path;
+  const signed = await signImages(rows.map((goal) => picture(goal) ?? ""));
+
+  return rows.map((goal) => {
+    const category = categories.find((entry) => entry.id === goal.category_id);
+    const path = picture(goal);
+    return {
+      id: goal.id,
+      title: goal.title,
+      finishedOn: localDateOf(goal.completed_at ?? goal.updated_at, timeZone),
+      categoryName: category?.name ?? null,
+      categorySlot: category?.color_slot ?? null,
+      imageUrl: path ? (signed.get(path) ?? null) : null,
+    };
+  });
+}
