@@ -1,7 +1,9 @@
-import { DayNav } from "@/components/day-nav";
+import Link from "next/link";
+
 import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { Screen, Section } from "@/components/screen";
 import { StravaStrip } from "@/components/strava-strip";
+import { RunChip, WeekStrip } from "@/components/week-strip";
 import {
   completeGoal,
   completeGoalOn,
@@ -16,13 +18,13 @@ import {
   countdown,
   formatDay,
   getTimezone,
-  nextDay,
   recentDays,
   todayIn,
 } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
 import {
   getHabits,
+  getMomentum,
   getStravaBoard,
   getStravaDay,
   getToday,
@@ -57,13 +59,19 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   const on = dayOnScreen(typeof params.on === "string" ? params.on : undefined, actualToday);
   const isToday = on === actualToday;
 
-  const [{ today, atomic, oneOffs, committed, closed, carried, candidates }, habits, strava, stravaDay] =
-    await Promise.all([
-      getToday(timeZone, on),
-      getHabits(timeZone, false, on),
-      getStravaBoard(),
-      getStravaDay(on),
-    ]);
+  const [
+    { today, atomic, oneOffs, committed, closed, carried, candidates },
+    habits,
+    momentum,
+    strava,
+    stravaDay,
+  ] = await Promise.all([
+    getToday(timeZone, on),
+    getHabits(timeZone, false, on),
+    getMomentum(timeZone),
+    getStravaBoard(),
+    getStravaDay(on),
+  ]);
 
   // One list, three kinds. The floor leads because it is what the day is
   // judged by; habits follow; anything logged just for today trails.
@@ -117,18 +125,41 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     ),
   ];
 
-  const earliest = recentDays(actualToday, BACKFILL_DAYS)[0];
-  const previous = recentDays(today, 2)[0];
   const chosen = committed.length + closed.length;
+  // Coming back after time away is the moment the app either helps or shames.
+  const returning = isToday && !momentum.doneToday && momentum.awayDays >= 3;
 
   return (
-    <Screen eyebrow={monthDay(today)} title={isToday ? weekday(today) : formatDay(today)}>
-      <DayNav
-        on={today}
-        previous={previous >= earliest ? previous : null}
-        following={isToday ? null : nextDay(today)}
-        isToday={isToday}
-      />
+    <Screen
+      eyebrow={monthDay(today)}
+      title={isToday ? weekday(today) : formatDay(today)}
+      action={<RunChip run={momentum.run} doneToday={momentum.doneToday} />}
+    >
+      <WeekStrip strip={momentum.strip} on={today} today={actualToday} />
+
+      {/* An unmistakable marker that ticking things here does not touch
+          today. Without it a checked box is ambiguous at a glance. */}
+      {isToday ? null : (
+        <div className="mb-4 flex items-center gap-3 rounded-3xl bg-accent-soft px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm font-medium text-pretty">
+            Filling in {formatDay(today)}. Ticks land on this day.
+          </p>
+          <Link href="/" className="pressable shrink-0 text-sm font-semibold text-accent">
+            Back to today
+          </Link>
+        </div>
+      )}
+
+      {returning ? (
+        <div className="card animate-rise mb-4 px-5 py-4">
+          <p className="font-display text-lg font-semibold">Welcome back.</p>
+          <p className="mt-1 text-sm text-muted text-pretty">
+            {momentum.daysBanked} days banked and none of them went anywhere
+            {momentum.bestRun > 1 ? ` — best run ${momentum.bestRun}` : ""}. Skip the catch-up.
+            One tick on the floor starts the next run.
+          </p>
+        </div>
+      ) : null}
 
       <DayPanel
         items={items}

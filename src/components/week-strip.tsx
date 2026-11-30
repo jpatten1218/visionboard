@@ -1,0 +1,122 @@
+import Link from "next/link";
+
+import type { DayDot } from "@/lib/queries";
+
+const letter = (isoDate: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "narrow" }).format(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+
+const SIZE = 38;
+const STROKE = 4;
+const RADIUS = (SIZE - STROKE) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+/**
+ * The last two weeks as a row of small rings. It does two jobs with one
+ * object: it shows the shape of the fortnight, and each ring is the way back
+ * to that day to fill in what was forgotten.
+ *
+ * The row is laid out right-to-left so it opens scrolled to today without any
+ * script; each cell flips back to left-to-right for its own contents.
+ */
+export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; today: string }) {
+  return (
+    <nav
+      aria-label="Recent days"
+      dir="rtl"
+      className="no-scrollbar -mx-4 mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4"
+    >
+      {[...strip].reverse().map((dot) => {
+        const selected = dot.day === on;
+        const isToday = dot.day === today;
+        const fraction = dot.asked === 0 ? (dot.active ? 1 : 0) : dot.closed / dot.asked;
+        const full = fraction >= 1;
+
+        return (
+          <Link
+            key={dot.day}
+            dir="ltr"
+            href={isToday ? "/" : `/?on=${dot.day}`}
+            aria-current={selected ? "date" : undefined}
+            aria-label={`${dot.day}: ${dot.closed} of ${dot.asked} done${dot.reserve ? ", reserve day" : ""}`}
+            // Seven to a screen: the gaps are part of the sum.
+            className={`pressable flex w-[calc((100%-1.5rem)/7)] shrink-0 snap-end flex-col items-center gap-1.5 rounded-2xl py-2 ${
+              selected ? "bg-surface shadow-card ring-1 ring-hairline" : ""
+            }`}
+          >
+            <span
+              className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}
+            >
+              {letter(dot.day)}
+            </span>
+            <span className="relative grid place-items-center" style={{ width: SIZE, height: SIZE }}>
+              <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 -rotate-90" aria-hidden>
+                <circle
+                  cx={SIZE / 2}
+                  cy={SIZE / 2}
+                  r={RADIUS}
+                  fill={full ? "var(--accent)" : "none"}
+                  stroke={dot.reserve ? "var(--calm)" : "var(--accent)"}
+                  strokeOpacity={dot.reserve ? 0.7 : full ? 1 : 0.16}
+                  strokeWidth={STROKE}
+                  // A reserve day is drawn dashed: held, not earned.
+                  strokeDasharray={dot.reserve ? "3 4" : undefined}
+                />
+                {!full && fraction > 0 ? (
+                  <circle
+                    cx={SIZE / 2}
+                    cy={SIZE / 2}
+                    r={RADIUS}
+                    fill="none"
+                    stroke="var(--accent)"
+                    strokeWidth={STROKE}
+                    strokeLinecap="round"
+                    strokeDasharray={CIRCUMFERENCE}
+                    strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
+                  />
+                ) : null}
+              </svg>
+              <span
+                className={`relative font-display text-[13px] font-semibold tabular-nums ${
+                  full ? "text-accent-fg" : dot.active || isToday ? "" : "text-muted"
+                }`}
+              >
+                {Number(dot.day.slice(8))}
+              </span>
+            </span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** The run, as a chip. Lit when there is one; quiet, not red, when there isn't. */
+export function RunChip({ run, doneToday }: { run: number; doneToday: boolean }) {
+  const lit = run > 0;
+  return (
+    <Link
+      href="/wins"
+      aria-label={`${run}-day run${doneToday ? ", today counted" : ""}`}
+      className={`pressable flex min-h-11 items-center gap-1 rounded-full px-3.5 font-display text-lg font-bold tabular-nums ${
+        lit ? "bg-accent-soft text-accent" : "bg-surface text-muted ring-1 ring-hairline"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+        <defs>
+          <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stopColor="var(--flame-b)" />
+            <stop offset="1" stopColor="var(--flame-a)" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M12.9 2.3c.4 3-1 4.700-2.600 6.300C8.600 10.300 7 12.100 7 14.800 7 18 9.400 20.500 12.500 20.500S18 18 18 14.800c0-2.400-1.100-4.200-2.300-5.500-.300 1.400-.900 2.300-1.900 2.900.500-3.600-.300-7.400-.900-9.900z"
+          fill={lit ? "url(#flame)" : "currentColor"}
+          opacity={lit ? 1 : 0.5}
+        />
+      </svg>
+      {run}
+    </Link>
+  );
+}

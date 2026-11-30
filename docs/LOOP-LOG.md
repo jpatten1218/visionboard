@@ -145,3 +145,23 @@ how Apple Fitness and Streaks lead with rings rather than lists.
   check fills, the tick pops on a spring, and the ring advances before the
   server replies. Rows are 64pt with 32pt checks drawn in the colour of the
   ring they close. (U2, U5)
+
+### Loop 3 — a run that survives real life
+
+Research this loop: Silverman & Barasch on what a broken streak does to
+continuation, Sharif & Shu's emergency reserves ("7 with 2 skips" beats "5 of
+7"), Acuff's "day after perfect", and how Duolingo and Gentler Streak handle
+a missed day.
+
+- **Effectiveness — a run with two reserve days a week, and totals that
+  never fall.** A day counts if anything was done. A missed day spends a
+  reserve and the run holds; a third miss in a week ends it, but days banked
+  and best run only grow. After three days away the screen opens on "Welcome
+  back" with what is banked and one instruction, instead of a wall of misses.
+  The rule is pure code with tests (`npm test`). (E3, E10)
+- **Simplicity — the days are the navigation.** The previous/next arrows and
+  their banner are gone. A strip of the last fourteen days shows each day's
+  ring; tapping one opens that day to fill in. (S2, S9)
+- **UI — the flame and the strip.** A run chip sits opposite the title, lit
+  when there is a run and quiet (not red) when there is not. Reserve days are
+  drawn dashed in blue: held, not earned. (U6, U7)
