@@ -80,10 +80,14 @@ export async function createGoal(formData: FormData) {
   // worth logging, but it is not a vow, and tomorrow it should not be on the
   // floor asking again. It is stamped with the day and written down already
   // done, because you only reach for this after the thing happened.
-  const oneOffOn =
-    tier === "atomic" && formData.get("recurrence") === "one_off"
-      ? todayIn(await getTimezone())
-      : null;
+  let oneOffOn: string | null = null;
+  if (tier === "atomic" && formData.get("recurrence") === "one_off") {
+    const today = todayIn(await getTimezone());
+    // Filling in a past day logs it on that day. Anything malformed, or in
+    // the future, falls back to today rather than being trusted.
+    const asked = text(formData.get("one_off_on"));
+    oneOffOn = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
+  }
 
   const { data: created, error } = await db
     .from("goals")

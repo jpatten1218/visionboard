@@ -124,3 +124,24 @@ so no category can be carried by another.
   gradient pair per life area, Outfit for headings and numerals, one card
   shape, press states, spring easing, and a floating blurred tab bar that
   clears the home indicator. (U1, U4)
+
+### Loop 2 — the day at a glance
+
+Research this loop: 4DX's "compelling scoreboard" (you should know in five
+seconds whether you are winning), Harkin et al. on progress monitoring, and
+how Apple Fitness and Streaks lead with rings rather than lists.
+
+- **Effectiveness — a three-ring score that answers at a glance.** Floor,
+  Habits and Big 3 each get a ring; the centre counts what is closed. One
+  plain sentence says what to do next ("3 to go on the floor. Keep it
+  small."), and the next open floor item is marked. (E1, E2, E10)
+- **Simplicity — one daily list, one tap.** Non-negotiables, habits and
+  one-offs were three separately styled lists with an "Edit" link under every
+  row. They are one list of identical rows; the whole row is the button, the
+  chevron opens its history, and editing lives where the item lives. Logging
+  an extra is a single field. Filling in a past day now dates the extra to
+  that day rather than to today. (S4, S8)
+- **UI — the tap answers on the same frame.** Ticks are optimistic: the
+  check fills, the tick pops on a spring, and the ring advances before the
+  server replies. Rows are 64pt with 32pt checks drawn in the colour of the
+  ring they close. (U2, U5)

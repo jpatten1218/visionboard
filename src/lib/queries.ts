@@ -333,6 +333,8 @@ export type TodayBoard = {
   oneOffs: (Labelled & { doneToday: boolean; streak: number })[];
   /** Step two: what you committed to today. */
   committed: Labelled[];
+  /** Chosen for this day and already finished — the closed part of the Big 3. */
+  closed: Labelled[];
   /** Committed to an earlier day and still open — offered forward, not nagged. */
   carried: Labelled[];
   /** Candidates to pull onto today, grouped by why they are worth considering. */
@@ -426,6 +428,14 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     .map(label);
 
   const committed = workable.filter((goal) => goal.planned_on === today).sort(byTargetDate);
+  const closed = goals
+    .filter(
+      (goal) =>
+        goal.status === "done" &&
+        goal.planned_on === today &&
+        (goal.tier === "micro" || goal.tier === "mini"),
+    )
+    .map(label);
   const carried = workable
     .filter((goal) => goal.planned_on !== null && goal.planned_on < actualToday)
     .sort(byTargetDate);
@@ -482,6 +492,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     atomic,
     oneOffs,
     committed,
+    closed,
     carried,
     candidates,
     movedToday: [...finishedToday, ...loggedToday],
