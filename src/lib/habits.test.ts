@@ -87,3 +87,22 @@ test("a day-tied habit's week asks for the days it names", () => {
   assert.deepEqual(recordOf(weekdays, new Set([MON]), WED).week, { done: 1, target: 3 });
   assert.deepEqual(recordOf(base, new Set(), WED).week, { done: 0, target: 7 });
 });
+
+test("days off and days after it ends are not days it can still happen on", () => {
+  // Three to do; Friday, Saturday, Sunday left — but the weekend is rest.
+  const paused = weekStanding(thrice, new Set(), FRI, new Set([SAT, SUN]))!;
+  assert.equal(paused.needed, true);
+  assert.equal(paused.reachable, false);
+  // Ends on Wednesday: by Wednesday, with one done, two cannot fit in one day.
+  const ending: Schedule = { ...thrice, ends_on: WED };
+  const last = weekStanding(ending, new Set([MON]), WED)!;
+  assert.equal(last.needed, true);
+  assert.equal(last.reachable, false);
+});
+
+test("on the last day with nothing done, three is out of reach and it says so", () => {
+  const sunday = weekStanding(thrice, new Set(), SUN)!;
+  assert.equal(sunday.needed, true);
+  assert.equal(sunday.reachable, false);
+  assert.equal(weekStanding(thrice, new Set([MON, WED]), SUN)!.reachable, true);
+});

@@ -64,7 +64,7 @@ function verdict(week: WeekReview): { label: string; tone: string; line: string 
 export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
-  const [week, focus, categories, evidence, journal] = await Promise.all([
+  const [fresh, focus, categories, evidence, journal] = await Promise.all([
     getWeekReview(timeZone, typeof params.week === "string" ? params.week : undefined),
     getPyramid(timeZone),
     getCategories(),
@@ -76,7 +76,14 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
     phone: journal.get(PARTNER_PHONE_KEY) ?? "",
   };
 
-  const closedOut = week.review !== null;
+  const closedOut = fresh.review !== null;
+  // A closed week keeps the score it was closed on. The live figure is
+  // recounted against today's setup, so letting an item go in the review
+  // would otherwise rewrite a week that has already been signed off.
+  const week =
+    closedOut && fresh.review!.consistency_pct !== null
+      ? { ...fresh, score: fresh.review!.consistency_pct }
+      : fresh;
   const editing = !closedOut || params.edit === "1";
   // Reviewed on Monday for the week just gone: the plan is for the week
   // already under way.
@@ -91,11 +98,24 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
       .sort((a, b) => (a.target_on ?? "9999").localeCompare(b.target_on ?? "9999"))
       .map((step) => ({ id: step.id, title: step.title })),
   }));
-  const committed = goals.flatMap((goal) =>
-    goal.steps
-      .filter((step) => week.planned.includes(step.id))
-      .map((step) => ({ ...step, goal: goal.title, color: goal.color })),
+  // Every step under a goal in focus, finished or not, so a commitment
+  // already kept still shows where it belongs.
+  const home = new Map(
+    focus.flatMap((goal) =>
+      goal.children
+        .flatMap((step) => [step, ...step.children])
+        .map((step) => [
+          step.id,
+          { goal: goal.title, color: categoryColor(goal.category?.color_slot) },
+        ]),
+    ),
   );
+  const committed = week.planned.map((step) => ({
+    ...step,
+    goal: home.get(step.id)?.goal ?? "",
+    color: home.get(step.id)?.color ?? "var(--color-muted)",
+  }));
+  const offered = new Set(goals.flatMap((goal) => goal.steps.map((step) => step.id)));
 
   return (
     <Screen
@@ -110,7 +130,12 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           highlights={week.highlights}
           kept={week.kept}
           goals={goals}
-          planned={week.planned}
+          // Only what can be seen and unticked here; a commitment already
+          // kept is counted, not offered again.
+          planned={week.planned
+            .filter((step) => !step.done && offered.has(step.id))
+            .map((step) => step.id)}
+          keptAlready={week.planned.filter((step) => step.done).length}
           slipping={week.slipping}
           initial={{
             win: week.review?.biggest_win ?? "",
@@ -244,7 +269,7 @@ function Summary({
   week: WeekReview;
   underway: boolean;
   partner: { name: string; phone: string };
-  committed: { id: string; title: string; goal: string; color: string }[];
+  committed: { id: string; title: string; done: boolean; goal: string; color: string }[];
   quiet: ReturnType<typeof quietAreas>;
 }) {
   const review = week.review!;
@@ -266,7 +291,13 @@ function Summary({
           <ul className="card divide-y divide-hairline">
             {committed.map((step) => (
               <li key={step.id} className="px-4 py-3">
-                <p className="text-[16px] font-medium text-pretty">{step.title}</p>
+                <p
+                  className={`text-[16px] font-medium text-pretty ${
+                    step.done ? "text-muted line-through decoration-muted/50" : ""
+                  }`}
+                >
+                  {step.title}
+                </p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">
                   <span
                     aria-hidden

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { INPUT_CLASS, LABEL_CLASS } from "@/components/fields";
 
@@ -32,6 +32,18 @@ export function CuePicker({
   required?: boolean;
 }) {
   const [value, setValue] = useState(defaultValue ?? "");
+  const field = useRef<HTMLInputElement>(null);
+
+  // A form is reset once it has been saved, but a controlled value is not —
+  // so a "when" picked for one item would ride along into the next. Follow
+  // the form's own reset.
+  useEffect(() => {
+    const form = field.current?.form;
+    if (!form) return;
+    const reset = () => setValue(defaultValue ?? "");
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, [defaultValue]);
 
   return (
     <div>
@@ -52,6 +64,7 @@ export function CuePicker({
         ))}
       </div>
       <input
+        ref={field}
         name="cue"
         value={value}
         onChange={(event) => setValue(event.target.value)}

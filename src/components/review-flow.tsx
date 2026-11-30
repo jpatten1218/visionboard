@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/fields";
 import { saveWeeklyReview } from "@/lib/actions";
@@ -49,6 +49,7 @@ export function ReviewFlow({
   kept,
   goals,
   planned,
+  keptAlready,
   slipping,
   initial,
   closedOut,
@@ -61,8 +62,10 @@ export function ReviewFlow({
   /** Last week's commitments and how each went. */
   kept: { id: string; title: string; done: boolean }[];
   goals: ReviewGoal[];
-  /** Steps already committed to for next week. */
+  /** Open steps already committed to for next week. */
   planned: string[];
+  /** Commitments for that week already done: counted, not offered again. */
+  keptAlready: number;
   /** Daily items that mostly did not happen this week. */
   slipping: Slipping[];
   initial: { win: string; lesson: string; plan: string };
@@ -90,16 +93,34 @@ export function ReviewFlow({
   // A step written here rather than picked, keyed by its goal.
   const [written, setWritten] = useState<Record<string, string>>({});
 
+  const heading = useRef<HTMLHeadingElement>(null);
+  const first = useRef(true);
+  // Moving to another step is moving to another screen: it opens at its
+  // top, and its name is what a screen reader lands on.
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    heading.current?.closest("main")?.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, [step]);
+
   const last = step === STEPS.length - 1;
   const commitments =
-    chosen.length + Object.values(written).filter((title) => title.trim() !== "").length;
+    keptAlready +
+    chosen.length +
+    Object.values(written).filter((title) => title.trim() !== "").length;
   const full = commitments >= WEEK_COMMITMENTS;
 
   function pick(goal: ReviewGoal, id: string) {
     const others = chosen.filter((entry) => !goal.steps.some((item) => item.id === entry));
     // One step per goal: picking another swaps it; picking the same clears it.
     if (chosen.includes(id)) return setChosen(others);
-    if (others.length + Object.values(written).filter((t) => t.trim()).length >= WEEK_COMMITMENTS)
+    if (
+      keptAlready + others.length + Object.values(written).filter((t) => t.trim()).length >=
+      WEEK_COMMITMENTS
+    )
       return;
     setChosen([...others, id]);
     setWritten((current) => ({ ...current, [goal.id]: "" }));
@@ -163,7 +184,11 @@ export function ReviewFlow({
           </li>
         ))}
       </ol>
-      <h2 className="mb-3 px-1 font-display text-xl font-semibold tracking-tight">
+      <h2
+        ref={heading}
+        tabIndex={-1}
+        className="mb-3 px-1 font-display text-xl font-semibold tracking-tight outline-none"
+      >
         <span className="text-muted">{step + 1} · </span>
         {last && underway ? "This week" : STEPS[step]}
       </h2>
@@ -416,25 +441,29 @@ export function ReviewFlow({
                       {toggle}
                     </p>
                     <ul className="mt-1.5">
-                      {goal.steps.slice(0, 3).map((item) => {
-                        const on = chosen.includes(item.id);
-                        return (
-                          <li key={item.id}>
-                            <button
-                              type="button"
-                              disabled={locked}
-                              aria-pressed={on}
-                              onClick={() => pick(goal, item.id)}
-                              className="pressable flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left"
-                            >
-                              <Mark done={on} />
-                              <span className="min-w-0 flex-1 text-[15px] text-pretty">
-                                {item.title}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
+                      {goal.steps
+                        // The first three, and any already chosen further down:
+                        // a commitment must never be on the week unseen.
+                        .filter((item, index) => index < 3 || chosen.includes(item.id))
+                        .map((item) => {
+                          const on = chosen.includes(item.id);
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                disabled={locked}
+                                aria-pressed={on}
+                                onClick={() => pick(goal, item.id)}
+                                className="pressable flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left"
+                              >
+                                <Mark done={on} />
+                                <span className="min-w-0 flex-1 text-[15px] text-pretty">
+                                  {item.title}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
                     </ul>
                     <div className="p-2.5 pt-1">
                       <input

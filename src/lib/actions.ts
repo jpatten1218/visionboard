@@ -454,7 +454,12 @@ export async function planForDay(id: string, day: string) {
 export async function saveMeasure(formData: FormData) {
   const id = text(formData.get("id"));
   if (!id || !UUID.test(id)) return;
-  const target = Number(text(formData.get("measure_target")) ?? "");
+  // "1,000" and "1 000" are numbers to the person typing them.
+  const typed = (text(formData.get("measure_target")) ?? "").replace(/[,\s]/g, "");
+  const target = typed === "" ? Number.NaN : Number(typed);
+  // Something was typed that is not a number: change nothing, rather than
+  // read it as "take the measure off".
+  if (typed !== "" && !(Number.isFinite(target) && target >= 1)) return;
   const source = formData.get("measure_source") === "habits" ? "habits" : "manual";
   const db = supabaseAdmin();
 
@@ -490,6 +495,8 @@ export async function saveMeasure(formData: FormData) {
             measure_target: null,
             measure_source: "manual",
             measure_since: null,
+            // A measure added later starts from nothing, not the old count.
+            measure_value: 0,
           },
     )
     .eq("id", id);
@@ -499,7 +506,8 @@ export async function saveMeasure(formData: FormData) {
 
 /** Moves a hand-counted measure by one, up or down, never below zero. */
 export async function bumpMeasure(id: string, by: 1 | -1) {
-  if (!UUID.test(id)) return;
+  // Whatever arrives, it moves by one.
+  if (!UUID.test(id) || (by !== 1 && by !== -1)) return;
   const db = supabaseAdmin();
   const { data: goal, error: readError } = await db
     .from("goals")
@@ -536,7 +544,7 @@ export async function reopenGoal(id: string) {
   const today = todayIn(await getTimezone());
   const { data: goal, error: readError } = await db
     .from("goals")
-    .select("planned_on")
+    .select("planned_on, committed_week")
     .eq("id", id)
     .maybeSingle();
   assertOk("Finding the goal", readError);
@@ -548,7 +556,11 @@ export async function reopenGoal(id: string) {
       completed_at: null,
       // A step marked done on a past day was filed under that day. Reopened,
       // it goes back to the pool rather than turning up as "picked earlier".
-      ...(goal?.planned_on && goal.planned_on < today ? { planned_on: null } : {}),
+      // A week's commitment was filed under the day it was done; un-ticked,
+      // it goes back to being the week's offer rather than a pick for today.
+      ...(goal?.planned_on && (goal.planned_on < today || goal.committed_week)
+        ? { planned_on: null }
+        : {}),
     })
     .eq("id", id);
   assertOk("Reopening the goal", error);
@@ -1375,10 +1387,15 @@ export async function saveJournalEntry(promptKey: string, response: string) {
 export async function startSeason(formData: FormData) {
   const timeZone = await getTimezone();
   const report = await getSeasonReport(timeZone);
-  if (report) {
+  const start = weekStartOf(todayIn(timeZone));
+  // Restarted in the week it began, there is nothing behind it to file.
+  if (report && report.season.start < start) {
+    const lastDay = new Date(`${start}T00:00:00Z`);
+    lastDay.setUTCDate(lastDay.getUTCDate() - 1);
     const closed: PastSeason = {
       ...report.season,
-      end: report.standing.end,
+      // Filed for the days it actually ran, not the twelve weeks it planned.
+      end: report.standing.over ? report.standing.end : lastDay.toISOString().slice(0, 10),
       wins: report.wins,
       daysShownUp: report.daysShownUp,
       commitmentsKept: report.commitmentsKept,
@@ -1390,7 +1407,7 @@ export async function startSeason(formData: FormData) {
     await saveJournalEntry(PAST_SEASONS_KEY, JSON.stringify([...past, closed].slice(-8)));
   }
   const season: Season = {
-    start: weekStartOf(todayIn(timeZone)),
+    start,
     name: (text(formData.get("season_name")) ?? "").slice(0, 60) || null,
   };
   await saveJournalEntry(SEASON_KEY, JSON.stringify(season));
@@ -1511,6 +1528,8 @@ export async function saveWeeklyReview(formData: FormData) {
         .from("goals")
         .select("category_id, target_on")
         .eq("id", parentId)
+        // A step is written under a goal, never under another step.
+        .eq("tier", "macro")
         .maybeSingle();
       assertOk("Reading the goal", parentError);
       if (!parent) continue;
@@ -1529,18 +1548,29 @@ export async function saveWeeklyReview(formData: FormData) {
       if (created) picked.push(created.id);
     }
 
-    const commitments = [...new Set(picked)].slice(0, WEEK_COMMITMENTS);
+    // A commitment already kept stays kept: only open ones are replaced by
+    // what the form says, and the kept ones count toward the three.
+    const { count: kept, error: keptError } = await db
+      .from("goals")
+      .select("id", { count: "exact", head: true })
+      .eq("committed_week", planWeek)
+      .eq("status", "done");
+    assertOk("Counting commitments already kept", keptError);
+    const commitments = [...new Set(picked)].slice(0, Math.max(0, WEEK_COMMITMENTS - (kept ?? 0)));
     // Clear first, so un-ticking one in an edited review takes it off the week.
     const { error: clearError } = await db
       .from("goals")
       .update({ committed_week: null })
-      .eq("committed_week", planWeek);
+      .eq("committed_week", planWeek)
+      .eq("status", "active");
     assertOk("Clearing the week's commitments", clearError);
     if (commitments.length > 0) {
       const { error: commitError } = await db
         .from("goals")
         .update({ committed_week: planWeek })
-        .in("id", commitments);
+        .in("id", commitments)
+        // Only a step can be committed to, whatever id arrives.
+        .in("tier", ["micro", "mini"]);
       assertOk("Committing to the week", commitError);
     }
   }

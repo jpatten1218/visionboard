@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { isValidTimezone, todayIn } from "@/lib/dates";
 import { pushConfigured, sendPush } from "@/lib/push";
-import { chooseReminder } from "@/lib/reminders";
-import { getMomentum, getWeekReview } from "@/lib/scoreboard";
+import { QUIET_AFTER_DAYS, chooseReminder } from "@/lib/reminders";
+import { getMomentum, getWeekReview, type MomentumBoard, type WeekReview } from "@/lib/scoreboard";
 import { supabaseAdmin } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
@@ -46,9 +46,20 @@ export async function GET(request: NextRequest) {
   let removed = 0;
   let failed = 0;
 
+  // Several devices usually share a time zone; the record is read once for
+  // each zone rather than once for each device.
+  const standing = new Map<string, Promise<[MomentumBoard, WeekReview]>>();
+  const standingIn = (timeZone: string) => {
+    const known = standing.get(timeZone);
+    if (known) return known;
+    const read = Promise.all([getMomentum(timeZone, 1), getWeekReview(timeZone)]);
+    standing.set(timeZone, read);
+    return read;
+  };
+
   for (const subscription of data ?? []) {
     const timeZone = isValidTimezone(subscription.time_zone) ? subscription.time_zone : "UTC";
-    const [momentum, week] = await Promise.all([getMomentum(timeZone, 1), getWeekReview(timeZone)]);
+    const [momentum, week] = await standingIn(timeZone);
 
     // Rest means rest: nothing is sent while a pause is running.
     if (momentum.pause) {
@@ -60,7 +71,9 @@ export async function GET(request: NextRequest) {
       today: todayIn(timeZone),
       doneToday: momentum.doneToday,
       run: momentum.run,
-      awayDays: momentum.awayDays,
+      // Never logged anything is as quiet as it gets: treated as long away,
+      // so it is one message a week rather than one a night for ever.
+      awayDays: momentum.daysBanked === 0 ? QUIET_AFTER_DAYS + 1 : momentum.awayDays,
       floor,
       reviewDue: week.due,
     });

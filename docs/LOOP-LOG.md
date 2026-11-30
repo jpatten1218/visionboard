@@ -1248,3 +1248,28 @@ rule this app already states — a day counts if anything at all was done.
   the first screen. (U2, U5)
 
 Verified: 140 end-to-end checks on a production build.
+
+### The eighteen defects from the review after loop 34
+
+All fixed; the two serious ones have end-to-end checks of their own.
+
+| # | Severity | What was wrong | Fix |
+| --- | --- | --- | --- |
+| 1 | High | Changing a closed review un-committed any step already finished, so "1 of 3 done" became "0 of 2" and the closed week's list shrank as steps were done. | Only open commitments are replaced; finished ones stay, count toward the three, and are listed struck through. |
+| 2 | High | A times-a-week habit read "happened 0 of 3 times" in any review done before Sunday, with "let it go" one tap away. | Nothing is judged until all seven days are in; a paused week and a habit that ended mid-week are not judged at all. |
+| 3 | Medium | The lock-screen picture had no dark scrim behind its text. | Edges named explicitly (the renderer ignores `inset`); a heavier scrim on photos. |
+| 4 | Medium | The picture's overlay scrolled with the page instead of covering the screen. | A native dialog, above everything, closed by Escape. |
+| 5 | Medium | A closed week's score changed after it was saved, when a slipping item was let go. | A closed week shows the score it was closed on. |
+| 6 | Medium | Restarting a season lost its name and filed a season with an end date in the future. | The name carries over; a season is filed for the days it ran; restarted in its first week, nothing is filed. |
+| 7 | Medium | A "when" picked for one new item carried into the next. | The picker clears with its form. |
+| 8 | Low | "1,000" as a target removed the goal's number; a removed number came back at its old count. | Commas and spaces accepted; nonsense changes nothing; a removed number resets. |
+| 9 | Low | Days left in the week counted rest days and days after a habit ends; "today keeps the week at 3" on a Sunday with none done. | Only days it can still happen on are counted, and the row says "one today still counts" when the number is out of reach. |
+| 10 | Low | Un-ticking a week's commitment turned it into one of today's Big 3. | It goes back to being the week's offer. |
+| 11 | Low | The folded floor's state leaked from one day to another. | Each day is its own panel. |
+| 12 | Low | A commitment outside a goal's first three steps counted toward the three but could not be seen. | A chosen step is always shown; ones that cannot be shown are not carried. |
+| 13 | Low | "Prune inbox" and "Brunch" were guessed to be runs. | Whole words only. |
+| 14 | Low | Someone who had never logged anything got a reminder every night for ever; the record was read once per device. | Treated as long away: one a week. Read once per time zone. |
+| 15 | Low | Unchecked input: the size of a count change, what could be committed to, a malformed week in the address. | Clamped, restricted to steps under goals, and validated. |
+| 16 | Low | Long titles clipped on the picture; emoji needed a font fetched mid-render; a fourth goal was dropped. | Text is fitted and stripped of emoji; all goals in focus are drawn. |
+| 17 | Low | Focus was lost when the floor unfolded; review steps were not announced. | Focus moves to what was revealed; each step opens at its top with its heading focused. |
+| 18 | Low | A list rebuilt for every log line; logs re-filtered for every habit. | Built once. |

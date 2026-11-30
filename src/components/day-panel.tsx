@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/celebration";
 import { Rings } from "@/components/rings";
@@ -146,6 +146,7 @@ export function DayPanel({
   const [openFirst] = useState(
     () => new Map(items.map((item, index) => [item.key, (isDone(item) ? 1000 : 0) + index])),
   );
+  const floorList = useRef<HTMLDivElement>(null);
   const [floorFolded, setFloorFolded] = useState(() => {
     const floorItems = items.filter((item) => item.kind === "floor");
     return floorItems.length > 1 && floorItems.every(isDone);
@@ -407,7 +408,11 @@ export function DayPanel({
         <section className="mt-7">
           <button
             type="button"
-            onClick={() => setFloorFolded(false)}
+            onClick={() => {
+              setFloorFolded(false);
+              // The button is about to go; hand the focus to what it opened.
+              requestAnimationFrame(() => floorList.current?.focus());
+            }}
             aria-expanded={false}
             aria-label={`Floor, all ${floor.length} done. Show them`}
             className="card pressable flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left"
@@ -451,7 +456,7 @@ export function DayPanel({
           </button>
         </section>
       ) : floor.length > 0 ? (
-        <Group title="Floor" aside={`${floorDone}/${floor.length}`}>
+        <Group title="Floor" aside={`${floorDone}/${floor.length}`} listRef={floorList}>
           {floor.map((item) => (
             <Row
               key={item.key}
@@ -664,10 +669,13 @@ function Legend({
 function Group({
   title,
   aside,
+  listRef,
   children,
 }: {
   title: string;
   aside?: string;
+  /** For moving focus to the list when it has just been revealed. */
+  listRef?: React.Ref<HTMLDivElement>;
   children: React.ReactNode;
 }) {
   return (
@@ -678,7 +686,13 @@ function Group({
           <span className="font-display text-sm font-medium tabular-nums text-muted">{aside}</span>
         ) : null}
       </div>
-      <div className="card divide-y divide-hairline overflow-hidden">{children}</div>
+      <div
+        ref={listRef}
+        tabIndex={listRef ? -1 : undefined}
+        className="card divide-y divide-hairline overflow-hidden outline-none"
+      >
+        {children}
+      </div>
     </section>
   );
 }

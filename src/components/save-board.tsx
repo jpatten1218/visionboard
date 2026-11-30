@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * Hands over the board as a picture sized for a lock screen. Where the
@@ -12,6 +12,11 @@ export function SaveBoard() {
   const [state, setState] = useState<"idle" | "working" | "failed">("idle");
   // Set when the picture is shown in place, to be saved by hand.
   const [picture, setPicture] = useState<string | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    if (picture && dialog.current && !dialog.current.open) dialog.current.showModal();
+  }, [picture]);
 
   async function save() {
     setState("working");
@@ -46,34 +51,39 @@ export function SaveBoard() {
 
   return (
     <>
-      {picture ? (
-        <div
-          role="dialog"
-          aria-label="The board as a picture"
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-black/85 p-6 backdrop-blur-md"
-        >
-          {/* A generated blob, not a file the image optimiser can fetch. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={picture}
-            alt="Your vision board"
-            className="max-h-[70dvh] w-auto rounded-3xl shadow-float"
-          />
-          <p className="text-center text-sm font-medium text-white text-pretty">
-            Press and hold the picture, then save it and set it as your lock screen.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              URL.revokeObjectURL(picture);
-              setPicture(null);
-            }}
-            className="pressable min-h-12 rounded-full bg-white px-8 text-[15px] font-semibold text-black"
-          >
-            Done
-          </button>
-        </div>
-      ) : null}
+      {/* A native dialog: it sits above the whole page whatever the page is
+          doing, takes the focus, and closes on Escape. */}
+      <dialog
+        ref={dialog}
+        aria-label="The board as a picture"
+        onClose={() => {
+          if (picture) URL.revokeObjectURL(picture);
+          setPicture(null);
+        }}
+        className="m-0 h-dvh max-h-none w-screen max-w-none bg-black/85 p-6 backdrop-blur-md backdrop:bg-black/60"
+      >
+        {picture ? (
+          <div className="flex h-full flex-col items-center justify-center gap-4">
+            {/* A generated blob, not a file the image optimiser can fetch. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={picture}
+              alt="Your vision board"
+              className="max-h-[70dvh] w-auto rounded-3xl shadow-float"
+            />
+            <p className="text-center text-sm font-medium text-white text-pretty">
+              Press and hold the picture, then save it and set it as your lock screen.
+            </p>
+            <button
+              type="button"
+              onClick={() => dialog.current?.close()}
+              className="pressable min-h-12 rounded-full bg-white px-8 text-[15px] font-semibold text-black"
+            >
+              Done
+            </button>
+          </div>
+        ) : null}
+      </dialog>
       <SaveButton state={state} onSave={save} />
     </>
   );

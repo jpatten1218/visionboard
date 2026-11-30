@@ -68,6 +68,8 @@ export type WeekStanding = {
   target: number;
   doneToday: boolean;
   met: boolean;
+  /** The target can still be reached in the days the week has left. */
+  reachable: boolean;
   /**
    * The day is needed to still reach the target: as many left to do as days
    * left to do them in. Until then the habit is an offer, not an ask — which
@@ -92,19 +94,27 @@ export function weekStanding(
   for (const met of metDays) if (met >= weekStart && met < day) before += 1;
   const doneToday = metDays.has(day);
   const done = before + (doneToday ? 1 : 0);
-  const daysLeft = daysBetween(day, weekEnd) + 1;
+  // Days it can still happen on: from this one to Sunday, less any day off
+  // and any day after the habit ends.
+  let daysLeft = 0;
+  for (let offset = 0; offset <= daysBetween(day, weekEnd); offset++) {
+    const candidate = shift(day, offset);
+    if (inRange(habit, candidate) && !rest.has(candidate)) daysLeft += 1;
+  }
 
   return {
     done,
     target,
     doneToday,
     met: done >= target,
+    reachable: target - before <= daysLeft,
     needed:
       inRange(habit, day) &&
       // A habit added mid-week is not owed a full week's worth by Sunday.
       habit.started_on <= weekStart &&
       !rest.has(day) &&
       before < target &&
+      daysLeft > 0 &&
       target - before >= daysLeft,
   };
 }

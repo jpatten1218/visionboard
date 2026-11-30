@@ -152,6 +152,7 @@ export default async function SeasonPage() {
           </Sheet>
         ) : (
           <form action={startSeason} className="text-center">
+            <input type="hidden" name="season_name" value={season.name ?? ""} />
             <ConfirmButton
               confirm="Tap again to restart"
               className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
@@ -165,8 +166,8 @@ export default async function SeasonPage() {
       {report.past.length > 0 ? (
         <Section title="Earlier seasons">
           <ul className="card divide-y divide-hairline">
-            {report.past.map((past) => (
-              <li key={past.start} className="px-4 py-3">
+            {report.past.map((past, index) => (
+              <li key={`${past.start}-${index}`} className="px-4 py-3">
                 <p className="font-medium">
                   {past.name ?? "Season"}{" "}
                   <span className="font-normal text-muted">

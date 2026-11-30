@@ -169,7 +169,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
               .join(" · ") || null,
           nudge:
             habit.standing?.needed && isToday
-              ? `Today keeps the week at ${habit.standing.target}`
+              ? habit.standing.reachable
+                ? `Today keeps the week at ${habit.standing.target}`
+                : // Too late for the full number; one today is still one more.
+                  "One today still counts for the week"
               : secondAsk(habit.id, null),
           count: habit.todayCount,
           target: habit.target_per_day,

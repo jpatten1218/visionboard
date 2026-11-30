@@ -26,6 +26,19 @@ const GRADIENTS: Record<number, [string, string]> = {
 };
 
 /**
+ * Text for the picture: kept to a length that fits, and without emoji —
+ * drawing those means fetching a font from elsewhere mid-render, and one
+ * failed fetch would cost the whole image.
+ */
+function fit(text: string, max: number): string {
+  const plain = text
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
+}
+
+/**
  * The board as a picture, sized for a lock screen.
  *
  * The method this app is built on argues for daily contact with the life
@@ -48,8 +61,11 @@ export async function GET() {
     readFile(join(process.cwd(), "assets/fonts/Outfit-SemiBold.ttf")),
     readFile(join(process.cwd(), "assets/fonts/Outfit-Bold.ttf")),
   ]);
-  const northStar = journal.get(NORTH_STAR_KEY) ?? "";
-  const goals = focus.slice(0, FOCUS_CAP);
+  const northStar = fit(journal.get(NORTH_STAR_KEY) ?? "", 120);
+  // Everything in focus is on the picture, even when that is one more than
+  // the cap; the cards get shorter rather than a goal going missing.
+  const goals = focus.slice(0, FOCUS_CAP + 1);
+  const cardHeight = goals.length > FOCUS_CAP ? 250 : 330;
   const floor = today.atomic.slice(0, 5);
 
   return new ImageResponse(
@@ -102,7 +118,7 @@ export async function GET() {
               style={{
                 display: "flex",
                 position: "relative",
-                height: 330,
+                height: cardHeight,
                 borderRadius: 56,
                 overflow: "hidden",
                 backgroundImage: `linear-gradient(135deg, ${from}, ${to})`,
@@ -114,16 +130,23 @@ export async function GET() {
                   src={goal.imageUrl}
                   alt=""
                   width={WIDTH - 144}
-                  height={330}
-                  style={{ position: "absolute", inset: 0, objectFit: "cover" }}
+                  height={cardHeight}
+                  style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }}
                 />
               ) : null}
               <div
                 style={{
+                  // Each edge named: the renderer does not read `inset`, and
+                  // without the scrim white type sits straight on the photo.
                   position: "absolute",
-                  inset: 0,
+                  top: 0,
+                  right: 0,
+                  bottom: 0,
+                  left: 0,
                   display: "flex",
-                  backgroundImage: "linear-gradient(180deg, rgba(0,0,0,0) 20%, rgba(0,0,0,0.72))",
+                  backgroundImage: goal.imageUrl
+                    ? "linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.45) 45%, rgba(0,0,0,0.85) 100%)"
+                    : "linear-gradient(180deg, rgba(0,0,0,0) 30%, rgba(0,0,0,0.5) 100%)",
                 }}
               />
               <div
@@ -136,8 +159,15 @@ export async function GET() {
                   flexDirection: "column",
                 }}
               >
-                <div style={{ display: "flex", fontSize: 58, fontWeight: 700, lineHeight: 1.1 }}>
-                  {goal.title}
+                <div
+                  style={{
+                    display: "flex",
+                    fontSize: goal.title.length > 26 ? 46 : 58,
+                    fontWeight: 700,
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {fit(goal.title, 52)}
                 </div>
                 {progress ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 24, marginTop: 20 }}>
@@ -197,7 +227,7 @@ export async function GET() {
                   fontWeight: 600,
                 }}
               >
-                {item.title}
+                {fit(item.title, 28)}
               </div>
             ))}
           </div>

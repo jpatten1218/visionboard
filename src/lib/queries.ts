@@ -93,7 +93,9 @@ async function habitDaysByGoal(): Promise<Map<string, string[]>> {
   for (const log of logs) {
     const habit = byHabit.get(log.habit_id);
     if (!habit || log.count < habit.target_per_day) continue;
-    days.set(habit.goal_id, [...(days.get(habit.goal_id) ?? []), log.logged_on]);
+    const list = days.get(habit.goal_id);
+    if (list) list.push(log.logged_on);
+    else days.set(habit.goal_id, [log.logged_on]);
   }
   return days;
 }

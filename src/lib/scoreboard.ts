@@ -321,8 +321,8 @@ export type WeekReview = {
   kept: { id: string; title: string; done: boolean }[];
   /** The Monday the review plans for: the week after the one it closes. */
   planWeek: string;
-  /** Steps already committed to for that week. */
-  planned: string[];
+  /** Steps already committed to for that week, finished ones included. */
+  planned: { id: string; title: string; done: boolean }[];
   /**
    * The rule written when last week was closed — "when X, I will Y" — which
    * is the one this week is being run on.
@@ -478,7 +478,12 @@ export async function getWeekReview(timeZone: string, week?: string): Promise<We
   // A named week wins, so that the week just closed can still be looked at
   // (and shared) after closing it has moved the default on to the next.
   const named =
-    week && /^\d{4}-\d{2}-\d{2}$/.test(week) && weekStartOf(week) === week && week <= thisWeek
+    week &&
+    /^\d{4}-\d{2}-\d{2}$/.test(week) &&
+    // A well-shaped string can still name no day ("2026-13-45").
+    !Number.isNaN(Date.parse(`${week}T00:00:00Z`)) &&
+    weekStartOf(week) === week &&
+    week <= thisWeek
       ? week
       : null;
   const weekStart = named ?? (lookBack ? lastWeek : thisWeek);
@@ -500,59 +505,73 @@ export async function getWeekReview(timeZone: string, week?: string): Promise<We
   const review = reviewed(weekStart);
   const planWeek = nextDay(weekEnd);
 
-  // What kept not happening. Only a finished week is judged, only on days
-  // that were asked for, and never a paused day.
+  // What kept not happening. Only a whole week is judged — all seven days
+  // in — only on days that were asked for, and never a paused day. A week
+  // still running, or one spent resting, has nothing to answer for.
   const rest = restDaysOf(history.pauses);
   const judged = weekDays.length === 7 ? weekDays.filter((day) => !rest.has(day)) : [];
   const floorDone = new Set(history.completions.map((row) => `${row.goal_id}|${row.completed_on}`));
-  const metDays = (habitId: string, perDay: number) =>
-    new Set(
-      history.logs
-        .filter((row) => row.habit_id === habitId && row.count >= perDay)
-        .map((row) => row.logged_on),
-    );
-  const slipping: Slipping[] = [
-    ...history.goals
-      .filter(
-        (goal) => goal.tier === "atomic" && goal.status === "active" && goal.one_off_on === null,
-      )
-      .map((goal): Slipping => {
-        const days = judged.filter((day) => localDateOf(goal.created_at, timeZone) <= day);
-        return {
-          kind: "floor",
-          id: goal.id,
-          title: goal.title,
-          done: days.filter((day) => floorDone.has(`${goal.id}|${day}`)).length,
-          asked: days.length,
-          small: goal.floor,
-          weekly: null,
-        };
-      }),
-    ...history.habits
-      .filter((habit) => habit.archived_at === null && habit.started_on <= weekStart)
-      .map((habit): Slipping => {
-        const met = metDays(habit.id, habit.target_per_day);
-        const flex = flexTarget(habit);
-        const days = judged.filter((day) => (flex === null ? isDueOn(habit, day) : true));
-        return {
-          kind: "habit",
-          id: habit.id,
-          title: habit.name,
-          done: days.filter((day) => met.has(day)).length,
-          asked: flex ?? days.length,
-          small: null,
-          weekly: flex,
-        };
-      }),
-  ]
-    .filter((item) =>
-      item.weekly === null
-        ? item.asked - item.done >= SLIPPED_BY
-        : // A times-a-week habit has slipped when it did not happen at all.
-          item.weekly >= 2 && item.done === 0,
-    )
-    .sort((a, b) => b.asked - b.done - (a.asked - a.done))
-    .slice(0, 2);
+  const perDay = new Map(history.habits.map((habit) => [habit.id, habit.target_per_day]));
+  const metByHabit = new Map<string, Set<string>>();
+  for (const row of history.logs) {
+    if (row.count < (perDay.get(row.habit_id) ?? Infinity)) continue;
+    const met = metByHabit.get(row.habit_id) ?? new Set<string>();
+    met.add(row.logged_on);
+    metByHabit.set(row.habit_id, met);
+  }
+  const none = new Set<string>();
+  const slipping: Slipping[] =
+    judged.length === 0
+      ? []
+      : [
+          ...history.goals
+            .filter(
+              (goal) =>
+                goal.tier === "atomic" && goal.status === "active" && goal.one_off_on === null,
+            )
+            .map((goal): Slipping => {
+              const days = judged.filter((day) => localDateOf(goal.created_at, timeZone) <= day);
+              return {
+                kind: "floor",
+                id: goal.id,
+                title: goal.title,
+                done: days.filter((day) => floorDone.has(`${goal.id}|${day}`)).length,
+                asked: days.length,
+                small: goal.floor,
+                weekly: null,
+              };
+            }),
+          ...history.habits
+            .filter(
+              (habit) =>
+                habit.archived_at === null &&
+                habit.started_on <= weekStart &&
+                // One that stopped during the week was not asked for all of it.
+                (habit.ends_on === null || habit.ends_on >= weekEnd),
+            )
+            .map((habit): Slipping => {
+              const met = metByHabit.get(habit.id) ?? none;
+              const flex = flexTarget(habit);
+              const days = judged.filter((day) => (flex === null ? isDueOn(habit, day) : true));
+              return {
+                kind: "habit",
+                id: habit.id,
+                title: habit.name,
+                done: days.filter((day) => met.has(day)).length,
+                asked: flex ?? days.length,
+                small: null,
+                weekly: flex,
+              };
+            }),
+        ]
+          .filter((item) =>
+            item.weekly === null
+              ? item.asked - item.done >= SLIPPED_BY
+              : // A times-a-week habit has slipped when it did not happen at all.
+                item.weekly >= 2 && item.done === 0,
+          )
+          .sort((a, b) => b.asked - b.done - (a.asked - a.done))
+          .slice(0, 2);
   // Worth prompting for at the weekend, or early the next week if it was
   // missed — but only for a week in which something actually happened.
   const due = review === null && (lookBack || weekday >= 5) && days.some((day) => day.active);
@@ -574,9 +593,10 @@ export async function getWeekReview(timeZone: string, week?: string): Promise<We
       .filter((goal) => goal.committed_week === weekStart && goal.status !== "archived")
       .map((goal) => ({ id: goal.id, title: goal.title, done: goal.status === "done" })),
     planWeek,
+    // Done ones included: a commitment kept is still a commitment made.
     planned: history.goals
-      .filter((goal) => goal.committed_week === planWeek && goal.status === "active")
-      .map((goal) => goal.id),
+      .filter((goal) => goal.committed_week === planWeek && goal.status !== "archived")
+      .map((goal) => ({ id: goal.id, title: goal.title, done: goal.status === "done" })),
     rule: reviewed(lastWeek)?.next_change ?? null,
     past: reviews.filter((row) => row.week_start !== weekStart),
     due,

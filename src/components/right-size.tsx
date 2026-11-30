@@ -7,7 +7,10 @@ const CHIP =
 
 /** What a habit named like this is most likely to be, as a starting answer. */
 function guess(name: string): string {
-  return /work ?out|run|bike|ride|lift|strength|gym|swim|sauna|plunge|yoga|hike|train/i.test(name)
+  // Whole words: "Prune inbox" and "Brunch" are not runs.
+  return /\b(work ?out|run|bike|ride|lift|strength|gym|swim|sauna|plunge|yoga|hike|train(ing)?)\b/i.test(
+    name,
+  )
     ? "3"
     : "daily";
 }
