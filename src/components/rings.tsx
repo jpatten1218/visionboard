@@ -61,7 +61,9 @@ export function Rings({
                 fill="none"
                 stroke={ring.color}
                 strokeWidth={stroke}
-                strokeLinecap="round"
+                // A closed ring has no ends: round caps on a full circle
+                // overlap at twelve o'clock and show as a seam.
+                strokeLinecap={fraction >= 1 ? "butt" : "round"}
                 strokeDasharray={circumference}
                 strokeDashoffset={circumference * (1 - fraction)}
                 // A round cap draws a dot even at zero length; hide the arc

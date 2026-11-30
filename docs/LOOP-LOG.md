@@ -1184,3 +1184,67 @@ scolding lines").
 
 Verified: 140 end-to-end checks on a production build, including setting a
 goal down from the review and finding it shelved when the week closes.
+
+### Independent review (after loop 34)
+
+Two reviewers who had not built any of it looked at the app as it stood
+after loop 34: one scored the product and interface, one hunted bugs in the
+nine loops since the checkpoint.
+
+| Category | Checkpoint 1 | After loop 34 |
+| --- | --- | --- |
+| Effectiveness | 5 | **6.5** |
+| Simplicity | 5 | **6** |
+| UI | 6 | **7** |
+
+The app's score is the lowest of the three: **6**. What they said still
+separates it from a 10, and what loops 36 to 50 work from:
+
+- **Effectiveness.** Two definitions of a won day (the run counts one tick;
+  the scoreboard said "won" only at a full floor). Existing items never got
+  cues or bad-day versions. The level counts daily ticks, which contradicts
+  "nothing is awarded for a tap". Nothing anchors the weekly review. A day
+  can be held for weeks with no goal moving.
+- **Simplicity.** Too many words for the same act (shelve, set down, not
+  now, waiting, drop, let go, archive). The same count printed three times.
+  Back goes to a fixed parent rather than where you came from. The dream
+  board has five sections. The review is not a focused flow.
+- **UI.** The lock-screen picture is partly unreadable. The score card was
+  a widget rather than the screen. Covers without photos are
+  interchangeable. Twenty-six type sizes. Locked badges vanish in the dark
+  theme; text ghosts through the bars.
+- **The game.** "A good scoreboard for showing up, not yet a game for
+  hitting goals": make the week the level you play, move the level onto
+  goal movement, and put reserves and the next rung on Today as objects.
+
+The bug hunt found eighteen defects, two serious; they are fixed in the
+commit after loop 36 and listed there.
+
+### Loop 36 — one definition of the day, and a scoreboard that is the screen
+
+Research this loop: the reviewers' first finding in each category; Apple
+Fitness for a ring that is the screen rather than a widget on it; and the
+rule this app already states — a day counts if anything at all was done.
+
+- **Effectiveness — one definition of a day.** The run has always counted a
+  day on its first tick, but the scoreboard only said "won" when every
+  floor item was done — rare on a floor of five. Now they agree: nothing
+  done reads "Floor first — one tap and today counts"; one tick reads "2 to
+  go — today counts already, now hold the floor"; a held floor points past
+  itself, "now the one thing that moves a goal", instead of declaring the
+  day won with no goal touched. (E1, E3, E5)
+- **Simplicity — each count said once, and what is open comes first.** The
+  folded floor no longer repeats the count the scoreboard shows; a goal's
+  cover carries steps done only until the goal has a number of its own, and
+  the Steps heading no longer repeats it. Floor rows still open lead the
+  list, in an order fixed when the screen opens so a row never jumps from
+  under a finger. The notices above the scoreboard are one line each. (S2,
+  S8)
+- **UI — the scoreboard is the screen.** The rings are larger and centred,
+  the state is a headline beneath them, and the three counts are tiles
+  under that. A closed ring no longer shows a seam at twelve o'clock, and
+  the held state — a thicker ember edge and a glow from the top — reads in
+  the light theme as well as the dark. The first thing to tick is still on
+  the first screen. (U2, U5)
+
+Verified: 140 end-to-end checks on a production build.

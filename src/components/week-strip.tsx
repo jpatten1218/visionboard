@@ -25,7 +25,7 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
     <nav
       aria-label="Recent days"
       dir="rtl"
-      className="no-scrollbar @container -mx-4 mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4"
+      className="no-scrollbar @container -mx-4 mb-3 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4"
       // Earlier days fade out at the edge instead of being cut by it: a hint
       // that the row scrolls, not a ring that looks sliced.
       style={{

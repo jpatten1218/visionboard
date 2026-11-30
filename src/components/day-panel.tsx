@@ -143,6 +143,9 @@ export function DayPanel({
   // A floor already held when the screen opens is folded to one line: it is
   // done, and what is still open should not be a scroll away. Held by a tap
   // just now, it stays open — nothing collapses under a finger.
+  const [openFirst] = useState(
+    () => new Map(items.map((item, index) => [item.key, (isDone(item) ? 1000 : 0) + index])),
+  );
   const [floorFolded, setFloorFolded] = useState(() => {
     const floorItems = items.filter((item) => item.kind === "floor");
     return floorItems.length > 1 && floorItems.every(isDone);
@@ -234,7 +237,7 @@ export function DayPanel({
       celebrate({
         size: "burst",
         title: "Floor held",
-        detail: "The day is won. The rest is ceiling.",
+        detail: "Everything from here is extra.",
       });
     } else if (weekMet) {
       celebrate({
@@ -271,7 +274,12 @@ export function DayPanel({
     });
   }
 
-  const floor = optimistic.filter((item) => item.kind === "floor");
+  // What is still open leads, so the next thing to do is on the first
+  // screen. The order is fixed when the screen opens: a row never jumps away
+  // from the finger that just ticked it.
+  const floor = optimistic
+    .filter((item) => item.kind === "floor")
+    .sort((a, b) => (openFirst.get(a.key) ?? 0) - (openFirst.get(b.key) ?? 0));
   const habits = optimistic.filter((item) => item.kind === "habit");
   const extras = optimistic.filter((item) => item.kind === "extra");
 
@@ -312,6 +320,7 @@ export function DayPanel({
   const status = statusLine({
     floorDone,
     floorTotal: floor.length,
+    anyDone: closed > 0,
     habitsLeft: habitsAsked.length - habitsDone,
     workLeft: work.total - work.done,
     workTotal: work.total,
@@ -327,8 +336,8 @@ export function DayPanel({
       <section
         // The card itself changes when the floor is held: the day has a won
         // state you can see without reading a number.
-        className={`card relative overflow-hidden p-5 transition-shadow duration-500 ${
-          floorHeld ? "ring-1 ring-accent/40" : ""
+        className={`card relative overflow-hidden px-4 pb-3.5 pt-5 transition-shadow duration-500 ${
+          floorHeld ? "ring-2 ring-accent/45" : ""
         }`}
         aria-label="Today's score"
         data-closed={closed}
@@ -341,17 +350,17 @@ export function DayPanel({
             className="animate-rise pointer-events-none absolute inset-0"
             style={{
               background:
-                "radial-gradient(110% 100% at 0% 0%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 62%)",
+                "radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--accent) 24%, transparent), transparent 68%)",
             }}
           />
         ) : null}
-        <div className="relative flex items-center gap-5">
-          <Rings rings={rings} size={156} stroke={12}>
+        <div className="relative flex flex-col items-center text-center">
+          <Rings rings={rings} size={176} stroke={14} gap={4}>
             {floorHeld ? (
               <div className="grid place-items-center">
                 <svg
                   viewBox="0 0 24 24"
-                  className="animate-pop h-9 w-9"
+                  className="animate-pop h-11 w-11"
                   fill="none"
                   stroke={everything ? "var(--gold)" : "var(--accent)"}
                   strokeWidth="3.2"
@@ -367,33 +376,30 @@ export function DayPanel({
               </div>
             ) : (
               <div>
-                <p className="font-display text-[2.25rem] font-bold leading-none tabular-nums">
+                <p className="font-display text-[2.5rem] font-bold leading-none tabular-nums">
                   {closed}
                 </p>
-                <p className="mt-0.5 text-[11px] font-medium leading-none text-muted">of {asked}</p>
+                <p className="mt-1 text-[13px] font-medium leading-none text-muted">of {asked}</p>
               </div>
             )}
           </Rings>
 
-          <div className="min-w-0 flex-1">
-            <p className="font-display text-[1.375rem] font-bold leading-tight tracking-tight text-balance">
-              {status.head}
-            </p>
-            <p className="mt-1 text-[13px] font-medium leading-snug text-muted text-pretty">
-              {status.sub}
-            </p>
-            <ul className="mt-3 space-y-1.5">
-              <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
-              <Legend color="var(--calm)" label="Big 3" done={work.done} total={work.total} />
-              <Legend
-                color="var(--good)"
-                label="Habits"
-                done={habitsDone}
-                total={habitsAsked.length}
-                clear={habitsClear}
-              />
-            </ul>
-          </div>
+          <p className="mt-3 font-display text-2xl font-bold leading-tight tracking-tight text-balance">
+            {status.head}
+          </p>
+          <p className="mt-1 text-[15px] leading-snug text-muted text-pretty">{status.sub}</p>
+
+          <ul className="mt-3 grid w-full grid-cols-3 gap-2">
+            <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
+            <Legend color="var(--calm)" label="Big 3" done={work.done} total={work.total} />
+            <Legend
+              color="var(--good)"
+              label="Habits"
+              done={habitsDone}
+              total={habitsAsked.length}
+              clear={habitsClear}
+            />
+          </ul>
         </div>
       </section>
 
@@ -429,9 +435,6 @@ export function DayPanel({
               <span className="mt-0.5 block truncate text-[13px] text-muted">
                 {floor.map((item) => item.title).join(" · ")}
               </span>
-            </span>
-            <span className="shrink-0 font-display text-sm font-medium tabular-nums text-muted">
-              {floorDone}/{floor.length}
             </span>
             <svg
               viewBox="0 0 24 24"
@@ -592,9 +595,15 @@ export function DayPanel({
   );
 }
 
+/**
+ * Where the day stands, in the app's one definition of a day: it counts the
+ * moment anything is done; the floor is what holds it; and past the floor,
+ * the thing worth doing is something that moves a goal.
+ */
 function statusLine({
   floorDone,
   floorTotal,
+  anyDone,
   habitsLeft,
   workLeft,
   workTotal,
@@ -602,6 +611,8 @@ function statusLine({
 }: {
   floorDone: number;
   floorTotal: number;
+  /** Anything at all is ticked: the day already counts. */
+  anyDone: boolean;
   habitsLeft: number;
   workLeft: number;
   workTotal: number;
@@ -610,14 +621,15 @@ function statusLine({
   if (!isToday) return { head: "A day gone by", sub: "It counts where it happened." };
   if (floorTotal === 0)
     return { head: "Set a floor", sub: "One thing you do even on the worst day." };
-  if (floorDone === 0) return { head: "Floor first", sub: "One tap starts the day." };
   if (floorDone < floorTotal) {
     const left = floorTotal - floorDone;
-    return { head: `${left} to go`, sub: "On the floor. Keep it small." };
+    return anyDone
+      ? { head: `${left} to go`, sub: "Today counts already. Now hold the floor." }
+      : { head: "Floor first", sub: "One tap and today counts." };
   }
-  if (habitsLeft > 0 || workLeft > 0)
-    return { head: "Floor held", sub: "The day is won. The rest is ceiling." };
   if (workTotal === 0) return { head: "Floor held", sub: "Now pick one thing that moves a goal." };
+  if (workLeft > 0) return { head: "Floor held", sub: "Now the one thing that moves a goal." };
+  if (habitsLeft > 0) return { head: "Floor held", sub: "A goal moved today. The rest is extra." };
   return { head: "Every ring closed", sub: "That's the day." };
 }
 
@@ -636,15 +648,14 @@ function Legend({
   clear?: boolean;
 }) {
   return (
-    <li className="flex items-center gap-2 text-[13px]">
-      <span
-        aria-hidden
-        className="h-2.5 w-2.5 shrink-0 rounded-full"
-        style={{ background: color }}
-      />
-      <span className="min-w-0 flex-1 text-muted">{label}</span>
-      <span className="font-display font-semibold tabular-nums">
-        {clear ? "On track" : total === 0 ? "–" : `${done}/${total}`}
+    <li className="rounded-2xl bg-surface-sunk px-2 py-2">
+      <span className="block font-display text-[17px] font-bold leading-none tabular-nums">
+        {clear ? "✓" : total === 0 ? "–" : `${done}/${total}`}
+      </span>
+      <span className="mt-1.5 flex items-center justify-center gap-1.5 text-[12px] font-medium text-muted">
+        <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: color }} />
+        {label}
+        {clear ? <span className="sr-only">: on track</span> : null}
       </span>
     </li>
   );

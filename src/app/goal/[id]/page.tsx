@@ -175,18 +175,19 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
               </h1>
               {/* The goal's own number leads when it has one; steps done is
                   the stand-in until then. */}
-              {measure || steps.length > 0 ? (
+              {/* The goal's own number has a card of its own just below, so
+                  the cover carries steps done only until it has one — each
+                  count is said once. */}
+              {!measure && steps.length > 0 ? (
                 <div className="mt-3 flex items-center gap-3">
                   <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
                     <span
                       className="block h-full rounded-full bg-white transition-[width] duration-700"
-                      style={{
-                        width: `${(measure ? measure.fraction : done / steps.length) * 100}%`,
-                      }}
+                      style={{ width: `${(done / steps.length) * 100}%` }}
                     />
                   </div>
                   <span className="font-display text-sm font-bold tabular-nums text-white">
-                    {measure ? `${measure.value}/${measure.target}` : `${done}/${steps.length}`}
+                    {done}/{steps.length} steps
                   </span>
                 </div>
               ) : null}
@@ -219,7 +220,8 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
           </p>
         ) : null}
 
-        <Section title="Steps" aside={steps.length > 0 ? `${done}/${steps.length}` : undefined}>
+        {/* No count here: the cover's bar already says how many are done. */}
+        <Section title="Steps">
           <StepList steps={steps} />
 
           {live ? (

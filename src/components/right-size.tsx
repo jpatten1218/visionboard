@@ -24,33 +24,15 @@ export function RightSize({ habits }: { habits: { id: string; name: string }[] }
   return (
     <Sheet
       title="Right-size the week"
-      triggerClassName="card pressable mb-4 flex w-full items-center gap-3.5 px-4 py-3.5 text-left"
+      // One line, not a card: it sits above the scoreboard and should not
+      // push the day's list off the screen.
+      triggerClassName="card pressable mb-3 flex min-h-12 w-full items-center gap-3 rounded-full px-4 py-2 text-left"
       trigger={
         <>
-          <span
-            aria-hidden
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
-            style={{ background: "linear-gradient(135deg, var(--cat-3), var(--cat-3-b))" }}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 7h16M7 12h10M10 17h4" />
-            </svg>
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold leading-tight">
-              {habits.length} habits ask every day
-            </span>
-            <span className="mt-0.5 block text-sm text-muted text-pretty">
-              Give each its real number. One minute.
-            </span>
+          <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
+          <span className="min-w-0 flex-1 truncate text-[15px]">
+            <span className="font-semibold">{habits.length} habits ask every day.</span>{" "}
+            <span className="text-muted">Give each its number</span>
           </span>
           <svg
             viewBox="0 0 24 24"

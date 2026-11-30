@@ -290,30 +290,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
       {notice === "rightsize" ? (
         <RightSize habits={oversized.map((habit) => ({ id: habit.id, name: habit.name }))} />
       ) : notice === "review" ? (
-        <Link href="/review" className="card pressable mb-4 flex items-center gap-3.5 px-4 py-3.5">
-          <span
-            aria-hidden
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
-            style={{
-              background: "linear-gradient(135deg, var(--cat-1), var(--cat-1-b))",
-            }}
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4" />
-            </svg>
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold leading-tight">Close out the week</span>
-            <span className="mt-0.5 block text-sm text-muted">
-              {week.score !== null ? `${week.score}% · ` : ""}wins first, ten minutes
+        <Link
+          href="/review"
+          className="card pressable mb-3 flex min-h-12 items-center gap-3 rounded-full px-4 py-2"
+        >
+          <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-calm" />
+          <span className="min-w-0 flex-1 truncate text-[15px]">
+            <span className="font-semibold">Close out the week.</span>{" "}
+            <span className="text-muted">
+              {week.score !== null ? `${week.score}% · ` : ""}five minutes, wins first
             </span>
           </span>
           <svg
@@ -418,6 +403,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
       ) : null}
 
       <DayPanel
+        // A different day is a different panel: what was folded or ordered
+        // for one day says nothing about another.
+        key={today}
         items={items}
         day={today}
         isToday={isToday}
