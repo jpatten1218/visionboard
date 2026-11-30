@@ -46,7 +46,7 @@ export function TileRow({ tiles }: { tiles: Tile[] }) {
         return (
           <li key={tile.label} className="card px-3.5 py-3">
             <p
-              className={`font-display text-2xl font-bold leading-none tabular-nums ${alert ? "text-gold" : ""}`}
+              className={`font-display text-2xl font-bold leading-none tabular-nums ${alert ? "text-foreground" : ""}`}
             >
               {tile.display ?? tile.value}
             </p>

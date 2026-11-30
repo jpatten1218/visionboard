@@ -25,3 +25,10 @@ export const RIGHT_SIZED_KEY = "right_sized";
  * focus. More than that is a list, not a commitment.
  */
 export const WEEK_COMMITMENTS = 3;
+
+/**
+ * Journal keys for the one person the week is sent to: a name, and
+ * optionally the number a message to them should be addressed to.
+ */
+export const PARTNER_NAME_KEY = "week_partner_name";
+export const PARTNER_PHONE_KEY = "week_partner_phone";

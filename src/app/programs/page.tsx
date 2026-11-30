@@ -257,7 +257,7 @@ function ProgramCard({
             {program.name}
           </span>
           <span
-            className={`mt-0.5 block text-[13px] ${idle || overrun !== null ? "text-gold" : "text-muted"}`}
+            className={`mt-0.5 block text-[13px] ${idle || overrun !== null ? "font-medium text-foreground" : "text-muted"}`}
           >
             {program.provider ? `${program.provider} · ` : ""}
             {summarise(program, overrun)}

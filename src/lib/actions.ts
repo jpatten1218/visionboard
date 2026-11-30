@@ -27,7 +27,13 @@ import { getAvoidanceBoard, getToday } from "@/lib/queries";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
-import { NORTH_STAR_KEY, RIGHT_SIZED_KEY, WEEK_COMMITMENTS } from "@/lib/workbook";
+import {
+  NORTH_STAR_KEY,
+  PARTNER_NAME_KEY,
+  PARTNER_PHONE_KEY,
+  RIGHT_SIZED_KEY,
+  WEEK_COMMITMENTS,
+} from "@/lib/workbook";
 
 const A_YEAR = 60 * 60 * 24 * 365;
 
@@ -1345,6 +1351,18 @@ export async function saveJournalEntry(promptKey: string, response: string) {
     );
   assertOk("Saving the journal entry", error);
   refresh();
+}
+
+/**
+ * Names the one person the week is sent to. A phone number is optional: with
+ * one, "send" opens a message already addressed to them.
+ */
+export async function saveWeekPartner(formData: FormData) {
+  const name = (text(formData.get("partner_name")) ?? "").slice(0, 60);
+  // Digits and a leading plus only — it ends up in a link.
+  const phone = (text(formData.get("partner_phone")) ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+  await saveJournalEntry(PARTNER_NAME_KEY, name);
+  await saveJournalEntry(PARTNER_PHONE_KEY, name ? phone : "");
 }
 
 /** The identity statement, saved from a form rather than on blur. */

@@ -57,7 +57,7 @@ export function StravaLinkSelect({
         >
           <option value="">Nothing</option>
           {goals.length > 0 ? (
-            <optgroup label="Non-negotiables">
+            <optgroup label="Floor">
               {goals.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}

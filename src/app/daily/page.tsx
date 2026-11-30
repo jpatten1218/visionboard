@@ -85,7 +85,7 @@ export default async function DailyPage() {
                   trigger={
                     <Row
                       title={goal.title}
-                      note={[goal.cue, goal.floor ? `Floor: ${goal.floor}` : null]
+                      note={[goal.cue, goal.floor ? `Bad day: ${goal.floor}` : null]
                         .filter(Boolean)
                         .join(" · ")}
                       missing={!goal.cue ? "Add a when" : null}

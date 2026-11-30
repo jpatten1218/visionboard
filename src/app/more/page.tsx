@@ -4,7 +4,7 @@ import { PauseSetting } from "@/components/pause-setting";
 import { ReminderSetting } from "@/components/reminder-setting";
 import { Screen } from "@/components/screen";
 import { getTimezone } from "@/lib/dates";
-import { getAvoidanceBoard, getHabits, getMacroStages, getPrograms, getToday } from "@/lib/queries";
+import { getHabits, getPrograms, getToday } from "@/lib/queries";
 import { getMomentum } from "@/lib/scoreboard";
 
 /**
@@ -14,16 +14,12 @@ import { getMomentum } from "@/lib/scoreboard";
  */
 export default async function MorePage() {
   const timeZone = await getTimezone();
-  const [{ atomic }, habits, stages, parked, programs, momentum] = await Promise.all([
+  const [{ atomic }, habits, programs, momentum] = await Promise.all([
     getToday(timeZone),
     getHabits(timeZone),
-    getMacroStages(),
-    getAvoidanceBoard(),
     getPrograms(timeZone),
     getMomentum(timeZone, 1),
   ]);
-
-  const waiting = parked.items.filter((item) => item.promoted_at === null).length;
 
   const rows: Row[] = [
     {
@@ -46,20 +42,6 @@ export default async function MorePage() {
       note: "Directions, life areas, Strava",
       tint: "var(--cat-6)",
       icon: "M12 3a9 9 0 100 18 9 9 0 000-18zm3.5 5.5l-2 5-5 2 2-5 5-2z",
-    },
-    {
-      href: "/dreams",
-      title: "Dream board",
-      note:
-        [
-          stages.dreams.length > 0 ? `${stages.dreams.length} to weigh` : null,
-          stages.shelved.length > 0 ? `${stages.shelved.length} waiting` : null,
-          waiting > 0 ? `${waiting} parked` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ") || "Dreams, shelved goals and parked ideas",
-      tint: "var(--cat-7)",
-      icon: "M12 3l2.2 5.6L20 9.3l-4.4 3.9L17 19l-5-3-5 3 1.4-5.8L4 9.3l5.8-.7z",
     },
     {
       href: "/programs",

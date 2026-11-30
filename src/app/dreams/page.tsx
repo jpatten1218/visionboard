@@ -84,7 +84,7 @@ export default async function DreamBoardPage() {
                   sizes="130px"
                   className={`aspect-square rounded-2xl ${
                     index >= FOCUS_CAP
-                      ? "ring-2 ring-gold ring-offset-2 ring-offset-background"
+                      ? "ring-2 ring-foreground/45 ring-offset-2 ring-offset-background"
                       : ""
                   }`}
                 >

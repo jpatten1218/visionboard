@@ -181,22 +181,22 @@ export function HabitForm({
   );
 }
 
-/** Editing a non-negotiable: what it is, when, and its bad-day version. */
+/** Editing a floor item: what it is, when, and its bad-day version. */
 export function FloorForm({ goal, categories }: { goal: GoalRow; categories: CategoryRow[] }) {
   return (
     <form action={updateGoal} className="space-y-3">
       <input type="hidden" name="id" value={goal.id} />
-      <Field name="title" label="Non-negotiable" defaultValue={goal.title} required />
+      <Field name="title" label="Floor item" defaultValue={goal.title} required />
       <CuePicker defaultValue={goal.cue} required />
       <Field
         name="floor"
-        label="Bad-day version (the floor)"
+        label="Bad-day version"
         defaultValue={goal.floor ?? ""}
         placeholder="Two minutes of it"
       />
       <Field
         name="ceiling"
-        label="Good-day version (the ceiling)"
+        label="Good-day version"
         defaultValue={goal.ceiling ?? ""}
         placeholder="The full session"
       />

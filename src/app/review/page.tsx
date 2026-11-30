@@ -1,13 +1,16 @@
 import Link from "next/link";
 
-import { QUIET_BUTTON } from "@/components/fields";
+import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/fields";
 import { ReviewFlow } from "@/components/review-flow";
 import { Screen, Section } from "@/components/screen";
 import { ShareWeek } from "@/components/share-week";
+import { Sheet } from "@/components/sheet";
+import { saveWeekPartner } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import { daysBetween, getTimezone, todayIn } from "@/lib/dates";
 import { areaIcon } from "@/lib/area-icon";
-import { getCategories, getEvidence, getPyramid } from "@/lib/queries";
+import { getCategories, getEvidence, getJournal, getPyramid } from "@/lib/queries";
+import { PARTNER_NAME_KEY, PARTNER_PHONE_KEY } from "@/lib/workbook";
 import { EXECUTING_AT, IN_THE_GAME_AT, getWeekReview, type WeekReview } from "@/lib/scoreboard";
 
 /** An area with no win for this long is worth a look. */
@@ -61,12 +64,17 @@ function verdict(week: WeekReview): { label: string; tone: string; line: string 
 export default async function ReviewPage({ searchParams }: PageProps<"/review">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
-  const [week, focus, categories, evidence] = await Promise.all([
+  const [week, focus, categories, evidence, journal] = await Promise.all([
     getWeekReview(timeZone, typeof params.week === "string" ? params.week : undefined),
     getPyramid(timeZone),
     getCategories(),
     getEvidence(timeZone, 1000),
+    getJournal(),
   ]);
+  const partner = {
+    name: journal.get(PARTNER_NAME_KEY) ?? "",
+    phone: journal.get(PARTNER_PHONE_KEY) ?? "",
+  };
 
   const closedOut = week.review !== null;
   const editing = !closedOut || params.edit === "1";
@@ -118,6 +126,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           week={week}
           committed={committed}
           underway={underway}
+          partner={partner}
           quiet={quietAreas(categories, evidence, todayIn(timeZone))}
         />
       )}
@@ -228,10 +237,12 @@ function Summary({
   week,
   committed,
   underway,
+  partner,
   quiet,
 }: {
   week: WeekReview;
   underway: boolean;
+  partner: { name: string; phone: string };
   committed: { id: string; title: string; goal: string; color: string }[];
   quiet: ReturnType<typeof quietAreas>;
 }) {
@@ -277,6 +288,8 @@ function Summary({
         Week closed. Next week starts clean.
       </p>
       <ShareWeek
+        name={partner.name || undefined}
+        phone={partner.phone || undefined}
         text={[
           `Week of ${short(week.weekStart)}: ${
             week.score === null ? "" : `${week.score}% of my daily list, `
@@ -290,6 +303,48 @@ function Summary({
           .filter(Boolean)
           .join("\n")}
       />
+      {/* Who it goes to, named once. A week reported to a person is kept
+          more often than a week reported to no one. */}
+      <Sheet
+        title="Who gets your week?"
+        triggerClassName={`${QUIET_BUTTON} mt-2.5`}
+        trigger={partner.name ? `Change who gets it` : "Name the person who gets your week"}
+      >
+        <form action={saveWeekPartner} className="space-y-3 pb-2">
+          <p className="text-[15px] text-muted text-pretty">
+            One person who will ask how it went. Closing a week then opens a message to them,
+            already written.
+          </p>
+          <label className="block">
+            <span className={LABEL_CLASS}>Their name</span>
+            <input
+              name="partner_name"
+              defaultValue={partner.name}
+              placeholder="Sam"
+              autoComplete="off"
+              className={INPUT_CLASS}
+            />
+          </label>
+          <label className="block">
+            <span className={LABEL_CLASS}>Their mobile number (optional)</span>
+            <input
+              name="partner_phone"
+              type="tel"
+              inputMode="tel"
+              defaultValue={partner.phone}
+              placeholder="+1 555 010 0199"
+              autoComplete="off"
+              className={INPUT_CLASS}
+            />
+          </label>
+          <p className="px-1 text-[13px] text-muted text-pretty">
+            With a number, the message opens addressed to them. Clear the name to stop.
+          </p>
+          <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+            Save
+          </button>
+        </form>
+      </Sheet>
       <Link
         href={`/review?week=${week.weekStart}&edit=1`}
         className={`${QUIET_BUTTON} mt-2.5 grid place-items-center`}

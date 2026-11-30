@@ -138,7 +138,7 @@ export function AddSheet({
           {daily === "floor" ? (
             <form action={createGoal} className="space-y-3">
               <input type="hidden" name="tier" value="atomic" />
-              <Input name="title" label="Non-negotiable" placeholder="10-minute walk" />
+              <Input name="title" label="Floor item" placeholder="10-minute walk" />
               <CuePicker required />
               <Input
                 name="floor"

@@ -652,7 +652,7 @@ function Row({
             {item.title}
           </span>
           {!done && item.nudge ? (
-            <span className="mt-0.5 block text-[13px] font-medium leading-snug text-gold text-pretty">
+            <span className="mt-0.5 block text-[13px] font-semibold leading-snug text-foreground/80 text-pretty">
               {item.nudge}
             </span>
           ) : done && item.hitCeiling && item.ceiling ? (

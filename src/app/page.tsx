@@ -125,7 +125,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     id !== firstSkipped
       ? null
       : floor
-        ? `Skipped yesterday — the floor counts: ${floor}`
+        ? `Skipped yesterday — the small version counts: ${floor}`
         : "Skipped yesterday — the small version counts";
 
   // One list, three kinds. The floor leads because it is what the day is
@@ -137,7 +137,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         kind: "floor",
         id: goal.id,
         title: goal.title,
-        note: goal.cue ?? (goal.floor ? `Floor: ${goal.floor}` : null),
+        note: goal.cue ?? (goal.floor ? `Bad day: ${goal.floor}` : null),
         nudge: secondAsk(goal.id, goal.floor),
         ceiling: goal.ceiling,
         hitCeiling: goal.ceilingToday,

@@ -1054,3 +1054,34 @@ picture being drawn (a real PNG) and shown, the board's layout, and a quiet
 goal recommitted in one tap. Not verifiable here: that the iPhone share
 sheet accepts the picture after the moment it takes to draw — if it does
 not, the app falls back to showing it in place.
+
+### Loop 32 — someone who gets the week, one word per thing, one job per colour
+
+Research this loop: Harkin et al. 2016 (monitoring progress works better
+when it is reported to someone); the weekly accountability meeting at the
+centre of both 4DX and The 12 Week Year; Itzler's "tell your friends";
+Gollwitzer 2009 for the caveat — announcing an intention can stand in for
+doing it, so what is sent reports what was done; Miller and the Checkpoint 1
+count of roughly twenty-five nouns to learn; and the critique's finding that
+"gold is the warning colour" in an app that also uses gold for what is
+earned.
+
+- **Effectiveness — a named person.** The week can be given one recipient:
+  a name, and optionally a number. A closed week then leads with "Send the
+  week to Sam" — with a number it opens a message already written and
+  already addressed; without one, the share sheet. It carries the score,
+  the win, the plan and the commitments. Still one tap and still skippable.
+  (E6, E8)
+- **Simplicity — one word per thing.** "Floor" had been both the list of
+  daily must-dos and each item's small version, and the same items were
+  also "non-negotiables". Now the list is the floor, an item is a floor
+  item, and its two versions are "bad day" and "good day". The dream board
+  has one door (from Vision) instead of two. (S4, S6)
+- **UI — gold means earned.** Gold had been doing two jobs: marking what was
+  earned (the level, a ceiling reached, a remembered win, the big one) and
+  warning (a nudge, an idle program, unused money, a goal over the focus
+  cap). The warnings are now plain weight and neutral colour; gold is only
+  ever something you got. (U1, U8)
+
+Verified: 130 end-to-end checks on a production build, including naming a
+person and the message link being addressed to them.
