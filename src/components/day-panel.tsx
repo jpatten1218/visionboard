@@ -12,6 +12,7 @@ import {
   stepHabitLog,
   setCeiling,
   toggleHabitDay,
+  uncommitGoal,
   unplanGoal,
 } from "@/lib/actions";
 import { haptic } from "@/lib/haptics";
@@ -60,6 +61,13 @@ export type WorkItem = {
   areaColor: string;
   due: { label: string; overdue: boolean } | null;
   done: boolean;
+  /** Committed to for the week in the weekly review. */
+  committed?: boolean;
+  /**
+   * A week's commitment not picked for this day: on the list as an offer,
+   * and part of the day's count only once it is done.
+   */
+  offer?: boolean;
 };
 
 const isDone = (item: DailyItem) => item.count >= item.target;
@@ -89,6 +97,7 @@ export function DayPanel({
   day,
   isToday,
   work: workItems,
+  workHeader,
   workFooter,
   extrasTitle,
   runWithToday,
@@ -99,6 +108,8 @@ export function DayPanel({
   isToday: boolean;
   /** Today's chosen work — the Big 3. */
   work: WorkItem[];
+  /** Rendered above the chosen work: the week's plan, when there is one. */
+  workHeader?: React.ReactNode;
   /** Rendered under the chosen work: the picker, and anything carried over. */
   workFooter?: React.ReactNode;
   /** Heading of the last group, where the day's own wins are written. */
@@ -130,9 +141,12 @@ export function DayPanel({
   );
   const [, startTransition] = useTransition();
 
+  // The day is judged on what was picked for it, plus any of the week's
+  // commitments that got done on it anyway.
+  const countedWork = optimisticWork.filter((item) => !item.offer || item.done);
   const work = {
-    done: optimisticWork.filter((item) => item.done).length,
-    total: optimisticWork.length,
+    done: countedWork.filter((item) => item.done).length,
+    total: countedWork.length,
   };
 
   function tapWork(item: WorkItem) {
@@ -140,7 +154,7 @@ export function DayPanel({
     if (!item.done && isToday) {
       const asked = optimistic.filter((entry) => !entry.optional);
       const allDaily = asked.every(isDone) && asked.length > 0;
-      const lastOne = work.done + 1 === work.total;
+      const lastOne = work.done + 1 === work.total + (item.offer ? 1 : 0);
       if (lastOne && allDaily) {
         celebrate({
           size: "burst",
@@ -164,7 +178,9 @@ export function DayPanel({
     startTransition(async () => {
       changeWork({ id: item.id, kind: "toggle" });
       if (item.done) await reopenGoal(item.id);
-      else if (isToday) await completeGoal(item.id);
+      // An offer taken up is filed under the day it was done on, which is
+      // what puts it in that day's count.
+      else if (isToday && !item.offer) await completeGoal(item.id);
       else await completeGoalOn(item.id, day);
     });
   }
@@ -172,7 +188,8 @@ export function DayPanel({
   function dropWork(item: WorkItem) {
     startTransition(async () => {
       changeWork({ id: item.id, kind: "drop" });
-      await unplanGoal(item.id);
+      if (item.offer) await uncommitGoal(item.id);
+      else await unplanGoal(item.id);
     });
   }
 
@@ -346,6 +363,7 @@ export function DayPanel({
             </span>
           ) : null}
         </div>
+        {workHeader}
         {optimisticWork.length > 0 ? (
           <ul className="card divide-y divide-hairline overflow-hidden">
             {optimisticWork.map((item) => (
@@ -385,8 +403,11 @@ export function DayPanel({
                     >
                       {item.title}
                     </span>
-                    {item.area || item.due ? (
+                    {item.area || item.due || item.committed ? (
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                        {item.committed ? (
+                          <span className="font-semibold text-calm">This week</span>
+                        ) : null}
                         {item.area ? (
                           <span className="inline-flex items-center gap-1.5">
                             <span
@@ -410,7 +431,9 @@ export function DayPanel({
                   <button
                     type="button"
                     onClick={() => dropWork(item)}
-                    aria-label={`Put ${item.title} back`}
+                    aria-label={
+                      item.offer ? `Take ${item.title} off this week` : `Put ${item.title} back`
+                    }
                     className="pressable grid w-11 shrink-0 place-items-center text-muted/60"
                   >
                     <svg

@@ -19,3 +19,9 @@ export const NORTH_STAR_KEY = "north_star";
 
 /** Journal key recording the day the habits were last given their weekly numbers. */
 export const RIGHT_SIZED_KEY = "right_sized";
+
+/**
+ * How many steps a week can be committed to in the review: one per goal in
+ * focus. More than that is a list, not a commitment.
+ */
+export const WEEK_COMMITMENTS = 3;

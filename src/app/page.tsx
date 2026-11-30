@@ -21,7 +21,15 @@ import {
   unplanGoal,
 } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import { BACKFILL_DAYS, dueLabel, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
+import {
+  BACKFILL_DAYS,
+  dueLabel,
+  formatDay,
+  getTimezone,
+  recentDays,
+  todayIn,
+  weekStartOf,
+} from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
 import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
 import { NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
@@ -70,7 +78,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   const isToday = on === actualToday;
 
   const [
-    { today, atomic, oneOffs, committed, closed, carried, picker },
+    { today, atomic, oneOffs, committed, closed, carried, picker, weekOpen, weekPlan },
     habits,
     momentum,
     week,
@@ -386,14 +394,24 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         items={items}
         day={today}
         isToday={isToday}
-        work={[...committed, ...closed].map((goal) => ({
+        work={[
+          ...[...committed, ...closed].map((goal) => ({ goal, offer: false })),
+          ...weekOpen.map((goal) => ({ goal, offer: true })),
+        ].map(({ goal, offer }) => ({
           id: goal.id,
           title: goal.title,
           area: goal.categoryName,
           areaColor: categoryColor(goal.categorySlot),
           due: goal.target_on ? dueLabel(goal.target_on, actualToday) : null,
           done: goal.status === "done",
+          committed: goal.committed_week === weekStartOf(today),
+          offer,
         }))}
+        workHeader={
+          isToday && (week.rule || weekPlan.total > 0) ? (
+            <WeekPlan rule={week.rule} done={weekPlan.done} total={weekPlan.total} />
+          ) : null
+        }
         extrasTitle={
           closing
             ? wins.length > 0
@@ -729,5 +747,27 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         />
       ) : null}
     </Screen>
+  );
+}
+
+/**
+ * What the week is being run on: the plan written when last week was closed,
+ * and how its commitments stand.
+ */
+function WeekPlan({ rule, done, total }: { rule: string | null; done: number; total: number }) {
+  return (
+    <div className="mb-2.5 rounded-2xl bg-calm/10 px-4 py-3">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="eyebrow !text-calm">This week</span>
+        {total > 0 ? (
+          <span className="font-display text-sm font-semibold tabular-nums text-calm">
+            {`${done} of ${total} done`}
+          </span>
+        ) : null}
+      </p>
+      {rule ? (
+        <p className="mt-1 text-[15px] font-medium leading-snug text-pretty">{rule}</p>
+      ) : null}
+    </div>
   );
 }

@@ -887,3 +887,37 @@ Verified: 31 unit tests (ten new, for the weekly rule); 110 end-to-end
 checks on a production build, including setting a habit to twice a week,
 right-sizing five habits in one save, and the day's count moving only when
 an offer is taken up.
+
+### Loop 27 — a review that produces the week
+
+Research this loop: Uhlig et al. 2023 (a Monday planning form of about eight
+minutes — three goals, a cue, one obstacle and its if-then — cut unfinished
+work, and the benefit ran through the contingency plan); the 4DX weekly
+cadence (report on last week's commitments, make new ones); the 12 Week
+Year's score (planned things done, not things ticked); and the Checkpoint 1
+finding that an if-then box left optional and blank is skipped by most, and
+that picking a plan beats writing one.
+
+- **Effectiveness — commitments, and a plan, that follow you into the
+  week.** The review now ends in up to three commitments: one step per goal,
+  picked from its open steps or written on the spot. They sit in Today's
+  Big 3 all week as offers — done on any day, counted on the day they are
+  done — beside the plan written for the week's likeliest obstacle. The next
+  review opens on how many were kept. Scorecard check E6 ("produces next
+  week's plan") was being claimed; now it is true. One additive column,
+  `goals.committed_week`. (E4, E6, E7)
+- **Simplicity — four steps, mostly taps.** One long form with its only
+  button far below the fold became four short screens: the week, the win
+  (tap one of the week's highlights), what got in the way (tap one of six,
+  and a plan for it arrives already written, to edit rather than compose),
+  and the commitments. A closed week is a summary with one way back in to
+  change it. (S5, S8)
+- **UI — a ritual with a shape.** Progress bars across the top, one question
+  to a screen, the button always in reach; the week's bars in green; the
+  closed week as a card of its answers and commitments that is also what
+  gets sent. (U2, U4)
+
+Verified: 119 end-to-end checks on a production build, including the whole
+review from open to closed, a step written inside it, re-opening a closed
+review, and a commitment offered on Today moving the day's count and the
+week's when done.

@@ -107,6 +107,8 @@ export type GoalRow = {
   target_on: string | null;
   /** The day you committed to doing it, which is not the day it is due. */
   planned_on: string | null;
+  /** The Monday of the week this step was committed to in the weekly review. */
+  committed_week: string | null;
   title: string;
   detail: string | null;
   domain: GoalDomain;

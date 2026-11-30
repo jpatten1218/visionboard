@@ -36,6 +36,10 @@ goal, a parked idea — from any screen.
 - **Three in focus, three a day.** Bringing a fourth goal into focus means
   choosing the one that makes room. Today has three slots for work that moves
   a goal.
+- **The review produces the week.** Four short steps — the score, the win,
+  what got in the way and the plan for it, then up to three commitments, one
+  per goal. The plan and the commitments sit on Today all week, and the next
+  review opens on how they went.
 - **Every goal has a next step and a plan.** Why it matters, what will get in
   the way, and what you will do when it does. A goal that has gone quiet asks
   for a decision: still on, shelve, or make it smaller.

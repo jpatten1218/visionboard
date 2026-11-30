@@ -2,7 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
-import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf } from "@/lib/dates";
+import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf, weekStartOf } from "@/lib/dates";
 import {
   flexTarget,
   isDueOn,
@@ -380,6 +380,13 @@ export type TodayBoard = {
   /** Committed to an earlier day and still open — offered forward, not nagged. */
   carried: Labelled[];
   /**
+   * The week's commitments, made in the weekly review, that are not already
+   * on this day: open ones, offered every day until they are done.
+   */
+  weekOpen: Labelled[];
+  /** How the week's commitments stand: done, and how many were made. */
+  weekPlan: { done: number; total: number };
+  /**
    * The picker: every goal in focus with its open next steps. A goal with no
    * steps is still listed — an empty list is the prompt to write the first.
    */
@@ -512,8 +519,31 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
         (goal.tier === "micro" || goal.tier === "mini"),
     )
     .map(label);
+  // The week's commitments. An open one is on every day of its week until
+  // it is done; picked for a particular day, it is that day's work instead.
+  const thisWeek = weekStartOf(today);
+  const weekGoals = goals.filter(
+    (goal) =>
+      goal.committed_week === thisWeek &&
+      (goal.tier === "micro" || goal.tier === "mini") &&
+      goal.status !== "archived",
+  );
+  const weekOpen = workable
+    .filter((goal) => goal.committed_week === thisWeek && goal.planned_on !== today)
+    .sort(byTargetDate);
+  const weekPlan = {
+    done: weekGoals.filter((goal) => goal.status === "done").length,
+    total: weekGoals.length,
+  };
+
   const carried = workable
-    .filter((goal) => goal.planned_on !== null && goal.planned_on < actualToday)
+    .filter(
+      (goal) =>
+        goal.planned_on !== null &&
+        goal.planned_on < actualToday &&
+        // A commitment for this week is already on the list as one.
+        goal.committed_week !== thisWeek,
+    )
     .sort(byTargetDate);
 
   const uncommitted = workable.filter((goal) => goal.planned_on === null).sort(byTargetDate);
@@ -574,6 +604,8 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     committed,
     closed,
     carried,
+    weekOpen,
+    weekPlan,
     picker,
   };
 }

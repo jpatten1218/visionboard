@@ -27,7 +27,7 @@ import { getAvoidanceBoard, getToday } from "@/lib/queries";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
-import { NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
+import { NORTH_STAR_KEY, RIGHT_SIZED_KEY, WEEK_COMMITMENTS } from "@/lib/workbook";
 
 const A_YEAR = 60 * 60 * 24 * 365;
 
@@ -435,6 +435,14 @@ export async function planForDay(id: string, day: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ planned_on: day }).eq("id", id);
   assertOk("Committing to the goal", error);
+  refresh();
+}
+
+/** Takes a step off the week it was committed to. The step itself stays. */
+export async function uncommitGoal(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("goals").update({ committed_week: null }).eq("id", id);
+  assertOk("Taking it off the week", error);
   refresh();
 }
 
@@ -1298,6 +1306,63 @@ export async function saveWeeklyReview(formData: FormData) {
     { onConflict: "owner_id,week_start" },
   );
   assertOk("Saving the weekly review", error);
+
+  // The review ends in next week's commitments: at most three steps, each
+  // either picked from a goal's open steps or written on the spot. Only a
+  // form that asked the question changes them.
+  if (formData.get("plans") !== null) {
+    const planDate = new Date(`${weekStart}T00:00:00Z`);
+    planDate.setUTCDate(planDate.getUTCDate() + 7);
+    const planWeek = planDate.toISOString().slice(0, 10);
+
+    const picked = formData
+      .getAll("commit")
+      .map(String)
+      .filter((id) => UUID.test(id));
+
+    for (const [field, value] of formData.entries()) {
+      if (!field.startsWith("new_step:")) continue;
+      const parentId = field.slice("new_step:".length);
+      const title = text(value);
+      if (!title || !UUID.test(parentId)) continue;
+      const { data: parent, error: parentError } = await db
+        .from("goals")
+        .select("category_id, target_on")
+        .eq("id", parentId)
+        .maybeSingle();
+      assertOk("Reading the goal", parentError);
+      if (!parent) continue;
+      const { data: created, error: createError } = await db
+        .from("goals")
+        .insert({
+          tier: "micro",
+          title,
+          parent_id: parentId,
+          category_id: parent.category_id,
+          target_on: parent.target_on,
+        })
+        .select("id")
+        .single();
+      assertOk("Adding the step", createError);
+      if (created) picked.push(created.id);
+    }
+
+    const commitments = [...new Set(picked)].slice(0, WEEK_COMMITMENTS);
+    // Clear first, so un-ticking one in an edited review takes it off the week.
+    const { error: clearError } = await db
+      .from("goals")
+      .update({ committed_week: null })
+      .eq("committed_week", planWeek);
+    assertOk("Clearing the week's commitments", clearError);
+    if (commitments.length > 0) {
+      const { error: commitError } = await db
+        .from("goals")
+        .update({ committed_week: planWeek })
+        .in("id", commitments);
+      assertOk("Committing to the week", commitError);
+    }
+  }
+
   refresh();
   // Closing last week's review moves the default on to the new week, so the
   // screen is pointed back at the one just closed — where "Week closed" and

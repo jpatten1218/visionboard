@@ -35,6 +35,7 @@ type GoalBit = Pick<
   | "tier"
   | "completed_at"
   | "completion_image_path"
+  | "committed_week"
 >;
 
 /**
@@ -67,7 +68,7 @@ const loadHistory = cache(async function loadHistory() {
     db
       .from("goals")
       .select(
-        "id, title, created_at, one_off_on, status, tier, completed_at, completion_image_path",
+        "id, title, created_at, one_off_on, status, tier, completed_at, completion_image_path, committed_week",
       )
       .neq("tier", "universal"),
     db.from("habits").select("*"),
@@ -300,6 +301,17 @@ export type WeekReview = {
   /** Everything counted as a win that week. */
   winCount: number;
   review: WeeklyReviewRow | null;
+  /** What was committed to for this week, and whether each was done. */
+  kept: { id: string; title: string; done: boolean }[];
+  /** The Monday the review plans for: the week after the one it closes. */
+  planWeek: string;
+  /** Steps already committed to for that week. */
+  planned: string[];
+  /**
+   * The rule written when last week was closed — "when X, I will Y" — which
+   * is the one this week is being run on.
+   */
+  rule: string | null;
   /** Earlier reviews, newest first. */
   past: WeeklyReviewRow[];
   /** Whether a review is waiting to be done. */
@@ -371,6 +383,7 @@ export async function getWeekReview(timeZone: string, week?: string): Promise<We
     ).length;
 
   const review = reviewed(weekStart);
+  const planWeek = nextDay(weekEnd);
   // Worth prompting for at the weekend, or early the next week if it was
   // missed — but only for a week in which something actually happened.
   const due = review === null && (lookBack || weekday >= 5) && days.some((day) => day.active);
@@ -387,6 +400,14 @@ export async function getWeekReview(timeZone: string, week?: string): Promise<We
     highlights: [...finished.map((goal) => goal.title), ...written.map((win) => win.title)],
     winCount,
     review,
+    kept: history.goals
+      .filter((goal) => goal.committed_week === weekStart && goal.status !== "archived")
+      .map((goal) => ({ id: goal.id, title: goal.title, done: goal.status === "done" })),
+    planWeek,
+    planned: history.goals
+      .filter((goal) => goal.committed_week === planWeek && goal.status === "active")
+      .map((goal) => goal.id),
+    rule: reviewed(lastWeek)?.next_change ?? null,
     past: reviews.filter((row) => row.week_start !== weekStart),
     due,
   };
