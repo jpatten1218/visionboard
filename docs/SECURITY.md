@@ -47,6 +47,17 @@ Without those set, neither route exists.
 - **No audit trail.** Deletions are soft where it matters, but there is no
   record of who changed what, because there is no "who".
 
+- **The board picture.** `/board` draws the North Star, the goals in focus
+  and the floor as an image for the lock screen. Like every other screen it
+  answers anyone who has the address. Once saved to a phone it is an
+  ordinary photo: it shows on the lock screen to whoever picks the phone up,
+  which is the point of it, and worth knowing.
+- **The person the week is sent to.** Their name and, if given, their mobile
+  number are stored with the rest of the board so a closed week can open a
+  message addressed to them. Nothing is ever sent by the app itself — the
+  message is handed to the phone's own Messages app, and sending it is a
+  tap the owner makes.
+
 ## Putting a gate back later
 
 Two routes, depending on how much friction is acceptable:
