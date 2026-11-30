@@ -80,6 +80,9 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
         id: habit.id,
         name: habit.name,
         total: habit.loggedDates.length,
+        // A times-a-week habit says where the week stands; a day-tied one
+        // says how many of the last seven.
+        standing: habit.standing,
         days: week.map((day) => ({ day, met: met.has(day), due: isDueOn(habit, day) })),
       };
     });
@@ -298,7 +301,10 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
                             {habit.name}
                           </span>
                           <span className="mt-0.5 block text-[13px] text-muted">
-                            {thisWeek} this week · {habit.total} in all
+                            {habit.standing
+                              ? `${habit.standing.done} of ${habit.standing.target} this week`
+                              : `${thisWeek} in seven days`}{" "}
+                            · {habit.total} in all
                           </span>
                         </span>
                         {/* Seven days: a full bar where it happened, a short

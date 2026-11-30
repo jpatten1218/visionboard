@@ -16,3 +16,6 @@ export const FOCUS_CAP = 3;
  * came to be looked up under a key that never matched, and never shown.
  */
 export const NORTH_STAR_KEY = "north_star";
+
+/** Journal key recording the day the habits were last given their weekly numbers. */
+export const RIGHT_SIZED_KEY = "right_sized";

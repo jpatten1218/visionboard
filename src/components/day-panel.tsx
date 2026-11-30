@@ -31,8 +31,18 @@ export type DailyItem = {
   nudge?: string | null;
   count: number;
   target: number;
-  /** Current run in days. */
-  streak: number;
+  /** The six days before this one, oldest first: whether it was done. */
+  trail?: boolean[];
+  /**
+   * Set for a times-a-week habit: what the week asks, and how many days it
+   * has been done this week before this one.
+   */
+  week?: { before: number; target: number };
+  /**
+   * On the list as an offer rather than an ask: a times-a-week habit with
+   * days still in hand. It joins the day's count only once it is done.
+   */
+  optional?: boolean;
   /** The good-day version, when one has been written. Floor items only. */
   ceiling?: string | null;
   /** Today reached it. */
@@ -53,6 +63,8 @@ export type WorkItem = {
 };
 
 const isDone = (item: DailyItem) => item.count >= item.target;
+/** Whether the day's score counts it: everything asked, and any offer taken up. */
+const counted = (item: DailyItem) => !item.optional || isDone(item);
 
 /** A tick is drawn in the colour of the ring it closes. */
 const KIND_COLOR: Record<DailyItem["kind"], string> = {
@@ -126,7 +138,8 @@ export function DayPanel({
   function tapWork(item: WorkItem) {
     haptic();
     if (!item.done && isToday) {
-      const allDaily = optimistic.every(isDone) && optimistic.length > 0;
+      const asked = optimistic.filter((entry) => !entry.optional);
+      const allDaily = asked.every(isDone) && asked.length > 0;
       const lastOne = work.done + 1 === work.total;
       if (lastOne && allDaily) {
         celebrate({
@@ -177,7 +190,10 @@ export function DayPanel({
     const doneAfter = after.filter(isDone).length;
     if (doneAfter <= doneBefore || !isToday) return;
 
-    const dailyDone = doneAfter === after.length && after.length > 0;
+    const asked = after.filter((entry) => !entry.optional);
+    const dailyDone = asked.length > 0 && asked.every(isDone);
+    const weekMet =
+      item.week !== undefined && isDone(stepped(item)) && item.week.before + 1 === item.week.target;
     // An empty Big 3 ring is not a closed one.
     const everything = dailyDone && work.total > 0 && work.done === work.total;
     const days = `Day ${runWithToday} of the run.`;
@@ -195,6 +211,12 @@ export function DayPanel({
         size: "burst",
         title: "Floor held",
         detail: "The day is won. The rest is ceiling.",
+      });
+    } else if (weekMet) {
+      celebrate({
+        size: "note",
+        title: `${item.week!.target} of ${item.week!.target} this week`,
+        detail: `${item.title}: the week's target is met.`,
       });
     } else if (doneBefore === 0 && work.done === 0) {
       // The first tick is what makes today count, so it is the one small
@@ -229,10 +251,15 @@ export function DayPanel({
   const habits = optimistic.filter((item) => item.kind === "habit");
   const extras = optimistic.filter((item) => item.kind === "extra");
 
+  // Habits the day is judged on: the ones with a day of their own, a
+  // times-a-week habit on a day it is needed, and any done regardless.
+  const habitsAsked = habits.filter(counted);
   const floorDone = floor.filter(isDone).length;
-  const habitsDone = habits.filter(isDone).length;
+  const habitsDone = habitsAsked.filter(isDone).length;
   const closed = floorDone + habitsDone + work.done;
-  const asked = floor.length + habits.length + work.total;
+  const asked = floor.length + habitsAsked.length + work.total;
+  // Nothing owed today is a closed ring, not an empty one.
+  const habitsClear = habits.length > 0 && habitsAsked.length === 0;
 
   const rings = [
     {
@@ -249,14 +276,15 @@ export function DayPanel({
     },
     {
       label: "Habits",
-      done: habitsDone,
-      total: habits.length,
+      done: habitsClear ? 1 : habitsDone,
+      total: habitsClear ? 1 : habitsAsked.length,
       color: "var(--good)",
     },
   ];
 
   // The first open floor item is the thing to do next, and it is marked so.
-  const nextKey = floor.find((item) => !isDone(item))?.key ?? habits.find((i) => !isDone(i))?.key;
+  const nextKey =
+    floor.find((item) => !isDone(item))?.key ?? habitsAsked.find((item) => !isDone(item))?.key;
 
   return (
     <>
@@ -274,13 +302,19 @@ export function DayPanel({
           <ul className="space-y-2">
             <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
             <Legend color="var(--calm)" label="Big 3" done={work.done} total={work.total} />
-            <Legend color="var(--good)" label="Habits" done={habitsDone} total={habits.length} />
+            <Legend
+              color="var(--good)"
+              label="Habits"
+              done={habitsDone}
+              total={habitsAsked.length}
+              clear={habitsClear}
+            />
           </ul>
           <p className="mt-3 text-sm font-medium leading-snug text-pretty">
             {statusLine({
               floorDone,
               floorTotal: floor.length,
-              habitsLeft: habits.length - habitsDone,
+              habitsLeft: habitsAsked.length - habitsDone,
               workLeft: work.total - work.done,
               workTotal: work.total,
               isToday,
@@ -400,7 +434,10 @@ export function DayPanel({
       </section>
 
       {habits.length > 0 ? (
-        <Group title="Habits" aside={`${habitsDone}/${habits.length}`}>
+        <Group
+          title="Habits"
+          aside={habitsClear ? "On track" : `${habitsDone}/${habitsAsked.length}`}
+        >
           {habits.map((item) => (
             <Row
               key={item.key}
@@ -455,11 +492,14 @@ function Legend({
   label,
   done,
   total,
+  clear = false,
 }: {
   color: string;
   label: string;
   done: number;
   total: number;
+  /** Nothing is owed today: said in words, since 0/0 reads as a blank. */
+  clear?: boolean;
 }) {
   return (
     <li className="flex items-center gap-2 text-sm">
@@ -470,7 +510,7 @@ function Legend({
       />
       <span className="min-w-0 flex-1 text-muted">{label}</span>
       <span className="font-display font-semibold tabular-nums">
-        {total === 0 ? "–" : `${done}/${total}`}
+        {clear ? "On track" : total === 0 ? "–" : `${done}/${total}`}
       </span>
     </li>
   );
@@ -548,11 +588,14 @@ function Row({
             <span className="mt-0.5 block truncate text-[13px] text-muted">{item.note}</span>
           ) : null}
         </span>
-        {item.streak > 1 && !(done && item.ceiling) ? (
-          <span className="flex shrink-0 items-center gap-0.5 font-display text-sm font-semibold tabular-nums text-accent">
-            <Flame />
-            {item.streak}
-          </span>
+        {done && item.ceiling ? null : item.week ? (
+          <WeekPips
+            done={item.week.before + (done ? 1 : 0)}
+            target={item.week.target}
+            color={KIND_COLOR[item.kind]}
+          />
+        ) : item.trail ? (
+          <Trail days={[...item.trail, done]} color={KIND_COLOR[item.kind]} />
         ) : null}
       </button>
       {/* The floor is the tick. Once it is held, a good day can go further —
@@ -650,10 +693,46 @@ function Check({
   );
 }
 
-function Flame() {
+/**
+ * The row's own week: seven small marks ending today. A row that shows its
+ * record makes the list a scoreboard rather than a checklist — and it shows
+ * what was done, with nothing drawn for what wasn't.
+ */
+function Trail({ days, color }: { days: boolean[]; color: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden>
-      <path d="M12.9 2.3c.4 3-1 4.700-2.600 6.300C8.600 10.300 7 12.100 7 14.800 7 18 9.400 20.500 12.500 20.500S18 18 18 14.800c0-2.400-1.100-4.200-2.300-5.500-.300 1.400-.900 2.300-1.900 2.900.500-3.600-.300-7.400-.900-9.900z" />
-    </svg>
+    <span className="flex shrink-0 items-center gap-[3px]" aria-hidden>
+      {days.map((met, index) => (
+        <span
+          key={index}
+          className={`rounded-full transition-colors ${
+            index === days.length - 1 ? "h-2 w-2" : "h-1.5 w-1.5"
+          } ${met ? "" : "bg-foreground/12"}`}
+          style={met ? { background: color } : undefined}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** A times-a-week habit: one pip per time the week asks for. */
+function WeekPips({ done, target, color }: { done: number; target: number; color: string }) {
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <span className="flex items-center gap-1" aria-hidden>
+        {Array.from({ length: target }, (_, index) => (
+          <span
+            key={index}
+            className={`h-2 w-3.5 rounded-full transition-colors ${
+              index < done ? "" : "bg-foreground/12"
+            }`}
+            style={index < done ? { background: color } : undefined}
+          />
+        ))}
+      </span>
+      <span className="font-display text-[13px] font-semibold tabular-nums text-muted">
+        <span className="sr-only">This week: </span>
+        {Math.min(done, target)}/{target}
+      </span>
+    </span>
   );
 }

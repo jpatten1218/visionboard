@@ -5,6 +5,7 @@ import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { GoalCover } from "@/components/goal-cover";
 import { MilestoneWatcher } from "@/components/milestone-watcher";
 import { PhotoView } from "@/components/photo-view";
+import { RightSize } from "@/components/right-size";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StartHere, setupDone, type Setup } from "@/components/start-here";
@@ -23,7 +24,7 @@ import { categoryColor } from "@/lib/category-color";
 import { BACKFILL_DAYS, dueLabel, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
 import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
-import { NORTH_STAR_KEY } from "@/lib/workbook";
+import { NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
 import {
   getCategories,
   getHabits,
@@ -105,12 +106,19 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   // "Never miss twice" only means something while there is a rhythm to
   // protect. After a long gap every row would carry it, which is noise.
   const nudging = isToday && !returning && !paused && !momentum.restedYesterday;
-  const secondAsk = (missed: boolean, floor: string | null) =>
-    nudging && missed
-      ? floor
+  // Said once, on the first open row it applies to. Six rows each saying
+  // "skipped yesterday" is a list of failures; one is a way back in.
+  const firstSkipped = nudging
+    ? (atomic.find((goal) => goal.missedYesterday && !goal.doneToday)?.id ??
+      habits.find((habit) => habit.dueToday && habit.missedYesterday && !habit.doneToday)?.id ??
+      null)
+    : null;
+  const secondAsk = (id: string, floor: string | null) =>
+    id !== firstSkipped
+      ? null
+      : floor
         ? `Skipped yesterday — the floor counts: ${floor}`
-        : "Skipped yesterday — the small version counts"
-      : null;
+        : "Skipped yesterday — the small version counts";
 
   // One list, three kinds. The floor leads because it is what the day is
   // judged by; habits follow; anything logged just for today trails.
@@ -122,17 +130,20 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         id: goal.id,
         title: goal.title,
         note: goal.cue ?? (goal.floor ? `Floor: ${goal.floor}` : null),
-        nudge: secondAsk(goal.missedYesterday, goal.floor),
+        nudge: secondAsk(goal.id, goal.floor),
         ceiling: goal.ceiling,
         hitCeiling: goal.ceilingToday,
         count: goal.doneToday ? 1 : 0,
         target: 1,
-        streak: goal.streak,
+        trail: isToday ? goal.record.last7.slice(0, 6).map((entry) => entry.met) : undefined,
         href: `/non-negotiable/${goal.id}`,
       }),
     ),
     ...habits
       .filter((habit) => habit.dueToday)
+      // What the day asks for leads; offers follow. A sort that is stable,
+      // so the order set in Daily setup holds within each.
+      .sort((a, b) => Number(a.standing?.needed === false) - Number(b.standing?.needed === false))
       .map(
         (habit): DailyItem => ({
           key: `habit:${habit.id}`,
@@ -147,10 +158,23 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             ]
               .filter(Boolean)
               .join(" · ") || null,
-          nudge: secondAsk(habit.missedYesterday, null),
+          nudge:
+            habit.standing?.needed && isToday
+              ? `Today keeps the week at ${habit.standing.target}`
+              : secondAsk(habit.id, null),
           count: habit.todayCount,
           target: habit.target_per_day,
-          streak: habit.streak,
+          ...(habit.standing
+            ? {
+                week: {
+                  before: habit.standing.done - (habit.standing.doneToday ? 1 : 0),
+                  target: habit.standing.target,
+                },
+                optional: !habit.standing.needed,
+              }
+            : isToday
+              ? { trail: habit.record.last7.slice(0, 6).map((entry) => entry.met) }
+              : {}),
           href: `/habits/${habit.id}`,
         }),
       ),
@@ -163,11 +187,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         note: goal.categoryName,
         count: goal.doneToday ? 1 : 0,
         target: 1,
-        streak: 0,
         href: `/non-negotiable/${goal.id}`,
       }),
     ),
   ];
+
+  // Habits that ask every single day, until the question has been answered.
+  const oversized = journal.get(RIGHT_SIZED_KEY)
+    ? []
+    : habits.filter((habit) => habit.repeat_kind === "daily" && habit.weekly_target === null);
 
   const chosen = committed.length + closed.length;
   // From late afternoon, the day is asked for its best part before it ends.
@@ -221,9 +249,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         </div>
       )}
 
-      {/* The weekly cadence, surfaced when it is due rather than left to be
-          remembered. */}
-      {isToday && week.due && !returning ? (
+      {/* Asked once, while the list is asking for more than a day holds: it
+          is the thing most likely to make someone stop opening the app, so
+          it comes before the weekly review. */}
+      {oversized.length > 3 && isToday && !paused && !returning ? (
+        <RightSize habits={oversized.map((habit) => ({ id: habit.id, name: habit.name }))} />
+      ) : isToday && week.due && !returning ? (
         <Link href="/review" className="card pressable mb-4 flex items-center gap-3.5 px-4 py-3.5">
           <span
             aria-hidden

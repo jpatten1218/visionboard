@@ -41,6 +41,85 @@ function CueField({ defaultValue }: { defaultValue?: string | null }) {
   );
 }
 
+const RHYTHM_CHIP =
+  "pressable grid min-h-12 flex-1 cursor-pointer place-items-center rounded-2xl bg-surface-sunk px-1 text-center text-sm font-semibold text-muted has-checked:bg-accent has-checked:text-accent-fg";
+
+/**
+ * How often. Three answers, because there are three kinds of habit: one that
+ * happens daily, one that belongs to particular days, and — the common one
+ * that most trackers cannot say — a workout: three a week, whichever days
+ * they turn out to be.
+ *
+ * Plain radios and CSS, no script: the two detail rows show for the answer
+ * that needs them.
+ */
+export function FrequencyField({ habit }: { habit?: HabitRow }) {
+  const weekly = habit?.weekly_target ?? null;
+  const setDays = weekly === null && habit?.repeat_kind === "weekdays" && habit.weekdays.length > 0;
+  const rhythm = weekly !== null ? "week" : setDays ? "days" : "daily";
+  const chosen = new Set(setDays ? habit!.weekdays : [1, 3, 5]);
+  // Monday first, the way the week strip reads.
+  const order = [1, 2, 3, 4, 5, 6, 0];
+
+  return (
+    <fieldset className="group">
+      <legend className={LABEL_CLASS}>How often</legend>
+      <div className="flex gap-1.5">
+        {(
+          [
+            ["daily", "Every day"],
+            ["week", "Times a week"],
+            ["days", "Set days"],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value} className={RHYTHM_CHIP}>
+            <input
+              type="radio"
+              name="rhythm"
+              value={value}
+              defaultChecked={rhythm === value}
+              className={`rhythm-${value} sr-only`}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+
+      <div className="mt-1.5 hidden gap-1.5 group-has-[.rhythm-week:checked]:flex">
+        {[1, 2, 3, 4, 5, 6].map((count) => (
+          <label key={count} className={RHYTHM_CHIP}>
+            <input
+              type="radio"
+              name="weekly_target"
+              value={count}
+              defaultChecked={(weekly ?? 3) === count}
+              className="sr-only"
+              aria-label={`${count} a week`}
+            />
+            {count}×
+          </label>
+        ))}
+      </div>
+
+      <div className="mt-1.5 hidden gap-1.5 group-has-[.rhythm-days:checked]:flex">
+        {order.map((day) => (
+          <label key={day} className={RHYTHM_CHIP}>
+            <input
+              type="checkbox"
+              name="weekdays"
+              value={day}
+              defaultChecked={chosen.has(day)}
+              className="sr-only"
+              aria-label={DAY_NAMES[day]}
+            />
+            {DAY_NAMES[day].slice(0, 1)}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function HabitForm({
   categories,
   goals,
@@ -52,11 +131,6 @@ export function HabitForm({
   habit?: HabitRow;
 }) {
   const action = habit ? updateHabit.bind(null, habit.id) : addHabit;
-  // Every day is shown as all seven lit, so the chips always say what is true.
-  const everyDay = !habit || habit.repeat_kind === "daily" || habit.weekdays.length === 0;
-  const chosen = new Set(everyDay ? [0, 1, 2, 3, 4, 5, 6] : habit!.weekdays);
-  // Monday first, the way the week strip reads.
-  const order = [1, 2, 3, 4, 5, 6, 0];
 
   return (
     <form action={action} className="space-y-3">
@@ -69,27 +143,7 @@ export function HabitForm({
       />
       <CueField defaultValue={habit?.cue} />
 
-      <fieldset>
-        <legend className={LABEL_CLASS}>Which days</legend>
-        <div className="flex gap-1.5">
-          {order.map((day) => (
-            <label
-              key={day}
-              className="pressable grid min-h-12 flex-1 cursor-pointer place-items-center rounded-2xl bg-surface-sunk text-sm font-semibold text-muted has-checked:bg-accent has-checked:text-accent-fg"
-            >
-              <input
-                type="checkbox"
-                name="weekdays"
-                value={day}
-                defaultChecked={chosen.has(day)}
-                className="sr-only"
-                aria-label={DAY_NAMES[day]}
-              />
-              {DAY_NAMES[day].slice(0, 1)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <FrequencyField habit={habit} />
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">

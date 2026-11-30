@@ -3,7 +3,16 @@ import "server-only";
 import { cache } from "react";
 
 import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf } from "@/lib/dates";
-import { isDueOn, type Schedule, type Trackable } from "@/lib/habits";
+import {
+  flexTarget,
+  isDueOn,
+  recordOf,
+  weekStanding,
+  type ItemRecord,
+  type Schedule,
+  type Trackable,
+  type WeekStanding,
+} from "@/lib/habits";
 import { allRows } from "@/lib/paging";
 import { PAUSES_KEY, parsePauses, restDaysOf } from "@/lib/pause";
 import { getStravaAccount, stravaConfigured } from "@/lib/strava";
@@ -350,7 +359,8 @@ export type TodayBoard = {
     doneToday: boolean;
     /** Today went past the floor to the ceiling. */
     ceilingToday: boolean;
-    streak: number;
+    /** What its history comes to: days done, this week, the last seven. */
+    record: ItemRecord;
     missedYesterday: boolean;
   })[];
   /**
@@ -360,7 +370,7 @@ export type TodayBoard = {
   oneOffs: (Labelled & {
     doneToday: boolean;
     ceilingToday: boolean;
-    streak: number;
+    record: ItemRecord;
     missedYesterday: boolean;
   })[];
   /** Step two: what you committed to today. */
@@ -448,7 +458,17 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
         ceilingToday: completions.some(
           (row) => row.goal_id === goal.id && row.completed_on === today && row.hit_ceiling,
         ),
-        streak: streakEndingAt(done, actualToday, rest),
+        record: recordOf(
+          {
+            repeat_kind: "daily",
+            weekdays: [],
+            started_on: localDateOf(goal.created_at, timeZone),
+            ends_on: goal.one_off_on,
+          },
+          done,
+          actualToday,
+          rest,
+        ),
         // Only a miss if it existed to be missed.
         missedYesterday: localDateOf(goal.created_at, timeZone) < yesterday && !done.has(yesterday),
       };
@@ -556,26 +576,6 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     carried,
     picker,
   };
-}
-
-/**
- * Consecutive days logged, counting back from today. Today not being logged
- * yet does not break the streak — the day isn't over.
- */
-function streakEndingAt(done: Set<string>, today: string, rest: Set<string>): number {
-  let streak = 0;
-  const cursor = new Date(`${today}T00:00:00Z`);
-  if (!done.has(today)) cursor.setUTCDate(cursor.getUTCDate() - 1);
-
-  // Bounded by the window the caller loaded; a paused day is stepped over
-  // rather than read as the end of the run.
-  for (let guard = 0; guard < 400; guard++) {
-    const day = cursor.toISOString().slice(0, 10);
-    if (done.has(day)) streak += 1;
-    else if (!rest.has(day)) break;
-    cursor.setUTCDate(cursor.getUTCDate() - 1);
-  }
-  return streak;
 }
 
 export type EvidenceEntry = {
@@ -934,110 +934,18 @@ export type HabitView = HabitRow & {
   /** Reps logged today, against target_per_day. */
   todayCount: number;
   doneToday: boolean;
+  /** It belongs on the day's list: one of its days, or a times-a-week habit. */
   dueToday: boolean;
-  /** It asked yesterday and was not met. */
+  /** Where a times-a-week habit stands this week; null for a day-tied one. */
+  standing: WeekStanding | null;
+  /** One of its days was yesterday and it was not met. */
   missedYesterday: boolean;
-  streak: number;
-  longestStreak: number;
-  /** Days met, days it asked, and the ratio, over the trailing window. */
-  successDays: number;
-  scheduledDays: number;
-  missedDays: number;
-  consistencyPct: number;
+  /** What its history comes to: days done, this week, the last seven. */
+  record: ItemRecord;
   totalLogged: number;
-  /** Every logged date, newest first — the calendar and charts read from this. */
+  /** Every day it was met, newest first — the calendar reads from this. */
   loggedDates: string[];
-  /** Each unbroken run, oldest first. */
-  runs: StreakRun[];
 };
-
-/** One unbroken run of days, and whether it is the one you are still on. */
-export type StreakRun = { start: string; end: string; length: number; ongoing: boolean };
-
-const HABIT_WINDOW_DAYS = 365;
-
-/**
- * Habit stats are computed against the days a habit actually asked for. A
- * three-days-a-week habit should not be scored as if it were daily.
- */
-function summariseHabit(
-  habit: Schedule & { target_per_day: number },
-  logs: { logged_on: string; count: number }[],
-  today: string,
-  rest: Set<string>,
-): {
-  streak: number;
-  longestStreak: number;
-  successDays: number;
-  scheduledDays: number;
-  missedDays: number;
-  consistencyPct: number;
-  runs: StreakRun[];
-} {
-  const met = new Set(
-    logs.filter((log) => log.count >= habit.target_per_day).map((log) => log.logged_on),
-  );
-
-  const start =
-    habit.started_on > recentDays(today, HABIT_WINDOW_DAYS)[0]
-      ? habit.started_on
-      : recentDays(today, HABIT_WINDOW_DAYS)[0];
-
-  const days: string[] = [];
-  const cursor = new Date(`${start}T00:00:00Z`);
-  const end = new Date(`${today}T00:00:00Z`);
-  while (cursor <= end) {
-    const iso = cursor.toISOString().slice(0, 10);
-    // A paused day is not asked for — unless it was done anyway.
-    if (isDueOn(habit, iso) && (!rest.has(iso) || met.has(iso))) days.push(iso);
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-
-  // Every unbroken run, in order. The lengths are what the streak chart
-  // draws; keeping the dates makes each bar say when it happened.
-  const runs: StreakRun[] = [];
-  let open: StreakRun | null = null;
-  for (const day of days) {
-    if (met.has(day)) {
-      if (open) {
-        open.end = day;
-        open.length += 1;
-      } else {
-        open = { start: day, end: day, length: 1, ongoing: false };
-        runs.push(open);
-      }
-    } else if (day !== today) {
-      // Today being unticked has not broken anything — the day isn't over.
-      open = null;
-    }
-  }
-  if (open) open.ongoing = true;
-
-  const longestStreak = runs.reduce((best, run) => Math.max(best, run.length), 0);
-  let streak = 0;
-
-  // Count back from the most recent due day. Today not being done yet does not
-  // break a streak — the day isn't over.
-  for (let index = days.length - 1; index >= 0; index--) {
-    const day = days[index];
-    if (met.has(day)) streak += 1;
-    else if (day === today) continue;
-    else break;
-  }
-
-  const scheduledDays = days.filter((day) => day !== today || met.has(day)).length;
-  const successDays = days.filter((day) => met.has(day)).length;
-
-  return {
-    streak,
-    longestStreak,
-    successDays,
-    scheduledDays,
-    missedDays: Math.max(0, scheduledDays - successDays),
-    consistencyPct: scheduledDays === 0 ? 0 : Math.round((successDays / scheduledDays) * 100),
-    runs,
-  };
-}
 
 export async function getHabits(
   timeZone: string,
@@ -1087,6 +995,12 @@ export async function getHabits(
     const mine = byHabit.get(habit.id) ?? [];
     const todayLog = mine.find((log) => log.logged_on === today);
     const category = habit.category_id ? byCategory.get(habit.category_id) : undefined;
+    const loggedDates = mine
+      .filter((log) => log.count >= habit.target_per_day)
+      .map((log) => log.logged_on);
+    const met = new Set(loggedDates);
+    const flexible = flexTarget(habit) !== null;
+    const live = today >= habit.started_on && (!habit.ends_on || today <= habit.ends_on);
 
     return {
       ...habit,
@@ -1095,17 +1009,17 @@ export async function getHabits(
       goalTitle: habit.goal_id ? (goalTitles.get(habit.goal_id) ?? null) : null,
       todayCount: todayLog?.count ?? 0,
       doneToday: (todayLog?.count ?? 0) >= habit.target_per_day,
-      dueToday: isDueOn(habit, today),
-      missedYesterday:
-        isDueOn(habit, yesterday) &&
-        (mine.find((log) => log.logged_on === yesterday)?.count ?? 0) < habit.target_per_day,
+      // A times-a-week habit is on the list every day: it is always an offer.
+      dueToday: flexible ? live : isDueOn(habit, today),
+      standing: weekStanding(habit, met, today, rest),
+      // Only a day the habit named can be skipped. A times-a-week habit has
+      // no such day, so it never opens the morning with a miss.
+      missedYesterday: isDueOn(habit, yesterday) && !met.has(yesterday),
       totalLogged: mine.reduce((sum, log) => sum + log.count, 0),
-      loggedDates: mine
-        .filter((log) => log.count >= habit.target_per_day)
-        .map((log) => log.logged_on),
-      // The streak and the rates are about where the habit stands now, not
-      // about the day you happen to be filling in.
-      ...summariseHabit(habit, mine, actualToday, rest),
+      loggedDates,
+      // The record is about where the habit stands now, not about the day
+      // you happen to be filling in.
+      record: recordOf(habit, met, actualToday, rest),
     };
   });
 }
@@ -1120,21 +1034,14 @@ export type NonNegotiableView = Labelled &
     doneToday: boolean;
     /** Logged days that went past the floor to the ceiling. */
     ceilingDays: number;
-    streak: number;
-    longestStreak: number;
-    successDays: number;
-    scheduledDays: number;
-    missedDays: number;
-    consistencyPct: number;
-    runs: StreakRun[];
+    record: ItemRecord;
   };
 
 /**
  * A non-negotiable's history, in the same shape a habit reports. The floor is
  * daily by definition and asks for one tick, so the goal is adapted into a
- * schedule and its completions into logs — which lets the streak, consistency
- * and calendar views be the same code rather than a second implementation
- * that drifts.
+ * schedule and its completions into logs — which lets the record and the
+ * calendar be the same code rather than a second implementation that drifts.
  */
 export async function getNonNegotiable(
   id: string,
@@ -1189,12 +1096,7 @@ export async function getNonNegotiable(
     ceilingDays: ((completionsResult.data ?? []) as GoalCompletionRow[]).filter(
       (completion) => completion.hit_ceiling,
     ).length,
-    ...summariseHabit(
-      { ...schedule, target_per_day: 1 },
-      loggedDates.map((day) => ({ logged_on: day, count: 1 })),
-      today,
-      rest,
-    ),
+    record: recordOf(schedule, new Set(loggedDates), today, rest),
   };
 }
 

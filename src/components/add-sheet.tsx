@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AddEvidenceForm } from "@/components/add-evidence-form";
 import { DateField } from "@/components/date-field";
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
+import { FrequencyField } from "@/components/habit-form";
 import { Sheet } from "@/components/sheet";
 import { addAvoidanceItem, addHabit, createGoal } from "@/lib/actions";
 import type { CategoryRow } from "@/lib/database.types";
@@ -151,6 +152,7 @@ export function AddSheet({
           ) : (
             <form action={addHabit} className="space-y-3">
               <Input name="name" label="Habit" placeholder="Strength workout" />
+              <FrequencyField />
               <label className="block">
                 <span className={LABEL_CLASS}>Toward (optional)</span>
                 <select name="goal_id" defaultValue="" className={INPUT_CLASS}>

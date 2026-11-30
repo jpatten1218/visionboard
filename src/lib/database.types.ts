@@ -34,6 +34,8 @@ export type HabitRow = {
   repeat_kind: HabitRepeat;
   /** 0 = Sunday. Only meaningful when repeat_kind is "weekdays". */
   weekdays: number[];
+  /** "N times a week, any days" (1–6). Null when the habit is tied to days. */
+  weekly_target: number | null;
   target_per_day: number;
   slot: HabitSlot;
   started_on: string;

@@ -11,7 +11,7 @@ import type {
   HabitLogRow,
   HabitRow,
 } from "@/lib/database.types";
-import { isDueOn } from "@/lib/habits";
+import { askedOn } from "@/lib/habits";
 import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/milestones";
 import { computeMomentum, countComebacks, type Momentum } from "@/lib/momentum";
 import { allRows } from "@/lib/paging";
@@ -139,10 +139,22 @@ function stripOf(
 
   const doneFloor = new Set(history.completions.map((row) => `${row.goal_id}|${row.completed_on}`));
   const reps = new Map(history.logs.map((row) => [`${row.habit_id}|${row.logged_on}`, row.count]));
+  // The days each habit was met — what a times-a-week habit is judged on.
+  const targets = new Map(liveHabits.map((habit) => [habit.id, habit.target_per_day]));
+  const metByHabit = new Map<string, Set<string>>();
+  for (const row of history.logs) {
+    if (row.count < (targets.get(row.habit_id) ?? Infinity)) continue;
+    const days = metByHabit.get(row.habit_id) ?? new Set<string>();
+    days.add(row.logged_on);
+    metByHabit.set(row.habit_id, days);
+  }
+  const none = new Set<string>();
 
   return days.map((day) => {
     const floorAsked = floor.filter((goal) => goal.since <= day);
-    const habitsAsked = liveHabits.filter((habit) => isDueOn(habit, day));
+    const habitsAsked = liveHabits.filter((habit) =>
+      askedOn(habit, metByHabit.get(habit.id) ?? none, day, rest),
+    );
     const closed =
       floorAsked.filter((goal) => doneFloor.has(`${goal.id}|${day}`)).length +
       habitsAsked.filter((habit) => (reps.get(`${habit.id}|${day}`) ?? 0) >= habit.target_per_day)

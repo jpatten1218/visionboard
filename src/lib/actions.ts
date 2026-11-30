@@ -27,7 +27,7 @@ import { getAvoidanceBoard, getToday } from "@/lib/queries";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
-import { NORTH_STAR_KEY } from "@/lib/workbook";
+import { NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
 
 const A_YEAR = 60 * 60 * 24 * 365;
 
@@ -855,7 +855,15 @@ function habitFields(formData: FormData) {
   ].sort((a, b) => a - b);
   // Some days chosen is a schedule; none, or all seven, is simply every day.
   // (The database rejects a "chosen days" habit with no days.)
-  const chosenDays = weekdays.length > 0 && weekdays.length < 7;
+  // The form says which of the three rhythms was picked; the day chips and
+  // the weekly number are both submitted regardless, so only the one that
+  // belongs to the answer is read.
+  const rhythm = text(formData.get("rhythm"));
+  const chosenDays =
+    rhythm !== "daily" && rhythm !== "week" && weekdays.length > 0 && weekdays.length < 7;
+  const perWeek = Number(text(formData.get("weekly_target")) ?? "");
+  const weeklyTarget =
+    rhythm === "week" && Number.isInteger(perWeek) ? Math.max(1, Math.min(6, perWeek)) : null;
 
   const target = Number(text(formData.get("target_per_day")) ?? "1");
 
@@ -867,10 +875,38 @@ function habitFields(formData: FormData) {
     goal_id: text(formData.get("goal_id")),
     repeat_kind: (chosenDays ? "weekdays" : "daily") as HabitRepeat,
     weekdays: chosenDays ? weekdays : [],
+    weekly_target: weeklyTarget,
     target_per_day: Number.isFinite(target) ? Math.max(1, Math.min(50, Math.round(target))) : 1,
     slot: (text(formData.get("slot")) as HabitSlot | null) ?? "anytime",
     ends_on: text(formData.get("ends_on")),
   };
+}
+
+/**
+ * Sets the rhythm of several habits at once: each is either every day or a
+ * number of times a week. The fields are `rhythm:<habit id>`.
+ */
+export async function setHabitRhythms(formData: FormData) {
+  const db = supabaseAdmin();
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("rhythm:")) continue;
+    const id = field.slice("rhythm:".length);
+    if (!UUID.test(id)) continue;
+    const perWeek = Number(value);
+    const weekly = Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= 6 ? perWeek : null;
+    const { error } = await db
+      .from("habits")
+      .update(
+        weekly === null
+          ? { weekly_target: null }
+          : // A weekly number replaces any set days: it is one or the other.
+            { weekly_target: weekly, repeat_kind: "daily" as HabitRepeat, weekdays: [] },
+      )
+      .eq("id", id);
+    assertOk("Setting how often", error);
+  }
+  await saveJournalEntry(RIGHT_SIZED_KEY, todayIn(await getTimezone()));
+  refresh();
 }
 
 export async function addHabit(formData: FormData) {

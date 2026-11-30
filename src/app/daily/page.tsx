@@ -28,8 +28,16 @@ export default async function DailyPage() {
   const habits = everyHabit.filter((habit) => habit.archived_at === null);
   const archived = everyHabit.filter((habit) => habit.archived_at !== null);
 
-  const everyDay = habits.filter((habit) => habit.repeat_kind === "daily").length;
+  const everyDay = habits.filter(
+    (habit) => habit.repeat_kind === "daily" && habit.weekly_target === null,
+  ).length;
   const perDay = atomic.length + everyDay;
+  // What the rest of the week holds: weekly numbers, and days that were set.
+  const acrossWeek = habits.reduce(
+    (sum, habit) =>
+      sum + (habit.weekly_target ?? (habit.repeat_kind === "weekdays" ? habit.weekdays.length : 0)),
+    0,
+  );
   const withoutCue = [
     ...atomic.map((goal) => goal.cue),
     ...habits.map((habit) => habit.cue),
@@ -41,7 +49,7 @@ export default async function DailyPage() {
     atomic.length > FLOOR_CAP
       ? `${atomic.length} on the floor is a lot to never miss. A floor works when it survives your worst day — consider moving one to habits.`
       : everyDay > 3
-        ? `${everyDay} habits ask every single day. Give the workouts their days and the list gets honest.`
+        ? `${everyDay} habits ask every single day. A workout is three a week, not seven — give each its number and the day becomes one you can win.`
         : withoutCue > 0 && atomic.length + habits.length > 0
           ? `${withoutCue} ${withoutCue === 1 ? "has" : "have"} no "when" yet. Tying it to a moment that already happens is what makes it stick.`
           : null;
@@ -55,7 +63,7 @@ export default async function DailyPage() {
           </span>
           <span className="text-[15px] font-medium text-muted">
             asked every single day
-            {habits.length > everyDay ? ` · ${habits.length - everyDay} more on set days` : ""}
+            {acrossWeek > 0 ? ` · ${acrossWeek} more across the week` : ""}
           </span>
         </p>
         {advice ? <p className="mt-2.5 text-[15px] leading-snug text-pretty">{advice}</p> : null}

@@ -25,6 +25,11 @@ goal, a parked idea — from any screen.
 - **The floor comes first.** A day counts if anything at all was done, and
   every daily item can carry a bad-day version. The day after a miss, that is
   the version it asks for.
+- **A workout is three a week, not seven.** A habit is every day, on set
+  days, or a number of times a week. A times-a-week habit is offered every
+  day and only asked for when the week is running out — as many left as days
+  left — so the day can be won without doing all of them.
+  (`src/lib/habits.ts`)
 - **A run, not a streak.** Two reserve days a week carry the run through a
   missed day. A third miss ends it, and takes nothing with it: days banked
   and best run only ever grow. (`src/lib/momentum.ts`)

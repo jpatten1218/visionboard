@@ -845,3 +845,45 @@ point is only counted when a reviewer who did not build the feature agrees.
    their own week; the run as a chain; real badges; a board that is a board;
    one job per colour; a smaller type scale; the weekly review as paged
    steps.
+
+## Loops, continued
+
+### Loop 26 — a day that can be won
+
+Research this loop: the Checkpoint 1 findings on overload (people stop
+opening an app that shows them failing, and take every habit down with it);
+Beshears et al. 2021 on flexible routines beating rigid ones; Strava's weekly
+goal and Gentler Streak for how a weekly target is drawn; and a read of the
+owner's actual board — five floor items and six habits, all six marked
+"every day", none with a cue. On that board the day asked for fourteen
+things, the rings could not close, and most rows opened the morning with
+"skipped yesterday".
+
+- **Effectiveness — a habit can be "times a week".** A habit is now every
+  day, on set days, or one to six times a week on whichever days they turn
+  out to be. A times-a-week habit sits on Today every day as an offer, with
+  its week drawn beside it (two of three), and joins the day's count only
+  when it is done — or when the week is running out and today is needed to
+  reach the number. Early in the week with days in hand, the Habits ring
+  reads "On track" and is closed. Meeting the week's number says so once.
+  The rule is pure and tested; the strip, the weekly score and the review
+  all use it. One additive column, `habits.weekly_target`. (E2, E3, E10)
+- **Simplicity — one sheet to right-size, one nudge, no streak machinery.**
+  While more than three habits ask every day, Today leads with one card:
+  a sheet listing each with Daily, 2×, 3×, 4×, 5× — workouts start on 3× —
+  and one save. "Skipped yesterday" is said on the first open row it applies
+  to and nowhere else. And the per-item streak, longest streak, days missed,
+  consistency percentage and streak chart are gone: an item's history is one
+  screen, the same for a habit and a floor item, made only of things that
+  happened. (S4, S8, S9)
+- **UI — rows that show their own week.** Each daily row ends in seven small
+  marks for the last seven days, or pips for the week's target, in the
+  colour of the ring it feeds — the list reads as a scoreboard. The history
+  screen leads with days done, this week as seven circles, the last twelve
+  weeks as bars and the months as a calendar, all in green with nothing
+  drawn for a day that didn't happen. The wall of red is gone. (U2, U7)
+
+Verified: 31 unit tests (ten new, for the weekly rule); 110 end-to-end
+checks on a production build, including setting a habit to twice a week,
+right-sizing five habits in one save, and the day's count moving only when
+an offer is taken up.
