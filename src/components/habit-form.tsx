@@ -1,4 +1,5 @@
 import { DateField, Field, INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
+import { CuePicker } from "@/components/cue-picker";
 import { addHabit, updateGoal, updateHabit } from "@/lib/actions";
 import type { CategoryRow, GoalRow, HabitRow } from "@/lib/database.types";
 import { DAY_NAMES, SLOT_LABEL } from "@/lib/habits";
@@ -22,22 +23,6 @@ function AreaSelect({
         ))}
       </select>
     </label>
-  );
-}
-
-/**
- * The cue is asked for second, straight after the name, because it is the
- * part that does the work: a habit tied to a moment that already happens
- * needs far less remembering than one tied to an intention.
- */
-function CueField({ defaultValue }: { defaultValue?: string | null }) {
-  return (
-    <Field
-      name="cue"
-      label="When? (the moment that triggers it)"
-      defaultValue={defaultValue ?? ""}
-      placeholder="After I pour coffee"
-    />
   );
 }
 
@@ -141,7 +126,9 @@ export function HabitForm({
         defaultValue={habit?.name}
         placeholder="Strength workout"
       />
-      <CueField defaultValue={habit?.cue} />
+      {/* Asked second, straight after the name: it is the part that does
+          the work. */}
+      <CuePicker defaultValue={habit?.cue} />
 
       <FrequencyField habit={habit} />
 
@@ -200,7 +187,7 @@ export function FloorForm({ goal, categories }: { goal: GoalRow; categories: Cat
     <form action={updateGoal} className="space-y-3">
       <input type="hidden" name="id" value={goal.id} />
       <Field name="title" label="Non-negotiable" defaultValue={goal.title} required />
-      <CueField defaultValue={goal.cue} />
+      <CuePicker defaultValue={goal.cue} required />
       <Field
         name="floor"
         label="Bad-day version (the floor)"

@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { AddEvidenceForm } from "@/components/add-evidence-form";
+import { CuePicker } from "@/components/cue-picker";
 import { DateField } from "@/components/date-field";
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
 import { FrequencyField } from "@/components/habit-form";
@@ -138,6 +139,7 @@ export function AddSheet({
             <form action={createGoal} className="space-y-3">
               <input type="hidden" name="tier" value="atomic" />
               <Input name="title" label="Non-negotiable" placeholder="10-minute walk" />
+              <CuePicker required />
               <Input
                 name="floor"
                 label="The bad-day version (optional)"
@@ -152,6 +154,7 @@ export function AddSheet({
           ) : (
             <form action={addHabit} className="space-y-3">
               <Input name="name" label="Habit" placeholder="Strength workout" />
+              <CuePicker />
               <FrequencyField />
               <label className="block">
                 <span className={LABEL_CLASS}>Toward (optional)</span>

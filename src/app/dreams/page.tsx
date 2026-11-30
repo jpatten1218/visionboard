@@ -1,16 +1,23 @@
 import Link from "next/link";
 
-import { QUIET_BUTTON } from "@/components/fields";
+import { PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/fields";
 import { GoalChecks } from "@/components/goal-checks";
+import { GoalCover } from "@/components/goal-cover";
 import { ReasonTally } from "@/components/goal-state";
 import { ParkedSection } from "@/components/parked-section";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { createGoal, promoteToFocus, shelveGoal, swapIntoFocus, undropGoal } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import type { GoalRow } from "@/lib/database.types";
+import type { CategoryRow, GoalRow } from "@/lib/database.types";
 import { formatDay, getTimezone, localDateOf } from "@/lib/dates";
-import { getAvoidanceBoard, getMacroStages, getPyramid, type GoalNode } from "@/lib/queries";
+import {
+  getAvoidanceBoard,
+  getCategories,
+  getMacroStages,
+  getPyramid,
+  type GoalNode,
+} from "@/lib/queries";
 import { FOCUS_CAP } from "@/lib/workbook";
 
 /**
@@ -19,12 +26,15 @@ import { FOCUS_CAP } from "@/lib/workbook";
  */
 export default async function DreamBoardPage() {
   const timeZone = await getTimezone();
-  const [focus, { dreams, shelved, dropped }, parked] = await Promise.all([
+  const [focus, { dreams, shelved, dropped }, parked, categories] = await Promise.all([
     getPyramid(timeZone),
     getMacroStages(),
     getAvoidanceBoard(),
+    getCategories(),
   ]);
   const full = focus.length >= FOCUS_CAP;
+  const areaOf = (goal: GoalRow) =>
+    categories.find((category) => category.id === goal.category_id) ?? null;
 
   return (
     <Screen title="Dream board" back={{ href: "/vision", label: "Vision" }}>
@@ -60,62 +70,51 @@ export default async function DreamBoardPage() {
         </button>
       </form>
 
-      {/* Focus as slots, so "full" is something you can see. */}
-      <section className="card mt-3 px-5 py-4" aria-label="Focus">
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-display text-lg font-semibold">
-            {focus.length} in focus
-            <span className="font-medium text-muted"> · room for {FOCUS_CAP}</span>
-          </p>
-          <span className="flex gap-1.5" aria-hidden>
-            {Array.from({ length: Math.max(FOCUS_CAP, focus.length) }, (_, index) => (
-              <span
-                key={index}
-                className={`h-3 w-3 rounded-full ${
-                  index < focus.length
-                    ? index < FOCUS_CAP
-                      ? "bg-accent"
-                      : "bg-gold"
-                    : "bg-surface-sunk ring-1 ring-hairline"
-                }`}
-              />
-            ))}
-          </span>
-        </div>
-        {focus.length > FOCUS_CAP ? (
-          <p className="mt-1.5 text-sm text-muted text-pretty">
-            That is {focus.length - FOCUS_CAP} more than fits. Halfway on all of them is how none
-            get finished — shelve one and the rest speed up.
-          </p>
-        ) : null}
-        {focus.length > 0 ? (
-          <ul className="mt-3 space-y-1.5">
-            {focus.map((goal) => (
-              <li key={goal.id} className="flex items-center gap-2.5">
-                <span
-                  aria-hidden
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ background: categoryColor(goal.category?.color_slot) }}
-                />
-                <Link
-                  href={`/goal/${goal.id}`}
-                  className="min-w-0 flex-1 truncate text-[15px] font-medium"
+      {/* Focus as the covers that hold it, so "full" is something you can
+          see: three places, and what is in each. */}
+      <Section title={`${focus.length} in focus`} aside={`room for ${FOCUS_CAP}`}>
+        <ul className="grid grid-cols-3 gap-2">
+          {focus.map((goal, index) => (
+            <li key={goal.id}>
+              <Link href={`/goal/${goal.id}`} className="pressable block">
+                <GoalCover
+                  imageUrl={goal.imageUrl}
+                  slot={goal.category?.color_slot}
+                  area={goal.category?.name}
+                  sizes="130px"
+                  className={`aspect-square rounded-2xl ${
+                    index >= FOCUS_CAP
+                      ? "ring-2 ring-gold ring-offset-2 ring-offset-background"
+                      : ""
+                  }`}
                 >
-                  {goal.title}
-                </Link>
-                <form action={shelveGoal.bind(null, goal.id)}>
-                  <button
-                    type="submit"
-                    className="pressable min-h-9 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold text-muted"
-                  >
-                    Shelve
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
+                  <span className="flex h-full items-end p-2.5">
+                    <span className="line-clamp-2 font-display text-[13px] font-bold leading-tight text-white">
+                      {goal.title}
+                    </span>
+                  </span>
+                </GoalCover>
+              </Link>
+            </li>
+          ))}
+          {/* An open place is drawn, so room reads as room. */}
+          {Array.from({ length: Math.max(0, FOCUS_CAP - focus.length) }, (_, index) => (
+            <li
+              key={`open-${index}`}
+              aria-hidden
+              className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-hairline text-[13px] font-medium text-muted"
+            >
+              Open
+            </li>
+          ))}
+        </ul>
+        {focus.length > FOCUS_CAP ? (
+          <p className="mt-2.5 px-1 text-sm text-muted text-pretty">
+            That is {focus.length - FOCUS_CAP} more than fits. Halfway on all of them is how none
+            get finished — shelve one from its page and the rest speed up.
+          </p>
         ) : null}
-      </section>
+      </Section>
 
       <Section title="To weigh" aside={dreams.length > 0 ? `${dreams.length}` : undefined}>
         {dreams.length === 0 ? (
@@ -124,9 +123,9 @@ export default async function DreamBoardPage() {
             body="Dream freely and unreasonably. Nothing here is a commitment until you move it into focus."
           />
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="grid grid-cols-2 gap-2.5">
             {dreams.map((goal) => (
-              <Candidate key={goal.id} goal={goal} focus={focus} full={full} />
+              <Candidate key={goal.id} goal={goal} area={areaOf(goal)} focus={focus} full={full} />
             ))}
           </ul>
         )}
@@ -134,9 +133,16 @@ export default async function DreamBoardPage() {
 
       {shelved.length > 0 ? (
         <Section title="Waiting their turn" aside={`${shelved.length}`}>
-          <ul className="space-y-2.5">
+          <ul className="grid grid-cols-2 gap-2.5">
             {shelved.map((goal) => (
-              <Candidate key={goal.id} goal={goal} focus={focus} full={full} shelved />
+              <Candidate
+                key={goal.id}
+                goal={goal}
+                area={areaOf(goal)}
+                focus={focus}
+                full={full}
+                shelved
+              />
             ))}
           </ul>
         </Section>
@@ -183,108 +189,127 @@ export default async function DreamBoardPage() {
   );
 }
 
+/**
+ * A dream as a tile: a picture and a name. Everything that can be done with
+ * it — weigh it, bring it in, set it aside — is one tap away in its sheet,
+ * rather than three buttons on every card.
+ */
 function Candidate({
   goal,
+  area,
   focus,
   full,
   shelved,
 }: {
   goal: GoalRow;
+  area: CategoryRow | null;
   focus: GoalNode[];
   full: boolean;
   shelved?: boolean;
 }) {
-  const answered = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(
-    Boolean,
-  ).length;
-  const strong = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(
-    (value) => value === "high",
-  ).length;
+  const answers = [goal.check_alignment, goal.check_energy, goal.check_impact];
+  const answered = answers.filter(Boolean).length;
+  const strong = answers.filter((value) => value === "high").length;
 
   return (
-    <li className="card px-4 py-3.5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 flex-1 font-display text-[17px] font-semibold leading-snug text-pretty">
-          {goal.title}
-        </p>
-        <Sheet
-          title="Is it the right goal?"
-          triggerLabel={`Weigh ${goal.title}`}
-          triggerClassName={`pressable shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
-            answered === 0 ? "bg-accent-soft text-accent" : "bg-surface-sunk text-muted"
-          }`}
-          trigger={answered === 0 ? "Weigh it" : `${strong}/3 strong`}
-        >
-          <p className="mb-4 text-[15px] font-medium text-pretty">{goal.title}</p>
-          <GoalChecks goal={goal} />
-        </Sheet>
-      </div>
-
-      <div className="mt-3 flex gap-2">
-        {full ? (
-          <Sheet
-            title="Focus is full"
-            triggerLabel={`Bring ${goal.title} into focus`}
-            triggerClassName="pressable min-h-11 flex-1 rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
-            trigger="Bring into focus"
+    <li>
+      <Sheet
+        title={goal.title}
+        triggerLabel={`Open ${goal.title}`}
+        triggerClassName="pressable block w-full text-left"
+        trigger={
+          <GoalCover
+            // A dream with no life area yet still gets a colour of its own —
+            // a board of grey tiles is not much of a dream board.
+            slot={area?.color_slot ?? (hueOf(goal.id) % 8) + 1}
+            area={area?.name}
+            sizes="200px"
+            className="aspect-[4/5] rounded-3xl"
           >
-            <p className="text-[15px] text-pretty">
-              One in, one out. Which goal makes room for{" "}
-              <strong className="font-semibold">{goal.title}</strong>?
-            </p>
-            <ul className="mt-4 space-y-2">
-              {focus.map((current) => (
-                <li key={current.id}>
-                  <form action={swapIntoFocus.bind(null, goal.id, current.id)}>
-                    <button
-                      type="submit"
-                      data-sheet-close
-                      className={`${QUIET_BUTTON} flex items-center gap-3 px-4 text-left`}
-                    >
-                      <span
-                        aria-hidden
-                        className="h-2.5 w-2.5 shrink-0 rounded-full"
-                        style={{ background: categoryColor(current.category?.color_slot) }}
-                      />
-                      <span className="min-w-0 flex-1 truncate">Shelve {current.title}</span>
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-            {/* A tool that refuses outright is a tool you route around, so
-                the override exists — small, and worded as what it is. */}
-            <form action={promoteToFocus.bind(null, goal.id)} className="mt-4 pb-2 text-center">
-              <button
-                type="submit"
-                data-sheet-close
-                className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
-              >
-                Add it anyway and carry {focus.length + 1}
+            <span className="flex h-full flex-col justify-between p-3.5">
+              <span className="self-start rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                {answered === 0 ? "Weigh it" : `${strong}/3 strong`}
+              </span>
+              <span className="font-display text-[17px] font-bold leading-tight text-white text-balance">
+                {goal.title}
+              </span>
+            </span>
+          </GoalCover>
+        }
+      >
+        <div className="space-y-5 pb-2">
+          <GoalChecks goal={goal} />
+
+          {full ? (
+            <div>
+              <p className="text-[15px] text-pretty">
+                <strong className="font-semibold">Focus is full.</strong> One in, one out — which
+                goal makes room?
+              </p>
+              <ul className="mt-3 space-y-2">
+                {focus.map((current) => (
+                  <li key={current.id}>
+                    <form action={swapIntoFocus.bind(null, goal.id, current.id)}>
+                      <button
+                        type="submit"
+                        data-sheet-close
+                        className={`${QUIET_BUTTON} flex items-center gap-3 px-4 text-left`}
+                      >
+                        <span
+                          aria-hidden
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ background: categoryColor(current.category?.color_slot) }}
+                        />
+                        <span className="min-w-0 flex-1 truncate">Shelve {current.title}</span>
+                      </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+              {/* A tool that refuses outright is a tool you route around, so
+                  the override exists — small, and worded as what it is. */}
+              <form action={promoteToFocus.bind(null, goal.id)} className="mt-2 text-center">
+                <button
+                  type="submit"
+                  data-sheet-close
+                  className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
+                >
+                  Add it anyway and carry {focus.length + 1}
+                </button>
+              </form>
+            </div>
+          ) : (
+            <form action={promoteToFocus.bind(null, goal.id)}>
+              <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                Bring into focus
               </button>
             </form>
-          </Sheet>
-        ) : (
-          <form action={promoteToFocus.bind(null, goal.id)} className="flex-1">
-            <button
-              type="submit"
-              className="pressable min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
+          )}
+
+          <div className="flex gap-2">
+            {shelved ? null : (
+              <form action={shelveGoal.bind(null, goal.id)} className="flex-1">
+                <button type="submit" data-sheet-close className={QUIET_BUTTON}>
+                  Not now
+                </button>
+              </form>
+            )}
+            <Link
+              href={`/goal/${goal.id}`}
+              className={`${QUIET_BUTTON} grid flex-1 place-items-center`}
             >
-              Bring into focus
-            </button>
-          </form>
-        )}
-        {shelved ? null : (
-          <form action={shelveGoal.bind(null, goal.id)}>
-            <button
-              type="submit"
-              className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium"
-            >
-              Not now
-            </button>
-          </form>
-        )}
-      </div>
+              Open it
+            </Link>
+          </div>
+        </div>
+      </Sheet>
     </li>
   );
+}
+
+/** A small stable number from an id, to give each dream a colour that stays put. */
+function hueOf(id: string): number {
+  let sum = 0;
+  for (const char of id) sum += char.charCodeAt(0);
+  return sum;
 }

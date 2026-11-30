@@ -988,3 +988,35 @@ final; and, for the screen, the Checkpoint 1 critique of the game layer as
 Verified: 38 unit tests (the reminder rule's eight among them); 123
 end-to-end checks on a production build. Still not verifiable here: that a
 notification actually arrives on an iPhone.
+
+### Loop 30 — a moment to hang it on, and a dream board with pictures
+
+Research this loop: the if-then findings from Checkpoint 1 — fewer than one
+in five people write an implementation intention when it is optional, a plan
+with no specific situation does worse than no plan, and choosing a situation
+from a list beat writing one (Cooke, McEwan and Norman 2022; the 2025
+plan-quality trial); Stawarz et al. 2015 on event-based cues building
+automaticity where reminders do not; Fogg's anchors; and the interface
+critique's verdict on the dream board ("no imagery on the dream board; five
+ember buttons").
+
+- **Effectiveness — "when" is a pick, and the floor needs one.** A daily
+  item's cue is now chosen from the moments that already happen — after I
+  wake up, after coffee, after drop-off, at lunch, when I get home, after
+  dinner, before bed — with a box for one of your own. A floor item cannot
+  be added without one. On the owner's real board not one of eleven daily
+  items had a cue; the empty optional box was the weakest way to ship the
+  strongest idea in the app. (E7)
+- **Simplicity — one tap per dream.** Each dream was a card with a "weigh
+  it" pill and two buttons, and focus was a list with a Shelve button per
+  row. Now a dream is a tile, and everything that can be done with it —
+  weigh it, bring it in (or choose what makes room), set it aside, open it —
+  is in its sheet. (S5, S9)
+- **UI — a dream board that looks like one.** Dreams are two-up covers in
+  their life area's colour (or a colour of their own until they have one);
+  focus is three square covers with an open place drawn where there is room,
+  and a gold edge on the one that is over. (U3, U8)
+
+Verified: 125 end-to-end checks on a production build, including that a
+floor item is refused without a cue and saved with a picked one, and the
+whole dream-to-focus path through the new sheet.
