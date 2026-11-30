@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
 import { Screen, Section } from "@/components/screen";
+import { ShareWeek } from "@/components/share-week";
 import { createGoal, saveWeeklyReview } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import { daysBetween, getTimezone, todayIn } from "@/lib/dates";
@@ -311,6 +312,17 @@ export default async function ReviewPage() {
           </p>
         ) : null}
       </form>
+      {closedOut ? (
+        <ShareWeek
+          text={[
+            `Week of ${short(week.weekStart)}: ${week.score ?? 0}% of my daily list, showed up ${week.shownUp} of ${week.days.length} days, ${week.winCount} wins.`,
+            week.review?.biggest_win ? `Win: ${week.review.biggest_win}` : null,
+            week.review?.next_change ? `Changing: ${week.review.next_change}` : null,
+          ]
+            .filter(Boolean)
+            .join("\n")}
+        />
+      ) : null}
 
       {week.past.length > 0 ? (
         <Section title="Earlier weeks">

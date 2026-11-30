@@ -1,25 +1,50 @@
 import { BreadthBar } from "@/components/momentum";
+import Image from "next/image";
+import Link from "next/link";
+
+import { ConfirmButton } from "@/components/confirm-button";
+import {
+  CategorySelect,
+  Field,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  PRIMARY_BUTTON,
+} from "@/components/fields";
 import { MilestoneWatcher } from "@/components/milestone-watcher";
 import { PhotoView } from "@/components/photo-view";
 import { PhotoStrip } from "@/components/proof";
 import { ProofPhotoButton } from "@/components/proof-photo";
 import { Heatmap, LevelCard, Milestones, RunTiles } from "@/components/scoreboard";
 import { EmptyState, Screen, Section } from "@/components/screen";
-import { deleteEvidenceEntry } from "@/lib/actions";
+import { Sheet } from "@/components/sheet";
+import { deleteEvidenceEntry, updateEvidenceEntry } from "@/lib/actions";
 import { areaIcon } from "@/lib/area-icon";
 import { categoryColor } from "@/lib/category-color";
 import { daysBetween, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { nextUp } from "@/lib/milestones";
-import { getEvidence, summariseEvidence, type EvidenceEntry } from "@/lib/queries";
+import type { CategoryRow } from "@/lib/database.types";
+import { getCategories, getEvidence, summariseEvidence, type EvidenceEntry } from "@/lib/queries";
 import { getScoreboard } from "@/lib/scoreboard";
 
 /** How many recent wins are listed. The counts above are never capped. */
 const LISTED = 40;
 
-export default async function WinsPage() {
+export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
+  const params = await searchParams;
+  // Highlights are what you finished and what you wrote down. The daily
+  // ticks are counted above and drawn in the heatmap; listing eleven of them
+  // a day buries the things worth reading back.
+  const everything = params.show === "all";
+  const asked = Number(typeof params.n === "string" ? params.n : "");
+  const listed = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 400) : LISTED;
+
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
-  const [entries, board] = await Promise.all([getEvidence(timeZone, 400), getScoreboard(timeZone)]);
+  const [entries, board, categories] = await Promise.all([
+    getEvidence(timeZone, 400),
+    getScoreboard(timeZone),
+    getCategories(),
+  ]);
   const stats = summariseEvidence(entries, today);
 
   const last30 = new Set(recentDays(today, 30));
@@ -28,9 +53,19 @@ export default async function WinsPage() {
 
   // Newest first, bucketed by the day they happened.
   const byDay = new Map<string, EvidenceEntry[]>();
-  for (const entry of entries.slice(0, LISTED)) {
+  const pool = everything
+    ? entries
+    : entries.filter((entry) => entry.kind === "finished" || entry.kind === "added");
+  for (const entry of pool.slice(0, listed)) {
     byDay.set(entry.on, [...(byDay.get(entry.on) ?? []), entry]);
   }
+  const listHref = (show: boolean, count: number) => {
+    const query = new URLSearchParams();
+    if (show) query.set("show", "all");
+    if (count !== LISTED) query.set("n", String(count));
+    const text = query.toString();
+    return text ? `/wins?${text}` : "/wins";
+  };
 
   const earned = board.milestones.filter((milestone) => milestone.earned).reverse();
 
@@ -83,7 +118,30 @@ export default async function WinsPage() {
         </Section>
       ) : null}
 
-      <Section title="Recent">
+      <Section title={everything ? "Everything" : "Highlights"}>
+        {entries.length > 0 ? (
+          <nav
+            aria-label="What to list"
+            className="mb-3 flex gap-1 rounded-2xl bg-surface-sunk p-1"
+          >
+            {[
+              { label: "Highlights", on: !everything, href: listHref(false, LISTED) },
+              { label: "Everything", on: everything, href: listHref(true, LISTED) },
+            ].map((tab) => (
+              <Link
+                key={tab.label}
+                href={tab.href}
+                scroll={false}
+                aria-current={tab.on ? "true" : undefined}
+                className={`grid min-h-10 flex-1 place-items-center rounded-xl text-sm font-semibold ${
+                  tab.on ? "bg-surface-raised text-foreground shadow-card" : "text-muted"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
         {entries.length === 0 ? (
           <EmptyState
             title="Nothing stacked yet"
@@ -96,11 +154,24 @@ export default async function WinsPage() {
                 <h3 className="eyebrow mb-1.5 px-1">{relativeDay(day, today)}</h3>
                 <ul className="card divide-y divide-hairline overflow-hidden">
                   {list.map((entry) => (
-                    <WinRow key={entry.id} entry={entry} />
+                    <WinRow key={entry.id} entry={entry} categories={categories} today={today} />
                   ))}
                 </ul>
               </div>
             ))}
+            {pool.length > listed ? (
+              <Link
+                href={listHref(everything, listed + LISTED)}
+                scroll={false}
+                className="pressable flex min-h-12 items-center justify-center rounded-2xl bg-surface-sunk text-[15px] font-medium"
+              >
+                Show earlier
+              </Link>
+            ) : byDay.size === 0 ? (
+              <p className="px-1 text-sm text-muted text-pretty">
+                Nothing finished or written down yet. Everything you tick is under Everything.
+              </p>
+            ) : null}
           </div>
         )}
       </Section>
@@ -122,17 +193,25 @@ const KIND_LABEL: Record<EvidenceEntry["kind"], string> = {
   added: "Win",
 };
 
-function WinRow({ entry }: { entry: EvidenceEntry }) {
-  return (
-    <li className="flex items-center gap-3 px-4 py-2.5">
+function WinRow({
+  entry,
+  categories,
+  today,
+}: {
+  entry: EvidenceEntry;
+  categories: CategoryRow[];
+  today: string;
+}) {
+  const face = (
+    <>
       {entry.imageUrl ? (
-        <PhotoView
+        <Image
           src={entry.imageUrl}
-          title={entry.title}
+          alt=""
           width={96}
           height={96}
           sizes="48px"
-          className="h-12 w-12 shrink-0 rounded-2xl"
+          className="h-12 w-12 shrink-0 rounded-2xl object-cover"
         />
       ) : (
         <span
@@ -163,35 +242,103 @@ function WinRow({ entry }: { entry: EvidenceEntry }) {
           {[KIND_LABEL[entry.kind], entry.categoryName, entry.note].filter(Boolean).join(" · ")}
         </span>
       </span>
-      {entry.photoTarget && !entry.imageUrl ? (
-        <ProofPhotoButton
-          compact
-          target={entry.photoTarget.target}
-          id={entry.photoTarget.id}
-          hasPhoto={false}
-        />
-      ) : null}
-      {entry.kind === "added" ? (
-        <form action={deleteEvidenceEntry.bind(null, entry.id.replace("added:", ""))}>
-          <button
-            type="submit"
-            aria-label={`Remove ${entry.title}`}
-            className="pressable -mr-2 grid h-11 w-9 place-items-center text-muted/60"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              aria-hidden
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </form>
-      ) : null}
+    </>
+  );
+
+  // A ticked day is a fact with nothing to edit. A finished goal or a win
+  // written by hand can carry a photo, and the hand-written one can be
+  // corrected — so those open a sheet, and everything about them is in it.
+  if (!entry.photoTarget) {
+    return <li className="flex items-center gap-3 px-4 py-2.5">{face}</li>;
+  }
+
+  const entryId = entry.id.replace("added:", "");
+
+  return (
+    <li>
+      <Sheet
+        title={entry.kind === "added" ? "Win" : "Finished"}
+        triggerLabel={`Open ${entry.title}`}
+        triggerClassName="pressable flex w-full items-center gap-3 px-4 py-2.5 text-left"
+        trigger={
+          <>
+            {face}
+            {entry.imageUrl ? null : (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[18px] w-[18px] shrink-0 text-muted/70"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <circle cx="12" cy="12.5" r="3.5" />
+              </svg>
+            )}
+          </>
+        }
+      >
+        <div className="space-y-4 pb-2">
+          {entry.imageUrl ? (
+            <PhotoView
+              src={entry.imageUrl}
+              title={entry.title}
+              width={900}
+              height={675}
+              sizes="(max-width: 42rem) 100vw, 42rem"
+              className="aspect-[4/3] w-full rounded-3xl"
+            />
+          ) : null}
+          <ProofPhotoButton
+            target={entry.photoTarget.target}
+            id={entry.photoTarget.id}
+            hasPhoto={entry.imageUrl !== null}
+            label="Add the photo"
+          />
+
+          {entry.kind === "added" ? (
+            <>
+              <form action={updateEvidenceEntry.bind(null, entryId)} className="space-y-3">
+                <Field name="title" label="What you did" defaultValue={entry.title} required />
+                <Field name="note" label="Note" defaultValue={entry.note ?? ""} />
+                <div className="grid grid-cols-2 gap-2">
+                  <CategorySelect categories={categories} defaultValue={entry.categoryId ?? ""} />
+                  <label className="block">
+                    <span className={LABEL_CLASS}>When</span>
+                    <input
+                      type="date"
+                      name="happened_on"
+                      defaultValue={entry.on}
+                      max={today}
+                      className={INPUT_CLASS}
+                    />
+                  </label>
+                </div>
+                <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                  Save
+                </button>
+              </form>
+              <form action={deleteEvidenceEntry.bind(null, entryId)} className="text-center">
+                <ConfirmButton
+                  data-sheet-close
+                  className="pressable min-h-11 px-3 text-[15px] font-medium text-muted"
+                >
+                  Remove this win
+                </ConfirmButton>
+              </form>
+            </>
+          ) : (
+            <p className="text-[15px] text-muted text-pretty">
+              <span className="font-medium text-foreground">{entry.title}</span> —{" "}
+              {formatDay(entry.on)}
+              {entry.categoryName ? ` · ${entry.categoryName}` : ""}.
+            </p>
+          )}
+        </div>
+      </Sheet>
     </li>
   );
 }

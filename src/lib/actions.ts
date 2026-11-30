@@ -658,6 +658,27 @@ export async function addEvidenceEntry(formData: FormData) {
   refresh();
 }
 
+/** Corrects a hand-written win: what it was, when, and where it belongs. */
+export async function updateEvidenceEntry(id: string, formData: FormData) {
+  const title = text(formData.get("title"));
+  if (!title) return;
+
+  const happenedOn = text(formData.get("happened_on"));
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("evidence_entries")
+    .update({
+      title,
+      note: text(formData.get("note")),
+      category_id: text(formData.get("category_id")),
+      // A cleared date keeps the one it had rather than failing the save.
+      ...(happenedOn && /^\d{4}-\d{2}-\d{2}$/.test(happenedOn) ? { happened_on: happenedOn } : {}),
+    })
+    .eq("id", id);
+  assertOk("Updating the win", error);
+  refresh();
+}
+
 export async function deleteEvidenceEntry(id: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("evidence_entries").delete().eq("id", id);

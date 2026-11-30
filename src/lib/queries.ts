@@ -613,6 +613,8 @@ export type EvidenceEntry = {
   imageUrl: string | null;
   /** What a photo would attach to. Null for wins that cannot carry one. */
   photoTarget: { target: "goal" | "entry"; id: string } | null;
+  /** Hand-written wins only: the life area's id, for the edit form. */
+  categoryId?: string | null;
 };
 
 /**
@@ -728,6 +730,7 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     note: entry.note,
     ...labelFor(entry.category_id),
     kind: "added",
+    categoryId: entry.category_id,
     imageUrl: entry.image_path ? (signed.get(entry.image_path) ?? null) : null,
     photoTarget: { target: "entry", id: entry.id },
   }));

@@ -600,3 +600,23 @@ actually runs in.
   later, so Today reads top to bottom the way the day goes. (S4)
 - **UI — a mark and a hierarchy.** A gold "The big one" chip, and a board
   where the most important goal is visibly the largest thing on it. (U2, U3)
+
+### Loop 23 — wins you can go back to
+
+Research this loop: the science file on accountability (make it optional,
+and about progress done rather than intentions announced — Gollwitzer's work
+on stated intentions; Matthews' weekly progress reports), Itzler's life
+résumé, and how Strava and Day One treat an entry as something you return to.
+
+- **Effectiveness — send the week to someone.** A closed review offers one
+  optional button that opens the system share sheet with the week in three
+  lines: the score, the win, the change. It reports what was done; nothing is
+  posted anywhere by the app. (E6)
+- **Simplicity — a win opens.** A hand-written win could only be deleted, or
+  given a photo from a button in its row. Tapping a win or a finished goal now
+  opens it: the photo large, add or replace it, and for a win its title, note,
+  life area and date — with the delete behind a second tap. The list defaults
+  to Highlights (what was finished and what was written down) with Everything
+  one tap away, and "Show earlier" reaches the whole record. (S5, S8)
+- **UI — highlights first.** The recent list had become eleven daily ticks a
+  day; the things worth reading back were buried under them. (U2)
