@@ -1,0 +1,126 @@
+# Improvement loops
+
+Each loop does two things: go back to the research, then ship one improvement
+in each of **Effectiveness**, **Simplicity** and **UI**. This file is the
+record — what the research said, how the app is scored, and what every loop
+changed and why.
+
+## Research
+
+Three reports, kept in full under `docs/research/`:
+
+| File | What it covers |
+| --- | --- |
+| `01-teachers.md` | The named systems of Matt Vincent, Dan Martell, Jesse Itzler, Bob Goff, Jon Acuff, plus Hyatt, Moran (12 Week Year), 4DX, Clear, Fogg, Bloom and Hardy — each with a source and an app implication. |
+| `02-behavioural-science.md` | What the evidence supports (and what is folklore): goal-setting theory, if-then plans, WOOP, progress monitoring, streak research, self-determination theory, gamification meta-analyses. |
+| `03-iphone-ui.md` | How the best iPhone apps build their daily loop, current Apple design guidance, and what an installed web app can and cannot do on iOS. |
+
+### The principles the loops build toward
+
+1. **The floor comes first.** A day is won by doing the minimum, not the
+   maximum. Every daily item has a floor version; the day after a miss, the
+   floor is what is asked. (Vincent; Clear; Fogg; Acuff's "day after perfect")
+2. **Never reset to zero.** A broken streak that visibly resets cut
+   continuation to below the no-tracking baseline in the research. Streaks here
+   carry reserve days, sit beside totals that only grow, and reward the
+   return. (Silverman & Barasch; Sharif & Shu on emergency reserves)
+3. **Five-second scoreboard.** Opening the app answers "am I winning today?"
+   before anything is read. (4DX; Harkin et al. on progress monitoring, d≈0.40)
+4. **Few things in focus.** One to three goals in focus, a daily Big 3, a
+   short floor. More than that and each one gets less. (Hyatt; 4DX; Shah on
+   goal shielding)
+5. **Every goal has a next step and an obstacle plan.** A picture of the
+   outcome alone lowers effort; the picture plus the obstacle plus the next
+   action raises it. (Oettingen's WOOP; Gollwitzer's if-then plans)
+6. **Measure backward.** The evidence pile is the default mirror — what has
+   already happened — not the gap to the goal. (Hardy; Amabile's progress
+   principle; Bandura on mastery experiences)
+7. **A weekly ritual, wins first.** Ten minutes, a score, three wins, one
+   plan rewritten. (Vincent's Saturday; 12 Week Year's 85%; Di Stefano & Gino)
+8. **Gamify with information, not bribes.** Rings, runs, levels and badges
+   here report what you did; nothing is handed out for the tap itself, nothing
+   is random, and nothing is taken away. Celebration is kept for moments that
+   earn it. (Deci & Ryan; Sailer & Homner)
+
+The user asked for gamification and the research warns about one kind of it.
+Both are honoured: the app is built around visible score, momentum and earned
+milestones, and deliberately leaves out points-for-tapping, variable rewards
+and loss-framed streak pressure.
+
+## Scorecard
+
+Ten checks per category, each worth one point (half points allowed). The
+score for a category is the sum; the app's score is the lowest of the three,
+so no category can be carried by another.
+
+**Effectiveness**
+
+| # | Check |
+| --- | --- |
+| E1 | Opening the app shows one obvious next action. |
+| E2 | The daily loop takes under a minute and every tap answers instantly. |
+| E3 | The floor is protected: a floor version per item, never-miss-twice, a run with reserve days, no shame on return. |
+| E4 | Every goal in focus shows progress and a concrete next step; a stalled goal asks for a decision. |
+| E5 | Work in progress is capped: goals in focus and a daily Big 3. |
+| E6 | A guided weekly review exists and produces next week's plan. |
+| E7 | Habits carry an if-then cue; goals carry a why and an obstacle plan. |
+| E8 | Wins are captured without effort and resurfaced when they are needed. |
+| E9 | The vision is visual, and is seen daily rather than visited. |
+| E10 | Score, momentum and milestones are visible and tied to real behaviour, with no dark patterns. |
+
+**Simplicity**
+
+| # | Check |
+| --- | --- |
+| S1 | Four primary destinations or fewer, plus one add button. |
+| S2 | Today answers "what now" without scrolling on a 393×852 screen. |
+| S3 | One way to add anything. |
+| S4 | One daily list; the workbook's taxonomy is not something the user has to operate. |
+| S5 | Editing happens in a sheet, not in a form folded under every row. |
+| S6 | Rarely used tools are out of the daily path. |
+| S7 | No dead ends: every empty state offers its first step. |
+| S8 | Primary screens carry no paragraphs of instruction. |
+| S9 | One set of components — one card, one button, one sheet, one row. |
+| S10 | Navigation and actions feel immediate (optimistic updates, skeletons). |
+
+**UI**
+
+| # | Check |
+| --- | --- |
+| U1 | A coherent design system in light and dark. |
+| U2 | Clear hierarchy: one big number per screen, rings and bars over text. |
+| U3 | Imagery leads the vision board, with good-looking covers when there is no photo. |
+| U4 | Feels native on iPhone: floating bar, sheets, safe areas, 44pt targets, thumb-reach actions. |
+| U5 | Motion: springy checks, sheet and page transitions, celebration — all honouring reduced motion. |
+| U6 | The game layer is visible: run, level, milestones. |
+| U7 | Data is drawn well: heatmap, week strip, trend. |
+| U8 | Colour and icon per life area, used consistently. |
+| U9 | Polish: skeletons, designed empty states, no layout shift, press states. |
+| U10 | Accessible: contrast, labels, focus, reduced motion. |
+
+### Baseline (before loop 1)
+
+| Category | Score | Notes |
+| --- | --- | --- |
+| Effectiveness | 2.0 | Wins were captured (E8 ½) and the workbook's rules were enforced, but Today was an eleven-row checklist with no score, the board had one photo, every goal wore a red "Stalled" badge, and the saved North Star never rendered. Real usage had stopped four weeks earlier. |
+| Simplicity | 1.5 | Six tabs, three kinds of daily thing with a paragraph explaining them, an "Edit" link under every row, add forms in five places. |
+| UI | 2.0 | Careful but document-like: serif on beige, thin bordered rows, small grey capitals, no imagery, no motion beyond a swipe. |
+
+## Loops
+
+### Loop 1 — a shell worth opening
+
+- **Effectiveness — the North Star shows up.** The identity statement was
+  being looked up under a key imported from a client module, which a server
+  component receives as an opaque reference; the saved sentence never matched
+  and the card always read "Name who you're becoming." The key now lives in a
+  shared module and the statement renders. (E9)
+- **Simplicity — four tabs, and Today is home.** Board, Today, Evidence,
+  Programs, Parked, Compass became Today, Vision, Wins, More. The launch
+  screen is the one where the work happens; the monthly tools sit behind More.
+  Old paths redirect. (S1, S6)
+- **UI — a new design system.** Dark-first neutral canvas with a light
+  counterpart, one loud colour (ember) reserved for the next action, a
+  gradient pair per life area, Outfit for headings and numerals, one card
+  shape, press states, spring easing, and a floating blurred tab bar that
+  clears the home indicator. (U1, U4)

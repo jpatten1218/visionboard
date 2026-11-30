@@ -1,79 +1,108 @@
 @import "tailwindcss";
 
+/* ───────────────────────── Design tokens ─────────────────────────
+   Dark is the home look: a board you open at 5am should not be a torch.
+   Light is a real second theme rather than an inversion — each value is
+   chosen for that surface. */
 :root {
-  --background: #faf8f5;
+  color-scheme: light dark;
+
+  --background: #f2f1f6;
   --surface: #ffffff;
-  --surface-sunk: #f2eee8;
-  --foreground: #1b1815;
-  --muted: #6d655c;
-  --border: #e3ddd3;
-  --accent: #b4552d;
+  --surface-sunk: #e9e7f0;
+  --surface-raised: #ffffff;
+  --foreground: #12111a;
+  --muted: #696779;
+  --border: #dfdde8;
+  --hairline: rgb(18 17 26 / 0.08);
+
+  /* Ember: the one loud colour. Reserved for the thing to do next. */
+  --accent: #d9420b;
+  --accent-soft: #d9420b1a;
   --accent-fg: #ffffff;
-  --ring: #b4552d40;
+  --ring: #d9420b40;
+
+  /* Meaning colours. Good = done, gold = earned, calm = rest/reserve. */
+  --good: #12924a;
+  --good-soft: #12924a1a;
+  --gold: #b07a00;
+  --calm: #3b6fd8;
+  --danger: #c92a2a;
+
+  --flame-a: #ff8a1f;
+  --flame-b: #ff3d2e;
+
+  --shadow-card: 0 1px 2px rgb(18 17 26 / 0.04), 0 8px 24px -12px rgb(18 17 26 / 0.12);
+  --shadow-float: 0 12px 40px -8px rgb(18 17 26 / 0.28);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0c0b0a;
-    --surface: #171513;
-    --surface-sunk: #100e0d;
-    --foreground: #f2ede6;
-    --muted: #9a9188;
-    --border: #2a2622;
-    --accent: #e07a4d;
-    --accent-fg: #1b1815;
-    --ring: #e07a4d40;
+    --background: #09090d;
+    --surface: #15151c;
+    --surface-sunk: #0f0f15;
+    --surface-raised: #1d1d27;
+    --foreground: #f5f4fa;
+    --muted: #9d9bae;
+    --border: #272733;
+    --hairline: rgb(255 255 255 / 0.08);
+
+    --accent: #ff6b35;
+    --accent-soft: #ff6b3526;
+    --accent-fg: #1c0b04;
+    --ring: #ff6b3555;
+
+    --good: #34d67b;
+    --good-soft: #34d67b24;
+    --gold: #ffc53d;
+    --calm: #6ea2ff;
+    --danger: #ff6b6b;
+
+    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.04) inset;
+    --shadow-float: 0 16px 48px -8px rgb(0 0 0 / 0.7);
   }
 }
 
-/* The workbook calls for at least three sticky colours. These carry the same
-   idea as card accents: you can tell a tier at a glance without reading it. */
+/* Tier accents, from the workbook's "three sticky colours". */
 :root {
-  --tier-universal: #8a8177;
-  --tier-macro: #c2410c;
-  --tier-micro: #0f766e;
-  --tier-mini: #6d28d9;
-  --tier-atomic: #b91c1c;
+  --tier-universal: #7a7789;
+  --tier-macro: #d9420b;
+  --tier-micro: #0b8f84;
+  --tier-mini: #6d3fe0;
+  --tier-atomic: #c92a2a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tier-universal: #a89e93;
-    --tier-macro: #fb923c;
-    --tier-micro: #2dd4bf;
-    --tier-mini: #a78bfa;
-    --tier-atomic: #f87171;
+    --tier-universal: #a9a7b8;
+    --tier-macro: #ff8a4c;
+    --tier-micro: #2fd6c4;
+    --tier-mini: #a98bff;
+    --tier-atomic: #ff7b7b;
   }
 }
 
-/* Category accents. A fixed, CVD-validated order — slots are assigned in
-   sequence and never shuffled, so a category keeps its colour for good. Both
-   modes are selected steps of the same eight hues, not an automatic flip.
-   Three of the light steps sit under 3:1 on this surface, which is allowed
-   here because a category's name is always rendered beside its colour —
-   identity is never carried by colour alone. */
+/* Life-area colours. A fixed order — slots are assigned in sequence and never
+   shuffled, so an area keeps its colour for good. Each slot has a partner
+   (`-b`) so covers and rings can be drawn as a two-stop gradient. The name is
+   always shown beside the colour; identity is never carried by colour alone. */
 :root {
-  --cat-1: #2a78d6;
-  --cat-2: #eb6834;
-  --cat-3: #1baf7a;
-  --cat-4: #eda100;
-  --cat-5: #e87ba4;
-  --cat-6: #008300;
-  --cat-7: #4a3aa7;
-  --cat-8: #e34948;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --cat-1: #3987e5;
-    --cat-2: #d95926;
-    --cat-3: #199e70;
-    --cat-4: #c98500;
-    --cat-5: #d55181;
-    --cat-6: #008300;
-    --cat-7: #9085e9;
-    --cat-8: #e66767;
-  }
+  --cat-1: #2f7bf0;
+  --cat-1-b: #5ac8fa;
+  --cat-2: #f0531c;
+  --cat-2-b: #ffb020;
+  --cat-3: #12a876;
+  --cat-3-b: #5fe0a2;
+  --cat-4: #e09a00;
+  --cat-4-b: #ffd84d;
+  --cat-5: #e2558c;
+  --cat-5-b: #ff9a76;
+  --cat-6: #0f9d58;
+  --cat-6-b: #9be15d;
+  --cat-7: #6a4be8;
+  --cat-7-b: #b47cff;
+  --cat-8: #e0413f;
+  --cat-8-b: #ff8a65;
 }
 
 @theme inline {
@@ -85,13 +114,33 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-sunk: var(--surface-sunk);
+  --color-surface-raised: var(--surface-raised);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-hairline: var(--hairline);
   --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-gold: var(--gold);
+  --color-calm: var(--calm);
+  --color-danger: var(--danger);
   --font-sans: var(--font-sans);
-  --font-serif: var(--font-serif);
+  --font-display: var(--font-display);
+  /* Kept so older markup resolves; headings now use the display face. */
+  --font-serif: var(--font-display);
+  --shadow-card: var(--shadow-card);
+  --shadow-float: var(--shadow-float);
+  /* A spring that overshoots a touch and settles — the check, the ring, the
+     sheet all use it so the app moves like one thing. */
+  --ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%,
+    1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%,
+    0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -107,6 +156,7 @@ body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  font-feature-settings: "cv11", "ss01";
 }
 
 /* iOS zooms the viewport when a focused field is under 16px. */
@@ -118,8 +168,18 @@ select {
 
 button,
 a,
-[role="button"] {
+[role="button"],
+summary {
   touch-action: manipulation;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* Home-screen installs draw under the notch and the home indicator. */
@@ -139,6 +199,74 @@ a,
 @utility scroll-touch {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
+}
+
+/* The one card. Everything that is a "thing" on a screen sits on this. */
+@utility card {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
+}
+
+/* Anything tappable shrinks a hair under the finger, the way native rows do. */
+@utility pressable {
+  transition: transform 160ms var(--ease-out-quint), opacity 160ms;
+  /* A long press on a row should not select its text or raise the callout. */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  &:active {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+}
+
+/* Small caps label used for section headings. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@utility animate-pop {
+  animation: pop-in 420ms var(--ease-spring) both;
+}
+
+@utility animate-rise {
+  animation: rise-in 360ms var(--ease-out-quint) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

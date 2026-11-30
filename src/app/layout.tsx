@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, Inter } from "next/font/google";
+import { Inter, Outfit } from "next/font/google";
 
 import { TabBar } from "@/components/tab-bar";
 import { TimezoneSync } from "@/components/timezone-sync";
@@ -11,10 +11,10 @@ const sans = Inter({
   subsets: ["latin"],
 });
 
-const serif = Instrument_Serif({
-  variable: "--font-serif",
-  weight: "400",
-  style: ["normal", "italic"],
+// Outfit carries headings and every number: geometric, friendly, and its
+// figures read at a glance, which matters on a screen built around counts.
+const display = Outfit({
+  variable: "--font-display",
   subsets: ["latin"],
 });
 
@@ -46,8 +46,8 @@ export const viewport: Viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf8f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0b0a" },
+    { media: "(prefers-color-scheme: light)", color: "#f2f1f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090d" },
   ],
 };
 
@@ -55,7 +55,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const timeZone = await getTimezone();
 
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} h-full antialiased`}>
+    <html lang="en" className={`${sans.variable} ${display.variable} h-full antialiased`}>
       {/* h-dvh, not h-screen: Safari's toolbars change the visible height. */}
       <body className="flex h-dvh flex-col overflow-hidden">
         {children}

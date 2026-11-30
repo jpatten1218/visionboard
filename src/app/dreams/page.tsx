@@ -28,8 +28,8 @@ export default async function DreamBoardPage() {
 
   return (
     <Screen
-      eyebrow="Choosing the right goals"
       title="Dream board"
+      back={{ href: "/vision", label: "Vision" }}
       quote="If you try to halfway do all ten, you will be frustrated, and failure will win."
     >
       {/* Capture first, evaluate later — so the input sits at the top and asks

@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AddGoalForm } from "@/components/add-goal-form";
@@ -37,10 +36,11 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
   const clock = macro.target_on ? countdown(macro.target_on, todayIn(timeZone)) : null;
 
   return (
-    <Screen eyebrow={macro.category?.name ?? "Macro goal"} title={macro.title}>
-      <Link href="/" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted">
-        ← All goals
-      </Link>
+    <Screen
+      eyebrow={macro.category?.name ?? "Goal"}
+      title={macro.title}
+      back={{ href: "/vision", label: "Vision" }}
+    >
 
       {/* A goal that has been dropped or shelved is off the board, but this
           screen still renders it exactly as before — so pressing the button

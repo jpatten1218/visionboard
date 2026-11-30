@@ -18,7 +18,7 @@ export function DayNav({
   following: string | null;
   isToday: boolean;
 }) {
-  const href = (day: string) => `/today?on=${day}`;
+  const href = (day: string) => `/?on=${day}`;
 
   return (
     <nav aria-label="Choose a day" className="mb-6">
@@ -37,7 +37,7 @@ export function DayNav({
           <p className="min-w-0 flex-1 text-sm text-pretty">
             Anything you tick here is logged on this day, not today.
           </p>
-          <Link href="/today" className="shrink-0 text-sm font-medium text-accent">
+          <Link href="/" className="shrink-0 text-sm font-medium text-accent">
             Today
           </Link>
         </div>

@@ -17,7 +17,7 @@ import {
 } from "@/lib/queries";
 import { PULL_QUOTES, TIERS } from "@/lib/workbook";
 
-export default async function EvidencePage({ searchParams }: PageProps<"/evidence">) {
+export default async function EvidencePage({ searchParams }: PageProps<"/wins">) {
   const params = await searchParams;
   // Category is the default view: which parts of your life are moving is the
   // question this page answers on a bad day. Date is a lookup.
@@ -131,8 +131,8 @@ export default async function EvidencePage({ searchParams }: PageProps<"/evidenc
       </section>
 
       <nav className="mt-6 flex gap-2" aria-label="Group evidence by">
-        <ViewTab href="/evidence" label="By category" active={groupByCategory} />
-        <ViewTab href="/evidence?by=date" label="By date" active={!groupByCategory} />
+        <ViewTab href="/wins" label="By category" active={groupByCategory} />
+        <ViewTab href="/wins?by=date" label="By date" active={!groupByCategory} />
       </nav>
 
       <section className="mt-4 space-y-5">

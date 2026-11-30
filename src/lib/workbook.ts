@@ -126,3 +126,11 @@ export const PULL_QUOTES = {
  */
 export const AVOIDANCE_RULE =
   "You can't move something off the Avoidance List until you finish a macro goal.";
+
+/**
+ * Journal key of the identity statement. It lives here, in a module with no
+ * "use client", because a constant exported from a client file reaches a
+ * server component as an opaque reference — which is how the saved statement
+ * came to be looked up under a key that never matched, and never shown.
+ */
+export const NORTH_STAR_KEY = "north_star";

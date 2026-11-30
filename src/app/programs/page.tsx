@@ -49,8 +49,8 @@ export default async function ProgramsPage() {
 
   return (
     <Screen
-      eyebrow="What you've bought"
       title="Programs"
+      back={{ href: "/more", label: "More" }}
       quote="Buying it was the easy part. This tracks whether you showed up."
     >
       {programs.length > 0 ? (

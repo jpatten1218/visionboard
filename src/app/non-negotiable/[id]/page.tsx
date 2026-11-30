@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { HeroFigure, TileRow } from "@/components/capacity";
@@ -24,10 +23,7 @@ export default async function NonNegotiablePage({
     .slice(0, 3);
 
   return (
-    <Screen eyebrow="Non-negotiable" title={habit.title}>
-      <Link href="/compass" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted">
-        ← Compass
-      </Link>
+    <Screen eyebrow="Non-negotiable" title={habit.title} back={{ href: "/compass", label: "Daily" }}>
 
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (

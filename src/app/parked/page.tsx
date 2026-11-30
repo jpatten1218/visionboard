@@ -11,7 +11,7 @@ export default async function ParkedPage() {
   const promoted = items.filter((item) => item.promoted_at !== null);
 
   return (
-    <Screen eyebrow="Part 04" title="Avoidance list" quote={PULL_QUOTES.avoidance}>
+    <Screen title="Parked ideas" quote={PULL_QUOTES.avoidance} back={{ href: "/more", label: "More" }}>
       <div className="rounded-2xl border border-border bg-surface-sunk px-4 py-3">
         <p className="text-sm text-pretty">{AVOIDANCE_RULE}</p>
         <p className="mt-2 text-xs text-muted">

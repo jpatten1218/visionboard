@@ -7,7 +7,20 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
   : undefined;
 
+// Whether the storage host is on a private address. Only ever true when the
+// app is pointed at a local stand-in during development.
+const localStorage = supabaseHost === "localhost" || supabaseHost === "127.0.0.1";
+
 const nextConfig: NextConfig = {
+  devIndicators: false,
+  // The old tab paths, kept alive for bookmarks and anything already installed
+  // to a home screen. Query strings ride along, so /today?on=… still lands.
+  async redirects() {
+    return [
+      { source: "/today", destination: "/", permanent: false },
+      { source: "/evidence", destination: "/wins", permanent: false },
+    ];
+  },
   experimental: {
     // Photos are shrunk in the browser before they are sent, so this is a
     // safety net rather than the mechanism. Kept under Vercel's own ~4.5MB
@@ -16,8 +29,15 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: supabaseHost
-      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/sign/**" }]
+      ? [
+          {
+            protocol: localStorage ? "http" : "https",
+            hostname: supabaseHost,
+            pathname: "/storage/v1/object/sign/**",
+          },
+        ]
       : [],
+    dangerouslyAllowLocalIP: localStorage && process.env.NODE_ENV !== "production",
   },
 };
 

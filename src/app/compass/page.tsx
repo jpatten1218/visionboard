@@ -43,7 +43,7 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
     ]);
 
   return (
-    <Screen eyebrow="Part 01" title="Define your direction" quote={PULL_QUOTES.direction}>
+    <Screen title="Compass" quote={PULL_QUOTES.direction} back={{ href: "/more", label: "More" }}>
       <section>
         <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-universal">
           Universal goals — your compass

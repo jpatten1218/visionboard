@@ -3,8 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { saveJournalEntry } from "@/lib/actions";
-
-export const NORTH_STAR_KEY = "north_star";
+import { NORTH_STAR_KEY } from "@/lib/workbook";
 
 /**
  * The identity statement everything on the board is supposed to serve. It sits

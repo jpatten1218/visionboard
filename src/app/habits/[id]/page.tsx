@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { HeroFigure, TileRow } from "@/components/capacity";
@@ -19,10 +18,7 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
   const today = todayIn(timeZone);
 
   return (
-    <Screen eyebrow={habit.categoryName ?? "Habit"} title={habit.name}>
-      <Link href="/compass" className="mb-4 inline-flex min-h-11 items-center text-sm text-muted">
-        ← All habits
-      </Link>
+    <Screen eyebrow={habit.categoryName ?? "Habit"} title={habit.name} back={{ href: "/compass", label: "Daily" }}>
 
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
