@@ -275,6 +275,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   const forTomorrow =
     weekOpen[0] ?? quiet?.step ?? picker.flatMap((entry) => entry.steps)[0] ?? null;
 
+  // Which goal each step belongs to, so a row can say what it is for.
+  const goalOf = new Map(
+    focus.flatMap((goal) =>
+      goal.children
+        .flatMap((step) => [step, ...step.children])
+        .map((step) => [step.id, goal.title] as const),
+    ),
+  );
+
   const showLog = closing || !isToday || wins.length > 0;
 
   // One notice at most above the scoreboard, and the most useful one. A
@@ -471,6 +480,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         ].map(({ goal, offer }) => ({
           id: goal.id,
           title: goal.title,
+          goal: goalOf.get(goal.id) ?? null,
           area: goal.categoryName,
           areaColor: categoryColor(goal.categorySlot),
           due: goal.target_on ? dueLabel(goal.target_on, actualToday) : null,

@@ -175,13 +175,14 @@ function summarise(program: ProgramView, overrun: number | null): string {
   }
   if (program.status === "active") {
     return program.lastEngagedOn === null
-      ? "Never logged a session"
+      ? "No session logged yet"
       : `${program.idleDays}d since last session`;
   }
-  if (program.status === "not_started") return "Never opened";
-  return program.engagements === 0
-    ? "No sessions logged"
-    : `${program.engagements} ${program.engagements === 1 ? "session" : "sessions"} logged`;
+  if (program.status === "not_started") return "Not opened yet";
+  // Finished or stopped with nothing logged: the status says it; a count of
+  // zero adds nothing.
+  if (program.engagements === 0) return program.status === "completed" ? "Finished" : "Stopped";
+  return `${program.engagements} ${program.engagements === 1 ? "session" : "sessions"} logged`;
 }
 
 /** "Jan 3 – Jun 3", "Evergreen", or whichever half is known. */
@@ -221,19 +222,6 @@ function ProgramCard({
       {/* Collapsed, the summary still carries the two things worth scanning:
           what it cost and how long since you showed up. */}
       <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 marker:hidden">
-        <svg
-          viewBox="0 0 24 24"
-          className="mt-1 h-3.5 w-3.5 shrink-0 text-muted transition-transform group-open:rotate-90"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
-
         <span className="min-w-0 flex-1">
           <span className="block text-base font-medium leading-snug text-pretty">
             {program.name}
@@ -249,6 +237,19 @@ function ProgramCard({
         <span className="shrink-0 text-sm tabular-nums text-muted">
           {program.cost !== null ? formatMoney(program.cost) : costTierLabel(program.cost_tier)}
         </span>
+        {/* At the trailing edge, where every other row in the app puts it. */}
+        <svg
+          viewBox="0 0 24 24"
+          className="mt-1 h-4 w-4 shrink-0 text-muted/70 transition-transform group-open:rotate-90"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
       </summary>
 
       <div className="border-t border-hairline px-4 py-3">

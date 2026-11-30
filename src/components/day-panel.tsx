@@ -56,6 +56,8 @@ export type DailyItem = {
 export type WorkItem = {
   id: string;
   title: string;
+  /** The goal this step moves — the reason it is on the list. */
+  goal?: string | null;
   /** Life area and due date, already phrased. */
   area: string | null;
   areaColor: string;
@@ -146,6 +148,12 @@ export function DayPanel({
   const [openFirst] = useState(
     () => new Map(items.map((item, index) => [item.key, (isDone(item) ? 1000 : 0) + index])),
   );
+  // Weekly habits with days in hand when the screen opened: offers, not
+  // asks. Fixed at open, so one that gets ticked stays where it was.
+  const [offered] = useState(
+    () => new Set(items.filter((item) => item.optional && !isDone(item)).map((item) => item.key)),
+  );
+  const [offersOpen, setOffersOpen] = useState(false);
   const floorList = useRef<HTMLDivElement>(null);
   const [floorFolded, setFloorFolded] = useState(() => {
     const floorItems = items.filter((item) => item.kind === "floor");
@@ -523,14 +531,14 @@ export function DayPanel({
                         {item.committed ? (
                           <span className="font-semibold text-calm">This week</span>
                         ) : null}
-                        {item.area ? (
-                          <span className="inline-flex items-center gap-1.5">
+                        {(item.goal ?? item.area) ? (
+                          <span className="inline-flex min-w-0 items-center gap-1.5">
                             <span
                               aria-hidden
-                              className="h-2 w-2 rounded-full"
+                              className="h-2 w-2 shrink-0 rounded-full"
                               style={{ background: item.areaColor }}
                             />
-                            {item.area}
+                            <span className="truncate">{item.goal ?? item.area}</span>
                           </span>
                         ) : null}
                         {item.due && !item.done ? (
@@ -576,15 +584,58 @@ export function DayPanel({
           title="Habits"
           aside={habitsClear ? "On track" : `${habitsDone}/${habitsAsked.length}`}
         >
-          {habits.map((item) => (
-            <Row
-              key={item.key}
-              item={item}
-              next={item.key === nextKey}
-              onTap={() => tap(item)}
-              onCeiling={() => tapCeiling(item)}
-            />
-          ))}
+          {habits
+            .filter((item) => !offered.has(item.key) || offersOpen)
+            .map((item) => (
+              <Row
+                key={item.key}
+                item={item}
+                next={item.key === nextKey}
+                onTap={() => tap(item)}
+                onCeiling={() => tapCeiling(item)}
+              />
+            ))}
+          {/* What the week offers but today does not ask for is one line
+              until it is wanted: the list shows what is owed, and the rest
+              is a tap away. */}
+          {offered.size > 0 && !offersOpen ? (
+            <button
+              type="button"
+              onClick={() => setOffersOpen(true)}
+              aria-expanded={false}
+              className="pressable flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left"
+            >
+              <span
+                aria-hidden
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-sunk font-display text-sm font-bold text-muted"
+              >
+                {offered.size}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-base font-medium leading-snug">
+                  {offered.size === 1 ? "One more" : `${offered.size} more`} on offer this week
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-muted">
+                  {habits
+                    .filter((item) => offered.has(item.key))
+                    .map((item) => item.title)
+                    .join(" · ")}
+                </span>
+              </span>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4 shrink-0 text-muted/60"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          ) : null}
         </Group>
       ) : null}
 

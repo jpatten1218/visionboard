@@ -1465,3 +1465,28 @@ season that has ended.
 Verified: 155 end-to-end checks on a production build, including the
 evening state, tested in whichever time zone it is evening in when the
 checks run.
+
+### Loop 44 — what today asks, and only that
+
+Research this loop: the bug reviewer's note that Today read the whole habit
+log three times; Doherty's threshold (a response inside 400 ms keeps
+attention; a slow screen is one that gets opened less); Hick's law and
+progressive disclosure for a list that should show what is owed first; and
+task significance — a step labelled with what it is for gets done more
+readily than one that is only a title.
+
+- **Effectiveness — every step says what it is for, and the screen stays
+  fast.** Each Big 3 row names the goal it moves, where it used to name
+  only a life area. And the habit log is read once per screen and shared —
+  Today's list, the run, the heatmap and a goal's number had each been
+  reading all of it — so the app does not slow as the record grows. (E2,
+  E4)
+- **Simplicity — offers folded to one row.** Weekly habits with days in
+  hand are an offer, not an ask, and there can be five of them. They are now
+  one row — "5 more on offer this week" — until wanted. Today's list shows
+  what today asks. (S2, S4)
+- **UI — Programs rows like every other row.** The disclosure arrow is at
+  the trailing edge, and a finished program says "Finished", not "No
+  sessions logged". (U9)
+
+Verified: 156 end-to-end checks on a production build.

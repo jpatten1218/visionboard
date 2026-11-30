@@ -68,6 +68,24 @@ export type MacroStages = {
 };
 
 /**
+ * Every habit log, newest first, read once for the request. Today's list,
+ * the run, the heatmap and a goal's number all count from the same rows; a
+ * screen that shows several of them reads the log once, not once each —
+ * which is the difference that grows as the record does.
+ */
+export const getHabitLogs = cache(async function getHabitLogs(): Promise<HabitLogRow[]> {
+  const db = supabaseAdmin();
+  return allRows<HabitLogRow>("Loading habit logs", (from, to) =>
+    db
+      .from("habit_logs")
+      .select("*")
+      .order("logged_on", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
+});
+
+/**
  * For each goal that habits point at: every day one of them was done, one
  * entry per habit per day. This is what a habit-fed measure counts.
  */
@@ -82,20 +100,7 @@ async function habitDaysByGoal(): Promise<Map<string, string[]>> {
   if (feeders.length === 0) return new Map();
 
   const byHabit = new Map(feeders.map((habit) => [habit.id, habit]));
-  const logs = await allRows<Pick<HabitLogRow, "habit_id" | "logged_on" | "count">>(
-    "Loading the days behind a measure",
-    (from, to) =>
-      db
-        .from("habit_logs")
-        .select("habit_id, logged_on, count")
-        .in(
-          "habit_id",
-          feeders.map((habit) => habit.id),
-        )
-        .order("logged_on")
-        .order("id")
-        .range(from, to),
-  );
+  const logs = await getHabitLogs();
 
   const days = new Map<string, string[]>();
   for (const log of logs) {
@@ -1069,15 +1074,7 @@ export async function getHabits(
   const rest = await getRestDays();
   const [habitsResult, logsResult, categories, goalsResult] = await Promise.all([
     includeArchived ? habitQuery : habitQuery.is("archived_at", null),
-    // Paged: a year of several habits is more rows than one response holds.
-    allRows<HabitLogRow>("Loading habit logs", (from, to) =>
-      db
-        .from("habit_logs")
-        .select("*")
-        .order("logged_on", { ascending: false })
-        .order("id")
-        .range(from, to),
-    ).then((data) => ({ data, error: null })),
+    getHabitLogs().then((data) => ({ data, error: null })),
     getCategories(),
     db.from("goals").select("id, title"),
   ]);

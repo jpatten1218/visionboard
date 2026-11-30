@@ -15,6 +15,7 @@ import { askedOn, flexTarget, isDueOn } from "@/lib/habits";
 import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/milestones";
 import { computeMomentum, countComebacks, type Momentum } from "@/lib/momentum";
 import { allRows } from "@/lib/paging";
+import { getHabitLogs } from "@/lib/queries";
 import { PAUSES_KEY, activePause, parsePauses, restDaysOf, type Pause } from "@/lib/pause";
 import {
   PAST_SEASONS_KEY,
@@ -69,14 +70,9 @@ const loadHistory = cache(async function loadHistory() {
         .order("id")
         .range(from, to),
     ),
-    allRows<Log>("Loading habit logs", (from, to) =>
-      db
-        .from("habit_logs")
-        .select("habit_id, logged_on, count")
-        .order("logged_on")
-        .order("id")
-        .range(from, to),
-    ),
+    // Shared with the rest of the request, and turned oldest-first, which
+    // is the order everything here was written for.
+    getHabitLogs().then((rows): Log[] => [...rows].reverse()),
     db
       .from("goals")
       .select(
