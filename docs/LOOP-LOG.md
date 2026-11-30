@@ -24,6 +24,10 @@ next loop begins. Each checkpoint is three things, written up in this file:
 The point is that at each stage what has been built is top-notch, meets the
 need, and works — not merely that loops have been counted.
 
+**At loop 50 the loops stop** (owner's instruction, given during loop 35):
+a final full debug, then an audit of where the app stands, written for the
+owner. Loop 51 does not begin until the owner says so.
+
 ## Research
 
 Three reports, kept in full under `docs/research/`:
@@ -1152,3 +1156,31 @@ forced", which is what drift looks like without a set point to choose again.
 Verified: 45 unit tests; 138 end-to-end checks on a production build,
 including starting a season, the week showing on Today and Vision, and a
 restart keeping the season before it.
+
+### Loop 35 — still want it, and a run you can see
+
+Research this loop: Goff's habit of quitting something every Thursday and
+Acuff's three dials (cut it, give it longer, or let it go) for choosing
+before a goal goes stale; self-concordance (Sheldon and Elliot 1999 —
+recalled, not re-read): goals still wanted are the ones that keep getting
+effort; Streaks and Gentler Streak for how a run is drawn rather than
+stated; and the interface critique's verdict on Programs ("six tiles", "the
+scolding lines").
+
+- **Effectiveness — "still want it?", every week.** In the review's last
+  step each goal in focus carries a "Set down" beside its name. One tap and
+  it goes back to waiting its turn when the week is closed, its commitment
+  with it; a second tap keeps it. The owner's last batch of dropped goals
+  were all marked "feels forced" — this asks before it gets that far. And
+  the run chip never reads zero: with no run standing it says "Day 1", what
+  today would be. (E4, E6)
+- **Simplicity — Programs in three figures.** Six tiles became three (money
+  running, not opened, stopped), and the lines that scolded — "it's a
+  receipt", "what is it for?" in red — are plain statements. (S6, S8)
+- **UI — the run as a chain.** In the week strip a day that counts is
+  joined to the next one that does: a solid link between two days done, a
+  dotted blue one where a reserve day held it. The run is a thing you can
+  see growing, and a reserve day is visibly what kept it. (U6, U7)
+
+Verified: 140 end-to-end checks on a production build, including setting a
+goal down from the review and finding it shelved when the week closes.

@@ -32,13 +32,7 @@ export default async function ProgramsPage() {
     parkedInvested,
     idleInvested,
     activeCount,
-    idleCount,
-    monthlyCommitments,
   } = board;
-
-  const unlinked = programs.filter(
-    (program) => program.status === "active" && !program.goal_id,
-  ).length;
 
   const byStatus = new Map(groups.map((group) => [group.status, group]));
   const neverStarted = byStatus.get("not_started");
@@ -63,10 +57,8 @@ export default async function ProgramsPage() {
             }
           />
 
-          {/* The top row is money by status — running, never opened, stopped.
-              The second is how the active ones are actually going. Keeping
-              them apart stops "$3.5k never started" reading as the same kind
-              of fact as "4 commitments a month". */}
+          {/* Money by status — running, never opened, stopped — and nothing
+              else: three figures are a picture, six were a spreadsheet. */}
           <div className="mt-4">
             <TileRow
               tiles={[
@@ -86,15 +78,6 @@ export default async function ProgramsPage() {
                   value: lapsed?.invested ?? 0,
                   display: formatMoneyShort(lapsed?.invested ?? 0),
                 },
-              ]}
-            />
-          </div>
-          <div className="mt-2">
-            <TileRow
-              tiles={[
-                { label: `Idle ${IDLE_AFTER_DAYS}+ days`, value: idleCount, alert: true },
-                { label: "Not tied to a goal", value: unlinked },
-                { label: "Commitments a month", value: Math.round(monthlyCommitments) },
               ]}
             />
           </div>
@@ -138,8 +121,7 @@ export default async function ProgramsPage() {
 
       {programs.length > 0 ? (
         <p className="mt-8 px-1 text-sm text-muted text-pretty">
-          Log a session every time you actually show up. A program with no sessions and no goal
-          attached isn&apos;t an investment — it&apos;s a receipt.
+          Log a session each time you show up, and point each program at the goal it is for.
         </p>
       ) : null}
     </Screen>
@@ -286,9 +268,7 @@ function ProgramCard({
         ) : null}
 
         {!program.goalTitle ? (
-          <p className="mt-1.5 text-xs text-danger text-pretty">
-            Not attached to any goal — what is it for?
-          </p>
+          <p className="mt-1.5 text-[13px] text-muted text-pretty">Not pointed at a goal yet.</p>
         ) : null}
 
         <div className="mt-2.5">

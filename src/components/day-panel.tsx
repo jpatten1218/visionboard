@@ -403,6 +403,7 @@ export function DayPanel({
             type="button"
             onClick={() => setFloorFolded(false)}
             aria-expanded={false}
+            aria-label={`Floor, all ${floor.length} done. Show them`}
             className="card pressable flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left"
           >
             <span
@@ -423,7 +424,7 @@ export function DayPanel({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-display text-[17px] font-semibold leading-tight">
-                Floor held
+                Floor
               </span>
               <span className="mt-0.5 block truncate text-[13px] text-muted">
                 {floor.map((item) => item.title).join(" · ")}

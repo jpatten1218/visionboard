@@ -43,8 +43,8 @@ export const STATUS_ORDER: ProgramStatus[] = ["active", "not_started", "lapsed",
 
 export const STATUS_BLURB: Record<ProgramStatus, string> = {
   active: "Running now. Log a session every time you actually show up.",
-  not_started: "Paid for and never opened. Start one, or let it go on purpose.",
-  lapsed: "You stopped. Worth knowing what it cost and why.",
+  not_started: "Not opened yet. Start one, or let it go on purpose.",
+  lapsed: "Stopped. Pick one back up, or call it closed.",
   completed: "Finished. This is what the money was for.",
 };
 

@@ -25,7 +25,7 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
     <nav
       aria-label="Recent days"
       dir="rtl"
-      className="no-scrollbar -mx-4 mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4"
+      className="no-scrollbar @container -mx-4 mb-4 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4"
       // Earlier days fade out at the edge instead of being cut by it: a hint
       // that the row scrolls, not a ring that looks sliced.
       style={{
@@ -33,8 +33,15 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
         WebkitMaskImage: "linear-gradient(to right, transparent, black 1.75rem)",
       }}
     >
-      {[...strip].reverse().map((dot) => {
+      {[...strip].reverse().map((dot, index, newestFirst) => {
         const selected = dot.day === on;
+        // The run, drawn: a day that counts is joined to the next one that
+        // does, so a run is a chain you can see growing — and a reserve day
+        // is visibly the link that held it.
+        const counts = (day: DayDot) => day.active || day.reserve || day.rest;
+        const next = index > 0 ? newestFirst[index - 1] : null;
+        const linked = next !== null && counts(dot) && counts(next);
+        const held = linked && !(dot.active && next.active);
         const isToday = dot.day === today;
         const fraction = dot.asked === 0 ? (dot.active ? 1 : 0) : dot.closed / dot.asked;
         const full = fraction >= 1;
@@ -58,6 +65,19 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
               className="relative grid place-items-center"
               style={{ width: SIZE, height: SIZE }}
             >
+              {linked ? (
+                <span
+                  aria-hidden
+                  className={`pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ${
+                    held
+                      ? "h-0 border-t-[3px] border-dotted border-calm/70"
+                      : "h-[3px] rounded-full bg-accent/45"
+                  }`}
+                  // From this ring's edge to the next one's: a cell and its
+                  // gap, less the ring itself.
+                  style={{ width: `calc((100cqw - 1.5rem) / 7 + 0.25rem - ${SIZE}px)` }}
+                />
+              ) : null}
               <svg
                 viewBox={`0 0 ${SIZE} ${SIZE}`}
                 className="absolute inset-0 -rotate-90"
@@ -106,10 +126,14 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
 /** The run, as a chip. Lit when there is one; quiet, not red, when there isn't. */
 export function RunChip({ run, doneToday }: { run: number; doneToday: boolean }) {
   const lit = run > 0;
+  // Never a zero: with no run standing, the chip says what today would be.
+  const label = lit ? String(run) : "Day 1";
   return (
     <Link
       href="/wins"
-      aria-label={`${run}-day run${doneToday ? ", today counted" : ""}`}
+      aria-label={
+        lit ? `${run}-day run${doneToday ? ", today counted" : ""}` : "No run yet: today is day 1"
+      }
       className={`pressable flex min-h-11 items-center gap-1 rounded-full px-3.5 font-display text-lg font-bold tabular-nums ${
         lit ? "bg-accent-soft text-accent" : "bg-surface text-muted ring-1 ring-hairline"
       }`}
@@ -127,7 +151,7 @@ export function RunChip({ run, doneToday }: { run: number; doneToday: boolean })
           opacity={lit ? 1 : 0.5}
         />
       </svg>
-      {run}
+      {label}
     </Link>
   );
 }

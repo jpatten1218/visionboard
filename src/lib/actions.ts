@@ -1483,6 +1483,20 @@ export async function saveWeeklyReview(formData: FormData) {
     planDate.setUTCDate(planDate.getUTCDate() + 7);
     const planWeek = planDate.toISOString().slice(0, 10);
 
+    // "Still want it?" answered no: the goal goes back to waiting its turn.
+    const shelved = formData
+      .getAll("shelve")
+      .map(String)
+      .filter((id) => UUID.test(id));
+    if (shelved.length > 0) {
+      const { error: shelveError } = await db
+        .from("goals")
+        .update({ stage: "shelved" })
+        .in("id", shelved)
+        .eq("tier", "macro");
+      assertOk("Setting the goal down", shelveError);
+    }
+
     const picked = formData
       .getAll("commit")
       .map(String)

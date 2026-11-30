@@ -85,6 +85,8 @@ export function ReviewFlow({
   const [smaller, setSmaller] = useState<Record<string, string>>(
     Object.fromEntries(slipping.map((item) => [item.id, item.small ?? ""])),
   );
+  // Goals being set down with this review: back to waiting their turn.
+  const [setDown, setSetDown] = useState<string[]>([]);
   // A step written here rather than picked, keyed by its goal.
   const [written, setWritten] = useState<Record<string, string>>({});
 
@@ -122,6 +124,9 @@ export function ReviewFlow({
       <input type="hidden" name="next_change" value={plan} />
       {chosen.map((id) => (
         <input key={id} type="hidden" name="commit" value={id} />
+      ))}
+      {setDown.map((id) => (
+        <input key={id} type="hidden" name="shelve" value={id} />
       ))}
       {slipping.map((item) => (
         <span key={item.id}>
@@ -344,8 +349,8 @@ export function ReviewFlow({
       {step === 3 ? (
         <div>
           <p className="mb-3 px-1 text-[15px] text-muted text-pretty">
-            One step per goal, three at most. These are what {underway ? "this" : "next"} week is
-            for.{" "}
+            Still want each of these? One step per goal, three at most. These are what{" "}
+            {underway ? "this" : "next"} week is for.{" "}
             <strong className="font-semibold text-foreground">
               {commitments} of {WEEK_COMMITMENTS} chosen
             </strong>
@@ -361,18 +366,54 @@ export function ReviewFlow({
                 const mine = chosen.some((id) => goal.steps.some((item) => item.id === id));
                 const typed = (written[goal.id] ?? "").trim() !== "";
                 const locked = full && !mine && !typed;
+                const down = setDown.includes(goal.id);
+                // "Still want it?" asked every week, in one tap. A goal that
+                // has gone stale is set down here, on purpose, before it
+                // quietly takes the others with it.
+                const toggle = (
+                  <button
+                    type="button"
+                    aria-pressed={down}
+                    onClick={() => {
+                      if (down) return setSetDown(setDown.filter((id) => id !== goal.id));
+                      setSetDown([...setDown, goal.id]);
+                      // Setting it down takes its commitment with it.
+                      setChosen(chosen.filter((id) => !goal.steps.some((item) => item.id === id)));
+                      setWritten((current) => ({ ...current, [goal.id]: "" }));
+                    }}
+                    className="pressable -my-1 min-h-11 shrink-0 px-1 text-[13px] font-semibold text-muted"
+                  >
+                    {down ? "Keep it" : "Set down"}
+                  </button>
+                );
+                if (down) {
+                  return (
+                    <li key={goal.id} className="card flex items-center gap-2.5 px-4 py-2.5">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-semibold text-muted line-through decoration-muted/50">
+                          {goal.title}
+                        </span>
+                        <span className="block text-[13px] text-muted">
+                          Back to waiting its turn. Nothing is lost.
+                        </span>
+                      </span>
+                      {toggle}
+                    </li>
+                  );
+                }
                 return (
                   <li
                     key={goal.id}
                     className={`card overflow-hidden ${locked ? "opacity-50" : ""}`}
                   >
-                    <p className="flex items-center gap-2.5 px-4 pt-3.5 font-semibold">
+                    <p className="flex items-center gap-2.5 px-4 pt-2.5 font-semibold">
                       <span
                         aria-hidden
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
                         style={{ background: goal.color }}
                       />
                       <span className="min-w-0 flex-1 truncate">{goal.title}</span>
+                      {toggle}
                     </p>
                     <ul className="mt-1.5">
                       {goal.steps.slice(0, 3).map((item) => {
