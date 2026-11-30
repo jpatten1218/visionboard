@@ -11,13 +11,13 @@ import {
   QUIET_BUTTON,
   TextArea,
 } from "@/components/fields";
-import { BlockedBySelect, GoalChecks } from "@/components/goal-checks";
+import { BlockedBySelect } from "@/components/goal-checks";
 import { DateField } from "@/components/date-field";
 import { FinishGoalButton } from "@/components/finish-goal";
 import { BigOneChip, GoalCover } from "@/components/goal-cover";
 import { StateBanner } from "@/components/goal-state";
 import { VisionPhotoButton } from "@/components/proof-photo";
-import { BackLink, Section } from "@/components/screen";
+import { NavBar, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StepList, type Step } from "@/components/step-list";
 import {
@@ -115,23 +115,26 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
         className="animate-rise mx-auto w-full max-w-2xl px-4 pad-safe-top"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }}
       >
-        <div className="flex items-center justify-between">
-          <BackLink href="/vision" label="Vision" />
-          <Sheet
-            title="Goal settings"
-            triggerLabel="Goal settings"
-            triggerClassName="pressable mt-2 grid h-11 w-11 place-items-center rounded-full bg-surface text-foreground ring-1 ring-hairline"
-            trigger={
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
-                <circle cx="5" cy="12" r="1.8" />
-                <circle cx="12" cy="12" r="1.8" />
-                <circle cx="19" cy="12" r="1.8" />
-              </svg>
-            }
-          >
-            <Settings macro={macro} categories={categories} others={others} live={live} />
-          </Sheet>
-        </div>
+        <NavBar
+          back={{ href: "/vision", label: "Vision" }}
+          title={macro.title}
+          action={
+            <Sheet
+              title="Goal settings"
+              triggerLabel="Goal settings"
+              triggerClassName="pressable grid h-10 w-10 place-items-center rounded-full bg-surface text-foreground ring-1 ring-hairline"
+              trigger={
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+                  <circle cx="5" cy="12" r="1.8" />
+                  <circle cx="12" cy="12" r="1.8" />
+                  <circle cx="19" cy="12" r="1.8" />
+                </svg>
+              }
+            >
+              <Settings macro={macro} categories={categories} others={others} live={live} />
+            </Sheet>
+          }
+        />
 
         <GoalCover
           imageUrl={macro.imageUrl}
@@ -686,10 +689,6 @@ function Settings({
         ) : null}
       </Group>
 
-      <Group title="Is it the right goal?">
-        <GoalChecks goal={macro} />
-      </Group>
-
       {live ? (
         <Group title="The big one">
           <form action={setKeystone.bind(null, macro.id, !macro.keystone)}>
@@ -710,9 +709,14 @@ function Settings({
         </Group>
       ) : null}
 
-      <Group title="Does something have to happen first?">
+      {/* Rarely needed, so it waits behind a tap rather than taking a
+          place in every goal's settings. Open when it is already in use. */}
+      <details open={Boolean(macro.blocked_by)}>
+        <summary className="eyebrow flex min-h-11 cursor-pointer list-none items-center px-1">
+          Does something have to happen first?
+        </summary>
         <BlockedBySelect goal={macro} options={others} />
-      </Group>
+      </details>
 
       {live ? (
         <Group title="Let it go">

@@ -4,10 +4,22 @@ import Link from "next/link";
 import { FloorForm, HabitForm } from "@/components/habit-form";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { archiveHabit, deleteGoal, deleteHabit, moveDailyItem } from "@/lib/actions";
+import {
+  archiveHabit,
+  deleteGoal,
+  deleteHabit,
+  moveDailyItem,
+  restoreFloorItem,
+} from "@/lib/actions";
 import { getTimezone } from "@/lib/dates";
 import { describeRepeat } from "@/lib/habits";
-import { getCategories, getHabits, getMacroTitles, getToday } from "@/lib/queries";
+import {
+  getArchivedFloor,
+  getCategories,
+  getHabits,
+  getMacroTitles,
+  getToday,
+} from "@/lib/queries";
 
 /** More than this on the floor and it stops being a floor. */
 const FLOOR_CAP = 4;
@@ -19,11 +31,12 @@ const FLOOR_CAP = 4;
  */
 export default async function DailyPage() {
   const timeZone = await getTimezone();
-  const [{ atomic }, everyHabit, categories, goals] = await Promise.all([
+  const [{ atomic }, everyHabit, categories, goals, letGo] = await Promise.all([
     getToday(timeZone),
     getHabits(timeZone, true),
     getCategories(),
     getMacroTitles(),
+    getArchivedFloor(),
   ]);
   const habits = everyHabit.filter((habit) => habit.archived_at === null);
   const archived = everyHabit.filter((habit) => habit.archived_at !== null);
@@ -192,9 +205,27 @@ export default async function DailyPage() {
       </Section>
 
       {/* Archiving is only safe if it can be undone from where it was done. */}
-      {archived.length > 0 ? (
-        <Section title="Archived" aside={`${archived.length}`}>
+      {archived.length + letGo.length > 0 ? (
+        <Section title="Archived" aside={`${archived.length + letGo.length}`}>
           <ul className="card divide-y divide-hairline overflow-hidden">
+            {letGo.map((item) => (
+              <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
+                <Link href={`/non-negotiable/${item.id}`} className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-medium text-muted">
+                    {item.title}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-muted">Floor item, let go</span>
+                </Link>
+                <form action={restoreFloorItem.bind(null, item.id)}>
+                  <button
+                    type="submit"
+                    className="pressable min-h-9 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold"
+                  >
+                    Bring back
+                  </button>
+                </form>
+              </li>
+            ))}
             {archived.map((habit) => (
               <li key={habit.id} className="flex items-center gap-3 px-4 py-2.5">
                 <Link href={`/habits/${habit.id}`} className="min-w-0 flex-1">

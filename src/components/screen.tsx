@@ -28,7 +28,7 @@ export function Screen({
         className="animate-rise mx-auto w-full max-w-2xl px-4 pad-safe-top"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }}
       >
-        {back ? <BackLink {...back} /> : null}
+        {back ? <NavBar back={back} title={title} /> : null}
         <header className={`flex items-end gap-3 pb-5 ${back ? "pt-1" : "pt-5"}`}>
           <div className="min-w-0 flex-1">
             {eyebrow ? <p className="eyebrow mb-1">{eyebrow}</p> : null}
@@ -45,11 +45,46 @@ export function Screen({
   );
 }
 
+/**
+ * The bar across the top of a sub-screen. It stays put while the page
+ * scrolls, so the way back is always under the thumb's reach and never
+ * scrolled off; the screen's name fades into it as the large title leaves.
+ */
+export function NavBar({
+  back,
+  title,
+  action,
+}: {
+  back: { href: string; label: string };
+  title: string;
+  /** A control at the trailing edge — settings, usually. */
+  action?: React.ReactNode;
+}) {
+  return (
+    <div
+      className="nav-bar sticky z-20 -mx-4 flex min-h-12 items-center gap-2 px-4"
+      // Below the status bar, which the layout already keeps clear.
+      style={{ top: "env(safe-area-inset-top)" }}
+    >
+      <div className="flex min-w-0 flex-1 justify-start">
+        <BackLink {...back} />
+      </div>
+      <p
+        aria-hidden
+        className="nav-title min-w-0 max-w-[45%] truncate text-center text-[15px] font-semibold"
+      >
+        {title}
+      </p>
+      <div className="flex min-w-0 flex-1 justify-end">{action}</div>
+    </div>
+  );
+}
+
 export function BackLink({ href, label }: { href: string; label: string }) {
   return (
     <Link
       href={href}
-      className="pressable -ml-1.5 mt-2 inline-flex min-h-11 items-center gap-0.5 pr-3 text-[15px] font-medium text-accent"
+      className="pressable -ml-1.5 inline-flex min-h-11 items-center gap-0.5 pr-3 text-[15px] font-medium text-accent"
     >
       <svg
         viewBox="0 0 24 24"

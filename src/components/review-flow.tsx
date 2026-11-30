@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON, QUIET_BUTTON } from "@/components/fields";
 import { saveWeeklyReview } from "@/lib/actions";
+import type { Slipping } from "@/lib/scoreboard";
 import { WEEK_COMMITMENTS } from "@/lib/workbook";
 
 export type ReviewGoal = {
@@ -48,6 +49,7 @@ export function ReviewFlow({
   kept,
   goals,
   planned,
+  slipping,
   initial,
   closedOut,
   underway,
@@ -61,6 +63,8 @@ export function ReviewFlow({
   goals: ReviewGoal[];
   /** Steps already committed to for next week. */
   planned: string[];
+  /** Daily items that mostly did not happen this week. */
+  slipping: Slipping[];
   initial: { win: string; lesson: string; plan: string };
   closedOut: boolean;
   /**
@@ -76,6 +80,11 @@ export function ReviewFlow({
   const [lesson, setLesson] = useState(initial.lesson);
   const [plan, setPlan] = useState(initial.plan);
   const [chosen, setChosen] = useState<string[]>(planned);
+  // What to do about each item that kept slipping; "keep" until answered.
+  const [fixes, setFixes] = useState<Record<string, string>>({});
+  const [smaller, setSmaller] = useState<Record<string, string>>(
+    Object.fromEntries(slipping.map((item) => [item.id, item.small ?? ""])),
+  );
   // A step written here rather than picked, keyed by its goal.
   const [written, setWritten] = useState<Record<string, string>>({});
 
@@ -113,6 +122,16 @@ export function ReviewFlow({
       <input type="hidden" name="next_change" value={plan} />
       {chosen.map((id) => (
         <input key={id} type="hidden" name="commit" value={id} />
+      ))}
+      {slipping.map((item) => (
+        <span key={item.id}>
+          <input
+            type="hidden"
+            name={`fix:${item.kind}:${item.id}`}
+            value={fixes[item.id] ?? "keep"}
+          />
+          <input type="hidden" name={`small:${item.id}`} value={smaller[item.id] ?? ""} />
+        </span>
       ))}
       {Object.entries(written).map(([goalId, title]) =>
         title.trim() ? (
@@ -255,6 +274,70 @@ export function ReviewFlow({
           <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
             This sits on Today all {underway ? "this" : "next"} week.
           </p>
+
+          {/* One question for anything that kept not happening. A daily ask
+              that fails all week is not a discipline problem to push
+              through; it is the wrong size, the wrong moment, or the wrong
+              thing — and the list should change rather than the nagging. */}
+          {slipping.map((item) => {
+            const answer = fixes[item.id] ?? "keep";
+            const less =
+              item.kind === "habit" ? String(item.weekly ? item.weekly - 1 : 2) : "smaller";
+            const options: [string, string][] = [
+              ["keep", "Keep it"],
+              [
+                less,
+                item.kind === "floor"
+                  ? "Make it smaller"
+                  : less === "1"
+                    ? "Once a week"
+                    : `${less}× a week`,
+              ],
+              ["drop", "Let it go"],
+            ];
+            return (
+              <fieldset key={item.id} className="card mt-5 px-4 py-3.5">
+                <legend className="sr-only">{item.title}</legend>
+                <p className="font-semibold text-pretty">
+                  {item.title}
+                  <span className="font-normal text-muted">
+                    {" "}
+                    happened {item.done} of {item.asked} {item.weekly ? "times" : "days"}.
+                  </span>
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted">Change the ask, not the effort.</p>
+                <div className="mt-3 flex gap-1.5">
+                  {options.map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={answer === value}
+                      onClick={() => setFixes((current) => ({ ...current, [item.id]: value }))}
+                      className={`pressable min-h-11 flex-1 rounded-full px-2 text-[13px] font-semibold ${
+                        answer === value
+                          ? "bg-accent text-accent-fg"
+                          : "bg-surface-sunk text-foreground"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {item.kind === "floor" && answer === "smaller" ? (
+                  <input
+                    value={smaller[item.id] ?? ""}
+                    onChange={(event) =>
+                      setSmaller((current) => ({ ...current, [item.id]: event.target.value }))
+                    }
+                    placeholder="Its two-minute version"
+                    aria-label={`A smaller version of ${item.title}`}
+                    enterKeyHint="next"
+                    className={`${INPUT_CLASS} mt-2.5`}
+                  />
+                ) : null}
+              </fieldset>
+            );
+          })}
         </div>
       ) : null}
 

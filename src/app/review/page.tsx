@@ -111,6 +111,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
           kept={week.kept}
           goals={goals}
           planned={week.planned}
+          slipping={week.slipping}
           initial={{
             win: week.review?.biggest_win ?? "",
             lesson: week.review?.lesson ?? "",

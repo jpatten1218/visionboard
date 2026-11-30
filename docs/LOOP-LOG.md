@@ -1085,3 +1085,36 @@ earned.
 
 Verified: 130 end-to-end checks on a production build, including naming a
 person and the message link being addressed to them.
+
+### Loop 33 — change the ask, not the effort
+
+Research this loop: Fogg's order of fixes when a behaviour is not happening
+(check the prompt, then make it easier, and only then look at motivation);
+Acuff on cutting the goal in half and on "hiding places"; the Lift
+interviews, in which a list that kept showing failure was what people
+stopped opening (Renfree et al. 2016); and Apple's large-title navigation
+bar for how a sub-screen keeps its way back in reach.
+
+- **Effectiveness — one question for what keeps slipping.** A daily item
+  missed five times more than it was done in a finished week — or a
+  times-a-week habit that did not happen once — gets one question in the
+  weekly review, with what happened stated plainly ("happened 2 of 7
+  days"): keep it, make it smaller (a floor item gets a two-minute version;
+  a habit gets a weekly number), or let it go. The answer is applied when
+  the week is closed. Until now the same nudge simply repeated each morning.
+  A floor item that is let go is kept and can be brought back from Daily
+  setup. (E3, E6)
+- **Simplicity — settings that fit a screen.** A goal's settings no longer
+  carry the three "is it the right goal?" questions (those are asked where
+  the decision is made, on the dream board), and "does something have to
+  happen first?" waits behind a tap unless it is in use. (S5, S6)
+- **UI — a bar that stays.** Every sub-screen has a bar across the top that
+  stays put as the page scrolls: the way back at the leading edge, the
+  goal's settings at the trailing one. At the top of a page it is clear;
+  as the large title scrolls away the bar takes a blurred ground and the
+  screen's name fades into it — driven by the scroll position itself, with
+  a plain fixed bar where the browser cannot do that. (U4, U5)
+
+Verified: 132 end-to-end checks on a production build, including the
+question appearing for a habit done two days in seven and its answer
+changing the habit.

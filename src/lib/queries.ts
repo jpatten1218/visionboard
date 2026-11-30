@@ -1007,6 +1007,20 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
   };
 }
 
+/** Floor items that were let go. Kept, so letting one go can be undone. */
+export async function getArchivedFloor(): Promise<Pick<GoalRow, "id" | "title">[]> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("goals")
+    .select("id, title")
+    .eq("tier", "atomic")
+    .eq("status", "archived")
+    .is("one_off_on", null)
+    .order("updated_at", { ascending: false });
+  fail("Loading floor items that were let go", error);
+  return (data ?? []) as Pick<GoalRow, "id" | "title">[];
+}
+
 export type HabitView = HabitRow & {
   categoryName: string | null;
   categorySlot: number | null;

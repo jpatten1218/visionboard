@@ -1023,6 +1023,18 @@ export async function updateHabit(id: string, formData: FormData) {
 }
 
 /** Archiving keeps the history; deleting would throw away the streak. */
+/** Puts a floor item that was let go back on the floor. */
+export async function restoreFloorItem(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goals")
+    .update({ status: "active" })
+    .eq("id", id)
+    .eq("tier", "atomic");
+  assertOk("Bringing the floor item back", error);
+  refresh();
+}
+
 export async function archiveHabit(id: string, archived: boolean) {
   const db = supabaseAdmin();
   const { error } = await db
@@ -1394,6 +1406,43 @@ export async function saveWeeklyReview(formData: FormData) {
     { onConflict: "owner_id,week_start" },
   );
   assertOk("Saving the weekly review", error);
+
+  // An item that kept slipping got one question, and this is its answer.
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("fix:")) continue;
+    const [, kind, id] = field.split(":");
+    if (!UUID.test(id ?? "")) continue;
+    const answer = String(value);
+    if (kind === "floor") {
+      const small = text(formData.get(`small:${id}`));
+      if (answer === "smaller" && small) {
+        const { error: fixError } = await db.from("goals").update({ floor: small }).eq("id", id);
+        assertOk("Saving the smaller version", fixError);
+      } else if (answer === "drop") {
+        const { error: fixError } = await db
+          .from("goals")
+          .update({ status: "archived" })
+          .eq("id", id)
+          .eq("tier", "atomic");
+        assertOk("Letting the floor item go", fixError);
+      }
+    } else if (kind === "habit") {
+      const perWeek = Number(answer);
+      if (Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= 6) {
+        const { error: fixError } = await db
+          .from("habits")
+          .update({ weekly_target: perWeek, repeat_kind: "daily" as HabitRepeat, weekdays: [] })
+          .eq("id", id);
+        assertOk("Making the habit smaller", fixError);
+      } else if (answer === "drop") {
+        const { error: fixError } = await db
+          .from("habits")
+          .update({ archived_at: new Date().toISOString() })
+          .eq("id", id);
+        assertOk("Letting the habit go", fixError);
+      }
+    }
+  }
 
   // The review ends in next week's commitments: at most three steps, each
   // either picked from a goal's open steps or written on the spot. Only a
