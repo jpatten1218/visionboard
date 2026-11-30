@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { GoalCover, ProgressDial } from "@/components/goal-cover";
+import { BigOneChip, GoalCover, ProgressDial } from "@/components/goal-cover";
 import { NorthStar } from "@/components/north-star";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { dueLabel, formatMonth, getTimezone, todayIn } from "@/lib/dates";
@@ -169,17 +169,19 @@ function GoalCard({
         area={macro.category?.name}
         sizes="(max-width: 42rem) 100vw, 42rem"
         priority={priority}
-        className="aspect-[2/1]"
+        // The big one gets the room its name asks for.
+        className={macro.keystone ? "aspect-[4/3]" : "aspect-[2/1]"}
       >
         <div className="flex h-full flex-col justify-between p-4">
           <div className="flex items-start justify-between gap-3">
-            {macro.category ? (
-              <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                {macro.category.name}
-              </span>
-            ) : (
-              <span />
-            )}
+            <span className="flex flex-wrap gap-1.5">
+              {macro.keystone ? <BigOneChip /> : null}
+              {macro.category ? (
+                <span className="rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                  {macro.category.name}
+                </span>
+              ) : null}
+            </span>
             {total > 0 ? <ProgressDial done={done} total={total} /> : null}
           </div>
           <h3 className="font-display text-[1.6rem] font-bold leading-[1.1] tracking-tight text-white text-balance">

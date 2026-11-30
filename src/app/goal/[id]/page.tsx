@@ -6,7 +6,7 @@ import { CategorySelect, Field, PRIMARY_BUTTON, QUIET_BUTTON, TextArea } from "@
 import { BlockedBySelect, GoalChecks } from "@/components/goal-checks";
 import { DateField } from "@/components/date-field";
 import { FinishGoalButton } from "@/components/finish-goal";
-import { GoalCover } from "@/components/goal-cover";
+import { BigOneChip, GoalCover } from "@/components/goal-cover";
 import { StateBanner } from "@/components/goal-state";
 import { VisionPhotoButton } from "@/components/proof-photo";
 import { BackLink, Section } from "@/components/screen";
@@ -21,6 +21,7 @@ import {
   removeGoalImage,
   reopenGoal,
   saveGoalPlan,
+  setKeystone,
   shelveGoal,
   updateGoal,
 } from "@/lib/actions";
@@ -121,8 +122,11 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
         >
           <div className="flex h-full flex-col justify-between p-5">
             <div className="flex items-start justify-between gap-3">
-              <span className="rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
-                {macro.category?.name ?? "Goal"}
+              <span className="flex flex-wrap gap-1.5">
+                {macro.keystone ? <BigOneChip /> : null}
+                <span className="rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                  {macro.category?.name ?? "Goal"}
+                </span>
               </span>
               {due && live ? (
                 <span
@@ -471,6 +475,26 @@ function Settings({
       <Group title="Is it the right goal?">
         <GoalChecks goal={macro} />
       </Group>
+
+      {live ? (
+        <Group title="The big one">
+          <form action={setKeystone.bind(null, macro.id, !macro.keystone)}>
+            <button
+              type="submit"
+              data-sheet-close
+              className={`${QUIET_BUTTON} ${macro.keystone ? "!bg-gold/15 !text-gold" : ""}`}
+            >
+              {macro.keystone
+                ? "This is the big one — tap to unmark"
+                : "Make this the year's big one"}
+            </button>
+          </form>
+          <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
+            One goal that would define the year if it happened. It leads the board and Today. Only
+            one at a time.
+          </p>
+        </Group>
+      ) : null}
 
       <Group title="Does something have to happen first?">
         <BlockedBySelect goal={macro} options={others} />

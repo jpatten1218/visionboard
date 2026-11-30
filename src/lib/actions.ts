@@ -178,6 +178,69 @@ export async function swapIntoFocus(inId: string, outId: string) {
   refresh();
 }
 
+/**
+ * Names the big one — the single goal that would define the year. Setting it
+ * clears any other, so there is only ever one; calling it on the goal that
+ * already holds the title takes it away.
+ */
+export async function setKeystone(id: string, on: boolean) {
+  const db = supabaseAdmin();
+  const { error: clearError } = await db
+    .from("goals")
+    .update({ keystone: false })
+    .eq("tier", "macro")
+    .eq("keystone", true);
+  assertOk("Clearing the big one", clearError);
+  if (on) {
+    const { error } = await db.from("goals").update({ keystone: true }).eq("id", id);
+    assertOk("Naming the big one", error);
+  }
+  refresh();
+}
+
+/**
+ * Moves a daily item one place up or down its list. Order on Today is the
+ * order the day happens in, so it is yours to set. The whole list is
+ * renumbered each time, which also repairs any ties left by rows that were
+ * created with the same default position.
+ */
+export async function moveDailyItem(kind: "floor" | "habit", id: string, direction: -1 | 1) {
+  const db = supabaseAdmin();
+  const { data, error } =
+    kind === "floor"
+      ? await db
+          .from("goals")
+          .select("id, sort_order, created_at")
+          .eq("tier", "atomic")
+          .eq("status", "active")
+          .is("one_off_on", null)
+          .order("sort_order")
+          .order("created_at")
+      : await db
+          .from("habits")
+          .select("id, sort_order, created_at")
+          .is("archived_at", null)
+          .order("sort_order")
+          .order("created_at");
+  assertOk("Reading the order", error);
+
+  const ids = (data ?? []).map((row) => row.id);
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (from === -1 || to < 0 || to >= ids.length) return;
+  [ids[from], ids[to]] = [ids[to], ids[from]];
+
+  const table = kind === "floor" ? "goals" : "habits";
+  for (const [index, rowId] of ids.entries()) {
+    const { error: writeError } = await db
+      .from(table)
+      .update({ sort_order: index + 1 })
+      .eq("id", rowId);
+    assertOk("Saving the order", writeError);
+  }
+  refresh();
+}
+
 export async function shelveGoal(id: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ stage: "shelved" }).eq("id", id);

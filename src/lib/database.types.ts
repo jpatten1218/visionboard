@@ -114,6 +114,8 @@ export type GoalRow = {
   check_alignment: CheckRating | null;
   check_energy: CheckRating | null;
   check_impact: CheckRating | null;
+  /** Macro goals: the one marked as the year's big one. At most one. */
+  keystone: boolean;
   /** Another goal that has to happen first. */
   blocked_by: string | null;
   recommitted_at: string | null;

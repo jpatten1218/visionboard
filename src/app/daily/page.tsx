@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FloorForm, HabitForm } from "@/components/habit-form";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import { archiveHabit, deleteGoal, deleteHabit } from "@/lib/actions";
+import { archiveHabit, deleteGoal, deleteHabit, moveDailyItem } from "@/lib/actions";
 import { getTimezone } from "@/lib/dates";
 import { describeRepeat } from "@/lib/habits";
 import { getCategories, getHabits, getMacroTitles, getToday } from "@/lib/queries";
@@ -64,7 +64,7 @@ export default async function DailyPage() {
           />
         ) : (
           <ul className="card divide-y divide-hairline overflow-hidden">
-            {atomic.map((goal) => (
+            {atomic.map((goal, index) => (
               <li key={goal.id}>
                 <Sheet
                   title={goal.title}
@@ -80,6 +80,12 @@ export default async function DailyPage() {
                   }
                 >
                   <FloorForm goal={goal} categories={categories} />
+                  <Mover
+                    kind="floor"
+                    id={goal.id}
+                    first={index === 0}
+                    last={index === atomic.length - 1}
+                  />
                   <div className="mt-5 flex items-center justify-between gap-3 pb-2">
                     <Link
                       href={`/non-negotiable/${goal.id}`}
@@ -111,7 +117,7 @@ export default async function DailyPage() {
           />
         ) : (
           <ul className="card divide-y divide-hairline overflow-hidden">
-            {habits.map((habit) => (
+            {habits.map((habit, index) => (
               <li key={habit.id}>
                 <Sheet
                   title={habit.name}
@@ -132,6 +138,12 @@ export default async function DailyPage() {
                   }
                 >
                   <HabitForm categories={categories} goals={goals} habit={habit} />
+                  <Mover
+                    kind="habit"
+                    id={habit.id}
+                    first={index === 0}
+                    last={index === habits.length - 1}
+                  />
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 pb-2">
                     <Link
                       href={`/habits/${habit.id}`}
@@ -194,5 +206,36 @@ function Row({ title, note, missing }: { title: string; note: string; missing: s
         <path d="M9 5l7 7-7 7" />
       </svg>
     </>
+  );
+}
+
+/** Two buttons that move a row one place. Order here is the order on Today. */
+function Mover({
+  kind,
+  id,
+  first,
+  last,
+}: {
+  kind: "floor" | "habit";
+  id: string;
+  first: boolean;
+  last: boolean;
+}) {
+  if (first && last) return null;
+  const button =
+    "pressable min-h-11 flex-1 rounded-2xl bg-surface-sunk text-[15px] font-medium disabled:opacity-40";
+  return (
+    <div className="mt-3 flex gap-2">
+      <form action={moveDailyItem.bind(null, kind, id, -1)} className="flex flex-1">
+        <button type="submit" disabled={first} className={button}>
+          Move earlier
+        </button>
+      </form>
+      <form action={moveDailyItem.bind(null, kind, id, 1)} className="flex flex-1">
+        <button type="submit" disabled={last} className={button}>
+          Move later
+        </button>
+      </form>
+    </div>
   );
 }

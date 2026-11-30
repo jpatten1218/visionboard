@@ -582,3 +582,21 @@ and Things' evening shutdown.
   a single row, so the habits below are a thumb's reach sooner. (S2)
 - **UI — a screen that knows the time.** Headings and prompts on Today
   change with the hour, in the user's own time zone. (U9)
+
+### Loop 22 — the big one, and a list in the day's order
+
+Research this loop: Itzler's Misogi (one year-defining thing: hard, earned,
+dated), 4DX's first discipline (focus on the wildly important — one, at most
+two), Keller's "one thing", and Fogg on anchoring habits to the order a day
+actually runs in.
+
+- **Effectiveness — one goal can be the year's big one.** A goal in focus
+  can be marked as the one that would define the year. It wears the mark,
+  takes a taller cover, and leads the board, Today's covers and the review.
+  Marking another moves the title — there is only ever one. *(Database: a
+  `keystone` boolean on `goals`, default false.)* (E5, E9)
+- **Simplicity — the daily list is in your order.** Daily items appeared in
+  the order they were created. Each row's sheet now has Move earlier / Move
+  later, so Today reads top to bottom the way the day goes. (S4)
+- **UI — a mark and a hierarchy.** A gold "The big one" chip, and a board
+  where the most important goal is visibly the largest thing on it. (U2, U3)

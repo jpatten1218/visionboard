@@ -177,7 +177,13 @@ export const getPyramid = cache(async function getPyramid(timeZone: string): Pro
   return roots.sort((a, b) => {
     const aRank = a.category_id ? (rank.get(a.category_id) ?? Infinity) : Infinity;
     const bRank = b.category_id ? (rank.get(b.category_id) ?? Infinity) : Infinity;
-    return aRank - bRank || a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at);
+    return (
+      // The big one leads, whatever its area.
+      Number(b.keystone) - Number(a.keystone) ||
+      aRank - bRank ||
+      a.sort_order - b.sort_order ||
+      a.created_at.localeCompare(b.created_at)
+    );
   });
 });
 

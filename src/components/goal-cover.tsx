@@ -127,3 +127,15 @@ export function ProgressDial({
     </span>
   );
 }
+
+/** The mark of the one goal that would define the year. */
+export function BigOneChip() {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold text-[#1c1300]">
+      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
+        <path d="M12 2l2.9 6.300 6.900.800-5.100 4.700 1.400 6.800L12 17.200 5.900 20.600l1.400-6.800L2.200 9.100l6.900-.8z" />
+      </svg>
+      The big one
+    </span>
+  );
+}
