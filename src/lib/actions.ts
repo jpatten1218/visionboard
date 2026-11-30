@@ -110,6 +110,7 @@ export async function createGoal(formData: FormData) {
       detail: text(formData.get("detail")),
       floor: text(formData.get("floor")),
       ceiling: text(formData.get("ceiling")),
+      cue: tier === "atomic" ? text(formData.get("cue")) : null,
       domain: (text(formData.get("domain")) as GoalDomain | null) ?? "general",
       // Atomic goals are habits: they are logged per day, never finished once.
       is_recurring: tier === "atomic",
@@ -143,6 +144,7 @@ export async function updateGoal(formData: FormData) {
       detail: text(formData.get("detail")),
       floor: text(formData.get("floor")),
       ceiling: text(formData.get("ceiling")),
+      cue: text(formData.get("cue")),
     })
     .eq("id", id);
   assertOk("Updating the goal", error);
@@ -661,25 +663,29 @@ export async function logProgramEngagement(id: string, day: string) {
 }
 
 function habitFields(formData: FormData) {
-  const repeatKind = (text(formData.get("repeat_kind")) as HabitRepeat | null) ?? "daily";
-  // Checkbox group: only the ticked days come through.
-  const weekdays = formData
-    .getAll("weekdays")
-    .map((value) => Number(value))
-    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+  // Day chips: only the ticked days come through.
+  const weekdays = [
+    ...new Set(
+      formData
+        .getAll("weekdays")
+        .map((value) => Number(value))
+        .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+    ),
+  ].sort((a, b) => a - b);
+  // Some days chosen is a schedule; none, or all seven, is simply every day.
+  // (The database rejects a "chosen days" habit with no days.)
+  const chosenDays = weekdays.length > 0 && weekdays.length < 7;
 
   const target = Number(text(formData.get("target_per_day")) ?? "1");
 
   return {
     name: text(formData.get("name")),
     detail: text(formData.get("detail")),
+    cue: text(formData.get("cue")),
     category_id: text(formData.get("category_id")),
     goal_id: text(formData.get("goal_id")),
-    repeat_kind: repeatKind,
-    // A weekday habit with no days chosen is rejected by the database, so
-    // fall back to every day rather than failing the save.
-    weekdays: repeatKind === "weekdays" && weekdays.length > 0 ? weekdays : [],
-    repeat_fallback: repeatKind === "weekdays" && weekdays.length === 0,
+    repeat_kind: (chosenDays ? "weekdays" : "daily") as HabitRepeat,
+    weekdays: chosenDays ? weekdays : [],
     target_per_day: Number.isFinite(target) ? Math.max(1, Math.min(50, Math.round(target))) : 1,
     slot: (text(formData.get("slot")) as HabitSlot | null) ?? "anytime",
     ends_on: text(formData.get("ends_on")),
@@ -687,28 +693,21 @@ function habitFields(formData: FormData) {
 }
 
 export async function addHabit(formData: FormData) {
-  const { name, repeat_fallback, ...fields } = habitFields(formData);
+  const { name, ...fields } = habitFields(formData);
   if (!name) return;
 
   const db = supabaseAdmin();
-  const { error } = await db.from("habits").insert({
-    ...fields,
-    name,
-    repeat_kind: repeat_fallback ? "daily" : fields.repeat_kind,
-  });
+  const { error } = await db.from("habits").insert({ ...fields, name });
   assertOk("Adding the habit", error);
   refresh();
 }
 
 export async function updateHabit(id: string, formData: FormData) {
-  const { name, repeat_fallback, ...fields } = habitFields(formData);
+  const { name, ...fields } = habitFields(formData);
   if (!name) return;
 
   const db = supabaseAdmin();
-  const { error } = await db
-    .from("habits")
-    .update({ ...fields, name, repeat_kind: repeat_fallback ? "daily" : fields.repeat_kind })
-    .eq("id", id);
+  const { error } = await db.from("habits").update({ ...fields, name }).eq("id", id);
   assertOk("Updating the habit", error);
   refresh();
 }

@@ -1,284 +1,138 @@
-import Link from "next/link";
-
-import { AddGoalForm } from "@/components/add-goal-form";
-import { HabitForm } from "@/components/habit-form";
+import { Field, PRIMARY_BUTTON } from "@/components/fields";
+import { Screen, Section } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
 import { StravaSettings } from "@/components/strava-settings";
-import { CategorySelect, Field, FloorCeilingFields } from "@/components/fields";
-import { EmptyState, Screen } from "@/components/screen";
 import {
   addCategory,
+  createGoal,
   deleteCategory,
   deleteGoal,
-  deleteHabit,
   renameCategory,
   updateGoal,
 } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import { getTimezone } from "@/lib/dates";
-import { describeRepeat, SLOT_LABEL } from "@/lib/habits";
 import {
   getCategories,
   getHabits,
-  getMacroTitles,
   getStravaBoard,
   getToday,
   getUniversalGoals,
 } from "@/lib/queries";
-import { PULL_QUOTES } from "@/lib/workbook";
 
+/**
+ * The slow-moving parts: the directions everything else serves, the areas of
+ * life the board is sorted into, and what feeds it automatically.
+ */
 export default async function CompassPage({ searchParams }: PageProps<"/compass">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
-  const [universal, categories, { atomic }, habits, strava, macroGoals] =
-    await Promise.all([
-      getUniversalGoals(),
-      getCategories(),
-      getToday(timeZone),
-      getHabits(timeZone),
-      getStravaBoard(),
-      getMacroTitles(),
-    ]);
+  const [universal, categories, { atomic }, habits, strava] = await Promise.all([
+    getUniversalGoals(),
+    getCategories(),
+    getToday(timeZone),
+    getHabits(timeZone),
+    getStravaBoard(),
+  ]);
 
   return (
-    <Screen title="Compass" quote={PULL_QUOTES.direction} back={{ href: "/more", label: "More" }}>
-      <section>
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-universal">
-          Universal goals — your compass
-        </h2>
-        <ul className="space-y-2">
-          {universal.map((goal) => (
-            <li key={goal.id} className="rounded-2xl border border-border bg-surface px-4 py-3">
-              <p className="leading-snug text-pretty">{goal.title}</p>
-              {goal.detail ? (
-                <p className="mt-1 text-sm text-muted text-pretty">{goal.detail}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 px-1 text-xs text-muted text-pretty">
-          These aren&apos;t checkboxes — they are directions. You don&apos;t finish them. You live
-          them.
-        </p>
-        <div className="mt-3">
-          <AddGoalForm tier="universal" label="Universal goal" />
-        </div>
-      </section>
-
-      <section className="mt-9">
-        <div className="mb-4 rounded-2xl border border-border bg-surface-sunk px-4 py-3">
-          <p className="text-sm text-pretty">Three kinds of daily thing, kept apart on purpose.</p>
-          <ol className="mt-2 space-y-1 text-xs text-muted text-pretty">
-            <li>
-              <strong className="font-medium text-foreground">Non-negotiables</strong> — the floor.
-              Every day, no exceptions.
-            </li>
-            <li>
-              <strong className="font-medium text-foreground">Goal habits</strong> — training that
-              serves something on the board. Built and measured, not sworn to.
-            </li>
-            <li>
-              <strong className="font-medium text-foreground">One-offs</strong> — something you did
-              once that moved the needle. Logged on Today, stacked on Evidence, gone tomorrow. They
-              are not kept here.
-            </li>
-          </ol>
-        </div>
-
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-atomic">
-          1 · Non-negotiables
-        </h2>
-        <p className="mb-3 px-1 text-xs text-muted text-pretty">
-          Your daily floor. Every day, no exceptions — two minutes or less, the things you do even
-          on the days you have nothing. They lead Today every morning.
-        </p>
-
-        {atomic.length === 0 ? (
-          <EmptyState
-            title="No non-negotiables yet"
-            body="A gallon of water, a ten-minute walk, five minutes of breathwork. Small enough that a bad day can't stop you."
-          />
-        ) : (
-          <ul className="space-y-2">
-            {atomic.map((habit) => (
-              <li key={habit.id} className="rounded-2xl border border-border bg-surface px-4 py-3">
-                {/* The row opens its history, the same way a habit's does. */}
-                <Link href={`/non-negotiable/${habit.id}`} className="flex items-start gap-3">
+    <Screen
+      title="Compass"
+      quote="Directions, not checkboxes. You don't finish these — you live them."
+      back={{ href: "/more", label: "More" }}
+    >
+      <ul className="card divide-y divide-hairline overflow-hidden">
+        {universal.map((goal) => (
+          <li key={goal.id}>
+            <Sheet
+              title="Direction"
+              triggerClassName="pressable flex min-h-16 w-full items-center gap-3 px-4 py-3.5 text-left"
+              trigger={
+                <>
+                  <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor">
+                      <path d="M12 2c.5 4.500 2.900 7 7.500 8-4.600 1-7 3.500-7.500 8-.500-4.500-2.900-7-7.500-8 4.600-1 7-3.500 7.500-8z" />
+                    </svg>
+                  </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block leading-snug text-pretty">{habit.title}</span>
-                    {habit.categoryName || habit.floor || habit.ceiling ? (
-                      <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-                        {habit.categoryName ? (
-                          <span className="inline-flex items-center gap-1.5">
-                            <span
-                              aria-hidden
-                              className="h-2 w-2 rounded-full"
-                              style={{ background: categoryColor(habit.categorySlot) }}
-                            />
-                            {habit.categoryName}
-                          </span>
-                        ) : null}
-                        {habit.floor ? <span>Floor: {habit.floor}</span> : null}
-                        {habit.ceiling ? <span>Ceiling: {habit.ceiling}</span> : null}
-                      </span>
+                    <span className="block font-display text-[17px] font-semibold leading-snug text-pretty">
+                      {goal.title}
+                    </span>
+                    {goal.detail ? (
+                      <span className="mt-0.5 block text-sm text-muted text-pretty">{goal.detail}</span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-sm tabular-nums">{habit.streak}d</span>
-                    <span className="block text-[10px] text-muted">streak</span>
-                  </span>
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="mt-0.5 h-4 w-4 shrink-0 text-muted"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M9 5l7 7-7 7" />
-                  </svg>
-                </Link>
+                </>
+              }
+            >
+              <form action={updateGoal} className="space-y-3">
+                <input type="hidden" name="id" value={goal.id} />
+                <Field name="title" label="Direction" defaultValue={goal.title} required />
+                <Field
+                  name="detail"
+                  label="What it looks like when you're living it"
+                  defaultValue={goal.detail ?? ""}
+                />
+                <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                  Save
+                </button>
+              </form>
+              <form action={deleteGoal.bind(null, goal.id)} className="mt-3 pb-2 text-center">
+                <button type="submit" data-sheet-close className="pressable min-h-11 px-3 text-[15px] font-medium text-danger">
+                  Remove this direction
+                </button>
+              </form>
+            </Sheet>
+          </li>
+        ))}
+        <li>
+          <QuickAdd action={createGoal} name="title" placeholder="Add a direction" label="Add a direction">
+            <input type="hidden" name="tier" value="universal" />
+          </QuickAdd>
+        </li>
+      </ul>
 
-                <details className="mt-2">
-                  <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-                    Edit
-                  </summary>
-                  <form action={updateGoal} className="mt-2 space-y-2">
-                    <input type="hidden" name="id" value={habit.id} />
-                    <Field name="title" label="Habit" defaultValue={habit.title} required />
-                    <Field name="detail" label="Detail" defaultValue={habit.detail ?? ""} />
-                    <CategorySelect
-                      categories={categories}
-                      defaultValue={habit.category_id ?? ""}
+      <Section title="Life areas" aside={`${categories.length}`}>
+        <ul className="card divide-y divide-hairline overflow-hidden">
+          {categories.map((category) => (
+            <li key={category.id}>
+              <Sheet
+                title="Life area"
+                triggerClassName="pressable flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left"
+                trigger={
+                  <>
+                    <span
+                      aria-hidden
+                      className="h-7 w-7 shrink-0 rounded-full"
+                      style={{
+                        background: `linear-gradient(135deg, ${categoryColor(category.color_slot)}, var(--cat-${category.color_slot}-b))`,
+                      }}
                     />
-                    <FloorCeilingFields floor={habit.floor} ceiling={habit.ceiling} />
-                    <div className="flex gap-2">
-                      <button
-                        type="submit"
-                        className="min-h-11 flex-1 rounded-xl bg-accent text-sm font-medium text-accent-fg"
-                      >
-                        Save
-                      </button>
-                      <button
-                        type="submit"
-                        formNoValidate
-                        formAction={deleteGoal.bind(null, habit.id)}
-                        className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </form>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
+                    <span className="min-w-0 flex-1 text-[17px] font-medium">{category.name}</span>
+                  </>
+                }
+              >
+                <form action={renameCategory.bind(null, category.id)} className="space-y-3">
+                  <Field name="name" label="Name" defaultValue={category.name} required />
+                  <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                    Save
+                  </button>
+                </form>
+                <form action={deleteCategory.bind(null, category.id)} className="mt-3 pb-2 text-center">
+                  <button type="submit" data-sheet-close className="pressable min-h-11 px-3 text-[15px] font-medium text-danger">
+                    Remove — its goals stay, without the label
+                  </button>
+                </form>
+              </Sheet>
+            </li>
+          ))}
+          <li>
+            <QuickAdd action={addCategory} name="name" placeholder="Add a life area" label="Add a life area" />
+          </li>
+        </ul>
+      </Section>
 
-        <div className="mt-3">
-          <AddGoalForm
-            tier="atomic"
-            label="Non-negotiable"
-            categories={categories}
-            withFloorCeiling
-          />
-        </div>
-      </section>
-
-      <section className="mt-9">
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-micro">
-          2 · Goal habits
-        </h2>
-        <p className="mb-3 px-1 text-xs text-muted text-pretty">
-          The work that moves a goal. These can run on chosen days, ask for more than one rep, and
-          be missed without the floor giving way. They sit under your non-negotiables on Today.
-        </p>
-
-        {habits.length === 0 ? (
-          <EmptyState
-            title="No habits yet"
-            body="Strength work, runs, cold plunge — the training that serves something on the board, tracked without being sworn to."
-          />
-        ) : (
-          <ul className="space-y-2">
-            {habits.map((habit) => (
-              <li key={habit.id} className="rounded-2xl border border-border bg-surface px-4 py-3">
-                <div className="flex items-start gap-3">
-                  <Link href={`/habits/${habit.id}`} className="min-w-0 flex-1">
-                    <span className="block leading-snug text-pretty">{habit.name}</span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
-                      {habit.categoryName ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span
-                            aria-hidden
-                            className="h-2 w-2 rounded-full"
-                            style={{ background: categoryColor(habit.categorySlot) }}
-                          />
-                          {habit.categoryName}
-                        </span>
-                      ) : null}
-                      <span>{describeRepeat(habit)}</span>
-                      {habit.target_per_day > 1 ? <span>{habit.target_per_day}×/day</span> : null}
-                      {habit.slot !== "anytime" ? <span>{SLOT_LABEL[habit.slot]}</span> : null}
-                      {habit.goalTitle ? <span>→ {habit.goalTitle}</span> : null}
-                    </span>
-                  </Link>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-sm tabular-nums">{habit.streak}d</span>
-                    <span className="block text-[10px] text-muted">streak</span>
-                  </span>
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="mt-0.5 h-4 w-4 shrink-0 text-muted"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden
-                  >
-                    <path d="M9 5l7 7-7 7" />
-                  </svg>
-                </div>
-
-                <details className="mt-2">
-                  <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-                    Edit
-                  </summary>
-                  <div className="mt-2 space-y-3">
-                    <HabitForm categories={categories} goals={macroGoals} habit={habit} />
-                    <form action={deleteHabit.bind(null, habit.id)}>
-                      <button
-                        type="submit"
-                        className="min-h-11 w-full rounded-xl border border-border text-sm text-muted"
-                      >
-                        Delete habit and its history
-                      </button>
-                    </form>
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <details className="mt-3 rounded-2xl border border-dashed border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-            + Add a habit
-          </summary>
-          <div className="border-t border-border px-4 py-3">
-            <HabitForm categories={categories} goals={macroGoals} />
-          </div>
-        </details>
-      </section>
-
-      <section className="mt-9">
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">Strava</h2>
-        <p className="mb-3 px-1 text-xs text-muted text-pretty">
-          What you already track elsewhere should not be entered twice. Point a sport type at a
-          non-negotiable or a habit and it ticks itself when the activity lands.
-        </p>
+      <Section title="Strava">
         <StravaSettings
           board={strava}
           atomic={atomic}
@@ -286,66 +140,41 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
           timeZone={timeZone}
           status={typeof params.strava === "string" ? params.strava : undefined}
         />
-      </section>
-
-      <section className="mt-9">
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">Categories</h2>
-        <ul className="space-y-2">
-          {categories.map((category) => (
-            <li key={category.id} className="rounded-2xl border border-border bg-surface px-3 py-2">
-              <form action={renameCategory.bind(null, category.id)} className="flex items-center gap-2">
-                <span
-                  aria-hidden
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ background: categoryColor(category.color_slot) }}
-                />
-                <input
-                  name="name"
-                  defaultValue={category.name}
-                  aria-label={`Rename ${category.name}`}
-                  className="min-h-11 min-w-0 flex-1 rounded-xl bg-transparent px-1 outline-none focus:bg-surface-sunk"
-                />
-                <button type="submit" className="min-h-11 px-2 text-xs text-muted">
-                  Save
-                </button>
-                <button
-                  type="submit"
-                  formNoValidate
-                  formAction={deleteCategory.bind(null, category.id)}
-                  aria-label={`Remove ${category.name}`}
-                  className="min-h-11 px-2 text-muted"
-                >
-                  ×
-                </button>
-              </form>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 px-1 text-xs text-muted text-pretty">
-          Removing a category leaves its goals on the board — they just lose the label. The board
-          groups itself by this order.
-        </p>
-
-        <details className="mt-3 rounded-2xl border border-dashed border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-            + Add a category
-          </summary>
-          <form action={addCategory} className="space-y-2 border-t border-border px-4 py-3">
-            <Field name="name" label="Name" required placeholder="Craft" />
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
-            >
-              Add
-            </button>
-          </form>
-        </details>
-      </section>
-
-      <p className="mt-9 border-l-2 border-accent pl-3 text-sm italic text-muted text-pretty">
-        {PULL_QUOTES.responsibility}
-      </p>
-      <p className="mt-4 px-1 font-serif text-xl">You&apos;re not dead yet. So live like it.</p>
+      </Section>
     </Screen>
+  );
+}
+
+function QuickAdd({
+  action,
+  name,
+  placeholder,
+  label,
+  children,
+}: {
+  action: (formData: FormData) => Promise<void>;
+  name: string;
+  placeholder: string;
+  label: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <form action={action} className="flex items-center gap-2 p-2.5">
+      {children}
+      <input
+        name={name}
+        required
+        enterKeyHint="done"
+        autoComplete="off"
+        placeholder={placeholder}
+        aria-label={label}
+        className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+      />
+      <button type="submit" aria-label={label} className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+    </form>
   );
 }

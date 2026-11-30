@@ -18,7 +18,7 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
   const today = todayIn(timeZone);
 
   return (
-    <Screen eyebrow={habit.categoryName ?? "Habit"} title={habit.name} back={{ href: "/compass", label: "Daily" }}>
+    <Screen eyebrow={habit.categoryName ?? "Habit"} title={habit.name} back={{ href: "/daily", label: "Daily setup" }}>
 
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
@@ -89,8 +89,7 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
           </button>
         </form>
         <p className="mt-2 px-1 text-xs text-muted text-pretty">
-          Archiving stops it appearing on Today without throwing away the streak you built. Edit
-          and delete live on Compass.
+          Archiving stops it appearing on Today without throwing away the streak you built.
         </p>
       </section>
     </Screen>

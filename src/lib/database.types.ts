@@ -26,6 +26,8 @@ export type HabitRow = {
   owner_id: string;
   name: string;
   detail: string | null;
+  /** The moment that triggers it: "After school drop-off". */
+  cue: string | null;
   category_id: string | null;
   /** The macro goal this habit serves, if any. */
   goal_id: string | null;
@@ -121,6 +123,8 @@ export type GoalRow = {
   dropped_at: string | null;
   floor: string | null;
   ceiling: string | null;
+  /** Atomic goals: the moment that triggers it — "After I pour coffee". */
+  cue: string | null;
   /** Macro goals: why it matters, the likeliest obstacle, and the plan for it. */
   why: string | null;
   obstacle: string | null;

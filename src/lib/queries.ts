@@ -333,12 +333,12 @@ export type TodayBoard = {
   /** The real today, so a back-dated screen can still say so. */
   actualToday: string;
   /** Step one: the floor. Ticked per day, never "finished". */
-  atomic: (Labelled & { doneToday: boolean; streak: number })[];
+  atomic: (Labelled & { doneToday: boolean; streak: number; missedYesterday: boolean })[];
   /**
    * Things logged as atomic for today alone — a workout you did once, not a
    * vow. They sit with the floor today and are gone tomorrow.
    */
-  oneOffs: (Labelled & { doneToday: boolean; streak: number })[];
+  oneOffs: (Labelled & { doneToday: boolean; streak: number; missedYesterday: boolean })[];
   /** Step two: what you committed to today. */
   committed: Labelled[];
   /** Chosen for this day and already finished — the closed part of the Big 3. */
@@ -370,6 +370,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
   const today = on ?? actualToday;
   // 60 days is enough history to render any streak worth showing.
   const window = recentDays(actualToday, 60);
+  const yesterday = recentDays(actualToday, 2)[0];
 
   const [goalsResult, completionsResult, categories] = await Promise.all([
     db
@@ -424,6 +425,9 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
         ...label(goal),
         doneToday: done.has(today),
         streak: streakEndingAt(done, actualToday),
+        // Only a miss if it existed to be missed.
+        missedYesterday:
+          localDateOf(goal.created_at, timeZone) < yesterday && !done.has(yesterday),
       };
     });
   // A one-off belongs to the day it was written and no other. Yesterday's is
@@ -948,6 +952,8 @@ export type HabitView = HabitRow & {
   todayCount: number;
   doneToday: boolean;
   dueToday: boolean;
+  /** It asked yesterday and was not met. */
+  missedYesterday: boolean;
   streak: number;
   longestStreak: number;
   /** Days met, days it asked, and the ratio, over the trailing window. */
@@ -1056,6 +1062,7 @@ export async function getHabits(
   const db = supabaseAdmin();
   const actualToday = todayIn(timeZone);
   const today = on ?? actualToday;
+  const yesterday = recentDays(actualToday, 2)[0];
 
   const habitQuery = db.from("habits").select("*").order("sort_order").order("created_at");
   const [habitsResult, logsResult, categories, goalsResult] = await Promise.all([
@@ -1095,6 +1102,9 @@ export async function getHabits(
       todayCount: todayLog?.count ?? 0,
       doneToday: (todayLog?.count ?? 0) >= habit.target_per_day,
       dueToday: isDueOn(habit, today),
+      missedYesterday:
+        isDueOn(habit, yesterday) &&
+        (mine.find((log) => log.logged_on === yesterday)?.count ?? 0) < habit.target_per_day,
       totalLogged: mine.reduce((sum, log) => sum + log.count, 0),
       loggedDates: mine
         .filter((log) => log.count >= habit.target_per_day)

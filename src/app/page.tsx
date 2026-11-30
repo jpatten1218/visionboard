@@ -86,6 +86,18 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     getStravaDay(on),
   ]);
 
+  // Coming back after time away is the moment the app either helps or shames.
+  const returning = isToday && !momentum.doneToday && momentum.awayDays >= 3;
+  // "Never miss twice" only means something while there is a rhythm to
+  // protect. After a long gap every row would carry it, which is noise.
+  const nudging = isToday && !returning;
+  const secondAsk = (missed: boolean, floor: string | null) =>
+    nudging && missed
+      ? floor
+        ? `Skipped yesterday — the floor counts: ${floor}`
+        : "Skipped yesterday — the small version counts"
+      : null;
+
   // One list, three kinds. The floor leads because it is what the day is
   // judged by; habits follow; anything logged just for today trails.
   const items: DailyItem[] = [
@@ -95,7 +107,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         kind: "floor",
         id: goal.id,
         title: goal.title,
-        note: goal.floor ? `Floor: ${goal.floor}` : null,
+        note: goal.cue ?? (goal.floor ? `Floor: ${goal.floor}` : null),
+        nudge: secondAsk(goal.missedYesterday, goal.floor),
         count: goal.doneToday ? 1 : 0,
         target: 1,
         streak: goal.streak,
@@ -112,11 +125,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           title: habit.name,
           note:
             [
+              habit.cue,
               habit.slot !== "anytime" ? SLOT_LABEL[habit.slot] : null,
               habit.target_per_day > 1 ? `${habit.target_per_day} a day` : null,
             ]
               .filter(Boolean)
               .join(" · ") || null,
+          nudge: secondAsk(habit.missedYesterday, null),
           count: habit.todayCount,
           target: habit.target_per_day,
           streak: habit.streak,
@@ -139,9 +154,6 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   ];
 
   const chosen = committed.length + closed.length;
-  // Coming back after time away is the moment the app either helps or shames.
-  const returning = isToday && !momentum.doneToday && momentum.awayDays >= 3;
-
   return (
     <Screen
       eyebrow={monthDay(today)}

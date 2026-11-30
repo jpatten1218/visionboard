@@ -23,7 +23,7 @@ export default async function NonNegotiablePage({
     .slice(0, 3);
 
   return (
-    <Screen eyebrow="Non-negotiable" title={habit.title} back={{ href: "/compass", label: "Daily" }}>
+    <Screen eyebrow="Non-negotiable" title={habit.title} back={{ href: "/daily", label: "Daily setup" }}>
 
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
@@ -122,9 +122,6 @@ export default async function NonNegotiablePage({
           : "A missed day is a missed day, not a verdict. The floor is there so the bad weeks still have a bottom."}
       </p>
 
-      <p className="mt-4 px-1 text-xs text-muted text-pretty">
-        Edit and delete live on Compass.
-      </p>
     </Screen>
   );
 }

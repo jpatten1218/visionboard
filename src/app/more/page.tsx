@@ -30,10 +30,17 @@ export default async function MorePage() {
       icon: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4",
     },
     {
-      href: "/compass",
-      title: "Daily & compass",
-      note: `${atomic.length} non-negotiables · ${habits.length} habits · your directions`,
+      href: "/daily",
+      title: "Daily setup",
+      note: `${atomic.length} on the floor · ${habits.length} habits`,
       tint: "var(--cat-3)",
+      icon: "M5 12.5l4.500 4.500L19 7.500",
+    },
+    {
+      href: "/compass",
+      title: "Compass",
+      note: "Directions, life areas, Strava",
+      tint: "var(--cat-6)",
       icon: "M12 3a9 9 0 100 18 9 9 0 000-18zm3.5 5.5l-2 5-5 2 2-5 5-2z",
     },
     {

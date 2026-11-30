@@ -16,6 +16,8 @@ export type DailyItem = {
   id: string;
   title: string;
   note: string | null;
+  /** Shown instead of the note while the item is open: a gentle second ask. */
+  nudge?: string | null;
   count: number;
   target: number;
   /** Current run in days. */
@@ -279,7 +281,11 @@ function Row({ item, next, onTap }: { item: DailyItem; next: boolean; onTap: () 
           >
             {item.title}
           </span>
-          {item.note ? (
+          {!done && item.nudge ? (
+            <span className="mt-0.5 block text-[13px] font-medium leading-snug text-gold text-pretty">
+              {item.nudge}
+            </span>
+          ) : item.note ? (
             <span className="mt-0.5 block truncate text-[13px] text-muted">{item.note}</span>
           ) : null}
         </span>

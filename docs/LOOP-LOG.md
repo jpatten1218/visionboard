@@ -300,3 +300,28 @@ only pays if it ends by changing a plan).
   plain-word verdict that never scolds ("Still standing — 47% happened.
   Celebrate it, then aim for 52%"), seven bars for the seven days, and three
   tiles. (U2, U7)
+
+### Loop 10 — the daily list, set up to stick
+
+Research this loop: Gollwitzer & Sheeran on implementation intentions (the
+strongest result in the habit literature), Fogg's "After I…, I will…" recipe
+and his fix-it order (prompt, then size, never motivation), Clear's "never
+miss twice", and the teachers' shared cap of about four non-negotiables.
+
+- **Effectiveness — a "when" for every daily item, and a second ask after a
+  miss.** Each non-negotiable and habit can carry its cue ("After school
+  drop-off"), shown under it on Today. An item skipped yesterday says so
+  today, in gold, and offers its floor version — "the floor counts: feet on
+  the floor before 6" — rather than leaving one miss to become two. It stays
+  silent after a long absence, when every row would carry it. *(Database:
+  nullable `cue` on `goals` and `habits`.)* (E3, E7)
+- **Simplicity — one setup screen, every edit in a sheet.** Non-negotiables
+  and habits were managed in the middle of Compass, each with an edit form
+  folded under it and an explanatory panel about "three kinds of daily
+  thing". They have their own screen: a load number, one line of advice, two
+  lists, and a sheet per row. A habit's schedule is seven day chips instead
+  of a repeat menu plus a separate day picker. Compass is back to what it is
+  for: directions, life areas, connections. (S4, S5, S6)
+- **UI — chips, rows, and an honest number.** "11 asked of you every day"
+  leads the screen, with advice when the floor has outgrown itself. Rows
+  flag what is missing ("Add a when") instead of hiding it. (U2, U9)
