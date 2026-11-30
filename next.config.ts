@@ -31,12 +31,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      { source: "/today", destination: "/", permanent: false },
+      // The board that used to live here is Today now.
+      { source: "/board", destination: "/today", permanent: false },
       { source: "/evidence", destination: "/wins", permanent: false },
       { source: "/parked", destination: "/dreams#parked", permanent: false },
       // The passcode screen is gone; anything still pointing at it goes home.
       { source: "/unlock", destination: "/", permanent: false },
     ];
+  },
+  // The lock-screen picture reads its typeface from disk at request time,
+  // which the build cannot see on its own.
+  outputFileTracingIncludes: {
+    "/lock-screen": ["./assets/fonts/*.ttf"],
   },
   experimental: {
     // Photos are shrunk in the browser before they are sent, so this is a

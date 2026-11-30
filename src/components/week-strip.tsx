@@ -46,7 +46,7 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
           <Link
             key={dot.day}
             dir="ltr"
-            href={isToday ? "/" : `/?on=${dot.day}`}
+            href={isToday ? "/today" : `/today?on=${dot.day}`}
             aria-current={selected ? "date" : undefined}
             aria-label={`${dot.day}: ${dot.closed} of ${dot.asked} done${dot.rest ? ", rest day" : dot.reserve || dot.rest ? ", reserve day" : ""}`}
             // Seven to a screen: the gaps are part of the sum.

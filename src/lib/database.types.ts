@@ -20,6 +20,15 @@ export type ProgramCadence =
 export type ProgramStatus = "active" | "completed" | "lapsed" | "not_started";
 export type HabitRepeat = "daily" | "weekdays";
 export type HabitSlot = "anytime" | "morning" | "afternoon" | "evening";
+export type QuoteTheme =
+  | "mindset"
+  | "presence"
+  | "growth"
+  | "mystic"
+  | "productivity"
+  | "psychology"
+  | "dreaming"
+  | "aspiration";
 
 export type HabitRow = {
   id: string;
@@ -279,6 +288,20 @@ export type ReadingListRow = {
   created_at: string;
 };
 
+export type DailyQuoteRow = {
+  id: string;
+  owner_id: string;
+  /** 0-based position in the 365-day cycle. Contiguous and never shuffled —
+      the day index is taken modulo the row count, so a gap would skip a day. */
+  sort_order: number;
+  text: string;
+  author: string | null;
+  /** Where it is from, or how it is attributed. Shown small, under the name. */
+  source: string | null;
+  theme: QuoteTheme;
+  created_at: string;
+};
+
 type TableShape<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -301,6 +324,7 @@ export type Database = {
       weekly_reviews: TableShape<WeeklyReviewRow, "week_start">;
       journal_entries: TableShape<JournalEntryRow, "prompt_key">;
       reading_list: TableShape<ReadingListRow, "title">;
+      daily_quotes: TableShape<DailyQuoteRow, "sort_order" | "text" | "theme">;
       strava_accounts: TableShape<
         StravaAccountRow,
         "athlete_id" | "access_token" | "refresh_token" | "expires_at"

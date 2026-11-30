@@ -21,7 +21,7 @@ export function SaveBoard() {
   async function save() {
     setState("working");
     try {
-      const response = await fetch("/board", { cache: "no-store" });
+      const response = await fetch("/lock-screen", { cache: "no-store" });
       if (!response.ok) throw new Error("no picture");
       const blob = await response.blob();
       const file = new File([blob], "vision-board.png", { type: "image/png" });

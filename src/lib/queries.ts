@@ -30,6 +30,7 @@ import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import type {
   AvoidanceItemRow,
   CategoryRow,
+  DailyQuoteRow,
   EvidenceEntryRow,
   GoalCompletionRow,
   GoalRow,
@@ -1357,6 +1358,57 @@ export async function getStravaDay(day: string): Promise<StravaActivityRow[]> {
     .order("id", { ascending: false });
   fail("Loading the day's activities", error);
   return (data ?? []) as StravaActivityRow[];
+}
+
+/**
+ * The day the rotation starts. The cycle is anchored to a fixed date rather
+ * than the day of the year: day-of-year would show the same quote twice at
+ * the end of a leap year and skip one at the start of the next.
+ */
+const QUOTE_EPOCH = "2026-11-30";
+
+export type DailyQuote = DailyQuoteRow & {
+  /** 1-based place in the rotation, for "Day 42 of 365". */
+  day: number;
+  cycleLength: number;
+};
+
+/**
+ * The quote for a given day — the same one from midnight to midnight, the
+ * same one on every device, and no scheduler anywhere. The row count is read
+ * first so adding or removing quotes changes the cycle length on its own.
+ */
+export async function getQuoteOfDay(timeZone: string, on?: string): Promise<DailyQuote | null> {
+  const db = supabaseAdmin();
+
+  const { count, error: countError } = await db
+    .from("daily_quotes")
+    .select("id", { count: "exact", head: true });
+  // This is the first screen of the app. If the table cannot be read the
+  // page shows the workbook's own line instead of an error.
+  if (countError) {
+    console.error("Counting the daily quotes:", countError.message);
+    return null;
+  }
+  if (!count) return null;
+
+  const elapsed = daysBetween(QUOTE_EPOCH, on ?? todayIn(timeZone));
+  // Remainder, not modulo: JS keeps the sign, and a date before the epoch
+  // would otherwise index backwards off the end of the table.
+  const index = ((elapsed % count) + count) % count;
+
+  const { data, error } = await db
+    .from("daily_quotes")
+    .select("*")
+    .eq("sort_order", index)
+    .maybeSingle();
+  if (error) {
+    console.error("Loading today's quote:", error.message);
+    return null;
+  }
+  if (!data) return null;
+
+  return { ...(data as DailyQuoteRow), day: index + 1, cycleLength: count };
 }
 
 export const getJournal = cache(async function getJournal(): Promise<Map<string, string>> {

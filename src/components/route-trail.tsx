@@ -25,8 +25,8 @@ function writeTrail(trail: string[]) {
 
 /** What a screen is called when it is where "back" leads. */
 function nameOf(path: string): string | null {
-  if (path === "/") return "Today";
-  if (path.startsWith("/?")) return "Today";
+  if (path === "/") return "Quote";
+  if (path.startsWith("/today")) return "Today";
   const names: [string, string][] = [
     ["/vision", "Vision"],
     ["/wins/year", "The year"],

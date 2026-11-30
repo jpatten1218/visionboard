@@ -49,3 +49,12 @@ export const ANCHORS = [
 
 /** Journal key recording the day existing items were given their moments. */
 export const CUED_KEY = "cued";
+
+/** The workbook's own lines. The first stands in if the day's quote is missing. */
+export const PULL_QUOTES = {
+  direction: "Don't chase goals without knowing what kind of life you're trying to build.",
+  avoidance: "You can't do everything. Write it down. Park it. Earn your curiosity.",
+  floor: "Your ceiling doesn't matter if you can't hit your floor.",
+  progress: "Your ADHD doesn't get to decide who you become. Your consistency does.",
+  responsibility: "Your life is not your fault — but it is your responsibility.",
+} as const;

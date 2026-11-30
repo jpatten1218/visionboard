@@ -235,7 +235,7 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
                 key={cell.day}
                 {...(open
                   ? {
-                      href: cell.day === today ? "/" : `/?on=${cell.day}`,
+                      href: cell.day === today ? "/today" : `/today?on=${cell.day}`,
                       "aria-label": `${cell.day}: ${cell.count} done`,
                     }
                   : ({} as { href: string }))}

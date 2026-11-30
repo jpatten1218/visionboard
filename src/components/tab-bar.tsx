@@ -25,9 +25,9 @@ const stroke = {
  */
 const TABS: Tab[] = [
   {
-    href: "/",
+    href: "/today",
     label: "Today",
-    match: (path) => path === "/",
+    match: (path) => path === "/today",
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke} aria-hidden>
         <circle cx="12" cy="12" r="9" />
@@ -83,7 +83,9 @@ export function TabBar({ add }: { add?: React.ReactNode }) {
   const pathname = usePathname();
   // The weekly review is one thing done start to finish; the way out is the
   // bar at its top, not four tabs and a plus floating over its last button.
-  if (pathname === "/review") return null;
+  // The opening quote is one thought with one way on; the bar would sit on
+  // top of that button.
+  if (pathname === "/review" || pathname === "/") return null;
 
   return (
     // The wrapper ignores touches so the page scrolls behind the gaps either

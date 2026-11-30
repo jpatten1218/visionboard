@@ -19,7 +19,7 @@ test("nothing is sent when today is counted and no review is waiting", () => {
 
 test("an open day gets the smallest ask, and names it", () => {
   const reminder = chooseReminder(base)!;
-  assert.equal(reminder.url, "/");
+  assert.equal(reminder.url, "/today");
   assert.match(`${reminder.title} ${reminder.body}`, /Read one page/);
 });
 
@@ -70,7 +70,7 @@ test("on Sunday and Monday a waiting review leads, counted day or not", () => {
   // 2026-12-06 is a Sunday, 2026-12-07 a Monday, 2026-12-08 a Tuesday.
   assert.equal(chooseReminder({ ...base, today: "2026-12-06", reviewDue: true })?.url, "/review");
   assert.equal(chooseReminder({ ...base, today: "2026-12-07", reviewDue: true })?.url, "/review");
-  assert.equal(chooseReminder({ ...base, today: "2026-12-08", reviewDue: true })?.url, "/");
+  assert.equal(chooseReminder({ ...base, today: "2026-12-08", reviewDue: true })?.url, "/today");
 });
 
 test("late in the week, a commitment still open gets the word", () => {

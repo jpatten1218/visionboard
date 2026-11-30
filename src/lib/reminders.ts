@@ -59,7 +59,7 @@ export function chooseReminder(input: ReminderInput): Reminder | null {
     return {
       title: "Still open this week",
       body: `“${input.openCommitment}” — tomorrow could start with it.`,
-      url: "/",
+      url: "/today",
     };
   }
   if (input.doneToday || reviewNight) {
@@ -83,7 +83,7 @@ export function chooseReminder(input: ReminderInput): Reminder | null {
     return {
       title: "New week. One thing.",
       body: `Everything you banked is still there. This week, just ${smallest}.`,
-      url: "/",
+      url: "/today",
     };
   }
 
@@ -91,22 +91,22 @@ export function chooseReminder(input: ReminderInput): Reminder | null {
     {
       title: input.run > 0 ? `Day ${input.run + 1} is one tick away` : "Two minutes keeps today",
       body: `${cap(smallest)}. The small version counts.`,
-      url: "/",
+      url: "/today",
     },
     {
       title: "Still time today",
       body: `One tick is a day. ${cap(smallest)} would do it.`,
-      url: "/",
+      url: "/today",
     },
     {
       title: input.floor ? cap(input.floor) : "One thing, then done",
       body: "The two-minute version, before bed. That's the whole ask.",
-      url: "/",
+      url: "/today",
     },
     {
       title: "Bad day? That's what the floor is for",
       body: `${cap(smallest)}, as small as it needs to be.`,
-      url: "/",
+      url: "/today",
     },
   ];
   return variants[turn % variants.length];
