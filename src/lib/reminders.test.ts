@@ -72,3 +72,28 @@ test("on Sunday and Monday a waiting review leads, counted day or not", () => {
   assert.equal(chooseReminder({ ...base, today: "2026-12-07", reviewDue: true })?.url, "/review");
   assert.equal(chooseReminder({ ...base, today: "2026-12-08", reviewDue: true })?.url, "/");
 });
+
+test("late in the week, a commitment still open gets the word", () => {
+  // 2026-12-03 is a Thursday; 2026-12-01 a Tuesday.
+  const late = chooseReminder({
+    ...base,
+    today: "2026-12-03",
+    doneToday: true,
+    openCommitment: "Book the permit",
+  })!;
+  assert.match(late.body, /Book the permit/);
+  assert.equal(
+    chooseReminder({
+      ...base,
+      today: "2026-12-01",
+      doneToday: true,
+      openCommitment: "Book the permit",
+    }),
+    null,
+  );
+  // An open day still gets the smallest ask first.
+  assert.doesNotMatch(
+    chooseReminder({ ...base, today: "2026-12-03", openCommitment: "Book the permit" })!.title,
+    /Still open/,
+  );
+});

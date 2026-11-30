@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isValidTimezone, todayIn } from "@/lib/dates";
+import { isValidTimezone, todayIn, weekStartOf } from "@/lib/dates";
 import { pushConfigured, sendPush } from "@/lib/push";
 import { QUIET_AFTER_DAYS, chooseReminder } from "@/lib/reminders";
 import { getMomentum, getWeekReview, type MomentumBoard, type WeekReview } from "@/lib/scoreboard";
@@ -41,6 +41,19 @@ export async function GET(request: NextRequest) {
     .maybeSingle();
   const floor = first ? (first.floor ?? first.title) : null;
 
+  // Steps committed to and still open: what a reminder can usefully name
+  // once the day itself is counted. Read a little wide — "this week" depends
+  // on the device's time zone — and matched to the right week per device.
+  const lately = new Date();
+  lately.setUTCDate(lately.getUTCDate() - 8);
+  const { data: openSteps } = await db
+    .from("goals")
+    .select("title, committed_week")
+    .eq("status", "active")
+    .gte("committed_week", lately.toISOString().slice(0, 10))
+    .order("committed_week")
+    .limit(12);
+
   let sent = 0;
   let quiet = 0;
   let removed = 0;
@@ -76,6 +89,10 @@ export async function GET(request: NextRequest) {
       awayDays: momentum.daysBanked === 0 ? QUIET_AFTER_DAYS + 1 : momentum.awayDays,
       floor,
       reviewDue: week.due,
+      // Only one that belongs to the week this device is in.
+      openCommitment:
+        (openSteps ?? []).find((step) => step.committed_week === weekStartOf(todayIn(timeZone)))
+          ?.title ?? null,
     });
     if (!reminder) {
       quiet += 1;

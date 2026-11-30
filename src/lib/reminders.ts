@@ -25,6 +25,8 @@ export type ReminderInput = {
   floor: string | null;
   /** A weekly review is waiting. */
   reviewDue: boolean;
+  /** A step committed to for this week and not yet done, if there is one. */
+  openCommitment?: string | null;
 };
 
 export type Reminder = { title: string; body: string; url: string };
@@ -51,6 +53,15 @@ export function chooseReminder(input: ReminderInput): Reminder | null {
   // of its own, and "when today is already done" was not one.
   const weekday = weekdayOf(input.today);
   const reviewNight = input.reviewDue && (weekday === 6 || weekday === 0);
+  // From Thursday on, a commitment still open is the thing worth a word:
+  // the day is already counted, and the week is what is running out.
+  if (input.doneToday && !reviewNight && input.openCommitment && weekday >= 3 && weekday <= 5) {
+    return {
+      title: "Still open this week",
+      body: `“${input.openCommitment}” — tomorrow could start with it.`,
+      url: "/",
+    };
+  }
   if (input.doneToday || reviewNight) {
     if (!input.reviewDue) return null;
     // The week is waiting.

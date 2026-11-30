@@ -2,7 +2,7 @@ import Image from "next/image";
 
 import { areaIcon } from "@/lib/area-icon";
 import { categoryGradient } from "@/lib/category-color";
-import type { Measure } from "@/lib/measure";
+import { describeMeasure, type Measure } from "@/lib/measure";
 
 /**
  * The face of a goal: its photo if it has one, its life area's gradient if
@@ -184,7 +184,7 @@ export function MeasureBadge({ measure }: { measure: Measure }) {
     <span
       className="block shrink-0 rounded-2xl bg-black/35 px-3 py-2 text-right text-white backdrop-blur-md"
       role="img"
-      aria-label={`${measure.value} of ${measure.target} ${measure.label}`}
+      aria-label={describeMeasure(measure)}
     >
       <span className="block font-display text-xl font-bold leading-none tabular-nums">
         {measure.value}

@@ -1608,3 +1608,27 @@ badges had no dates.
   happened. (Runs have no single day to give.) (U6)
 
 Verified: 52 unit tests; 163 end-to-end checks on a production build.
+
+### Loop 50 — the week's commitment, in the reminder
+
+Research this loop: the same finding that has shaped every reminder
+decision here — a notification buys an open, so it should be about the
+thing most worth opening for; the 4DX observation that commitments slip
+from Thursday on, when the week still looks long; and a last pass for dead
+code and for the newest screens in the dark theme.
+
+- **Effectiveness — the reminder names what the week is still owed.** From
+  Thursday to Saturday, on an evening when the day is already counted and a
+  commitment for the week is still open, the reminder is about that: "Still
+  open this week — 'Book the permit'. Tomorrow could start with it." An
+  uncounted day still gets the smallest ask first; Sunday and Monday still
+  belong to the review. (E6)
+- **Simplicity — nothing left over.** A search for anything exported and
+  used nowhere found one helper; it is now what the goal's cover uses to
+  describe its number, rather than a second copy of the same sentence.
+  (S9)
+- **UI — the newest screens, in the dark.** The season board, the way into
+  focus and the goal's path were checked in the dark theme; nothing needed
+  changing. (U1)
+
+Verified: 53 unit tests; 163 end-to-end checks on a production build.
