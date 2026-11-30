@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import type { DayDot } from "@/lib/queries";
+import type { DayDot } from "@/lib/scoreboard";
 
 const letter = (isoDate: string) =>
   new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "narrow" }).format(

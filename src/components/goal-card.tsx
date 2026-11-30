@@ -141,10 +141,11 @@ export function GoalCard({
   );
 }
 
-const INPUT_CLASS =
-  // min-h-11 keeps the tap target at 44pt; the 16px font size set globally is
-  // what stops iOS zooming the page on focus.
-  "min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent";
+export const INPUT_CLASS =
+  // 48pt tall; the 16px font size set globally is what stops iOS zooming on focus.
+  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-accent";
+
+export const LABEL_CLASS = "mb-1.5 block px-1 text-[13px] font-medium text-muted";
 
 export function Field({
   name,
@@ -161,7 +162,7 @@ export function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">{label}</span>
+      <span className={LABEL_CLASS}>{label}</span>
       <input
         name={name}
         defaultValue={defaultValue}
@@ -184,7 +185,7 @@ export function DateField({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">{label}</span>
+      <span className={LABEL_CLASS}>{label}</span>
       <input type="date" name={name} defaultValue={defaultValue} className={INPUT_CLASS} />
     </label>
   );
@@ -199,7 +200,7 @@ export function CategorySelect({
 }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">Category</span>
+      <span className={LABEL_CLASS}>Category</span>
       <select name="category_id" defaultValue={defaultValue} className={INPUT_CLASS}>
         <option value="">None</option>
         {categories.map((category) => (

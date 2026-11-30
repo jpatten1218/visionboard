@@ -16,6 +16,9 @@ import { nextDay, weekStartOf } from "@/lib/calendar";
  */
 export const RESERVES_PER_WEEK = 2;
 
+/** A gap longer than this, then activity, is a comeback worth marking. */
+export const COMEBACK_AFTER_DAYS = 7;
+
 export type Momentum = {
   /** Days shown up in the current run. Reserve days hold it; they don't add. */
   run: number;
@@ -30,6 +33,8 @@ export type Momentum = {
   awayDays: number;
   /** Past days the run was carried through by a reserve. */
   reserveDays: Set<string>;
+  /** Times activity resumed after a week or more of nothing. */
+  comebacks: number;
 };
 
 export function computeMomentum(activeDays: Set<string>, today: string): Momentum {
@@ -75,6 +80,12 @@ export function computeMomentum(activeDays: Set<string>, today: string): Momentu
   // A run still standing on trailing reserves has earned them being shown.
   if (run > 0) for (const held of pending) reserveDays.add(held);
 
+  let comebacks = 0;
+  for (let index = 1; index < past.length; index++) {
+    const gap = (Date.parse(past[index]) - Date.parse(past[index - 1])) / 86_400_000;
+    if (gap > COMEBACK_AFTER_DAYS) comebacks += 1;
+  }
+
   const awayDays = lastActiveOn
     ? Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActiveOn)) / 86_400_000))
     : 0;
@@ -88,5 +99,6 @@ export function computeMomentum(activeDays: Set<string>, today: string): Momentu
     lastActiveOn,
     awayDays,
     reserveDays,
+    comebacks,
   };
 }

@@ -23,9 +23,9 @@ import {
   todayIn,
 } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
+import { getMomentum } from "@/lib/scoreboard";
 import {
   getHabits,
-  getMomentum,
   getStravaBoard,
   getStravaDay,
   getToday,

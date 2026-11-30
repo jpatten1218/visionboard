@@ -64,6 +64,7 @@ test("coming back after weeks away: run restarts, totals stand", () => {
   assert.equal(m.daysBanked, 4);
   assert.equal(m.awayDays, 28);
   assert.equal(m.reservesLeft, 2);
+  assert.equal(m.comebacks, 1);
 });
 
 test("a day in the future is ignored", () => {

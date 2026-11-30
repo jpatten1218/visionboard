@@ -62,10 +62,10 @@ export function AddEvidenceForm({
   }
 
   return (
-    <form ref={form} onSubmit={submit} className="space-y-2 border-t border-border px-4 py-3">
+    <form ref={form} onSubmit={submit} className="space-y-3 pb-2">
       <label className="block">
         <span className={LABEL_CLASS}>What you did</span>
-        <input name="title" required placeholder="Ran the Moab route" className={INPUT_CLASS} />
+        <input name="title" required placeholder="Ran the canyon loop" autoComplete="off" className={INPUT_CLASS} />
       </label>
 
       <label className="block">
@@ -75,7 +75,7 @@ export function AddEvidenceForm({
 
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
-          <span className={LABEL_CLASS}>Category</span>
+          <span className={LABEL_CLASS}>Life area</span>
           <select name="category_id" defaultValue="" className={INPUT_CLASS}>
             <option value="">None</option>
             {categories.map((category) => (
@@ -94,7 +94,7 @@ export function AddEvidenceForm({
       {/* Same native sheet as everywhere else — Photo Library, Take Photo,
           Choose File — with a thumbnail so you can see what you picked. */}
       <div className="flex items-center gap-3">
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border px-4 text-sm text-muted">
+        <label className="pressable inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl bg-surface-sunk px-4 text-[15px] font-medium text-muted">
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
             <circle cx="12" cy="12.5" r="3.5" />
@@ -111,19 +111,16 @@ export function AddEvidenceForm({
         </label>
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview} alt="" className="h-11 w-11 rounded-xl object-cover" />
+          <img src={preview} alt="" className="h-12 w-12 rounded-2xl object-cover" />
         ) : null}
       </div>
 
-      <p className="text-xs text-muted text-pretty">
-        A one-off: it lands on the stack and never comes back as something to do. Finished goals
-        and logged habits arrive here on their own.
-      </p>
 
       <button
         type="submit"
         disabled={pending}
-        className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg disabled:opacity-60"
+        data-sheet-close
+        className="pressable min-h-13 w-full rounded-2xl bg-accent text-base font-semibold text-accent-fg disabled:opacity-60"
       >
         {pending ? "Stacking…" : "Stack it"}
       </button>

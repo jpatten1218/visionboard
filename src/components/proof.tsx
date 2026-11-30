@@ -191,8 +191,8 @@ export function PhotoStrip({ entries }: { entries: EvidenceEntry[] }) {
 
   return (
     <section className="mt-7">
-      <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">Proof</h2>
-      <div className="-mx-5 overflow-x-auto scroll-touch px-5">
+      <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">Proof</h2>
+      <div className="no-scrollbar -mx-4 overflow-x-auto scroll-touch px-4">
         <ul className="flex w-max gap-2">
           {entries.map((entry) => (
             <li key={entry.id} className="w-33 shrink-0">
@@ -202,7 +202,7 @@ export function PhotoStrip({ entries }: { entries: EvidenceEntry[] }) {
                 width={264}
                 height={352}
                 sizes="132px"
-                className="aspect-[3/4] w-full rounded-2xl"
+                className="aspect-[3/4] w-full rounded-3xl"
               >
                 {/* A scrim rather than a solid bar: the bottom of a photo is
                     usually the least interesting part of it, and this keeps

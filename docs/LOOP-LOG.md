@@ -206,3 +206,25 @@ cards.
 - **UI — covers.** A goal wears its photo, or its life area's two-colour
   gradient when it has none, with the title set on it and a progress dial in
   the corner. A board with no photos still looks like a board. (U3, U8)
+
+### Loop 6 — the record, as a scoreboard
+
+Research this loop: Sailer & Homner's gamification meta-analysis and Deci,
+Koestner & Ryan on rewards (informational feedback helps; rewards contingent
+on the task hurt), Bandura on mastery experiences, Hardy's "measure backward",
+and the goal-gradient work on showing the nearest finish line.
+
+- **Effectiveness — levels and milestones that are facts, not prizes.** A
+  level is a count of wins that happened; a milestone is something true about
+  the record (a 7-day run, a goal finished, coming back after a week away).
+  Nothing is given for tapping, nothing is random, nothing can be lost. The
+  three nearest unearned milestones are shown with their distance, one per
+  ladder. Totals are now counted in full — the old page silently capped the
+  "wins stacked" figure at 200. (E8, E10)
+- **Simplicity — one page that reads top to bottom.** Two list modes, four
+  charts with captions, a fold per category and a fold-out add form became:
+  the number, the run, the heatmap, milestones, photos, one memory, and the
+  recent wins by day. Adding a win is the plus, in the sheet. (S3, S5, S8)
+- **UI — the game layer.** A level card with a progress bar to the next
+  level, run tiles, a 17-week heatmap with reserve days outlined, a medal
+  shelf, and photo-first rows. (U2, U6, U7)
