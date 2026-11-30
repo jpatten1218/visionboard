@@ -186,3 +186,23 @@ goal without a named next action stays a wish.
   slides up on a spring, drags down to dismiss, traps focus, and lifts above
   the keyboard. It is the one sheet every later form will use. The page now
   reads in priority order — Floor, Big 3, Habits. (U4, U5)
+
+### Loop 5 — a board you can see
+
+Research this loop: Oettingen on why an outcome picture alone lowers effort
+(and what fixes it: the next action beside it), Pham & Taylor on process over
+outcome visualisation, and how Strava, Copilot and Apple Fitness use full-bleed
+cards.
+
+- **Effectiveness — every goal shows its next step, and "stalled" became a
+  decision.** Each card carries the step the calendar says is next, or
+  "Write the first step" when there is none. The red "Stalled 106d" badge —
+  worn by every goal on the board — is now a quiet "decide" chip that leads to
+  recommit, shelve or drop. (E4, E9)
+- **Simplicity — the board is just the board.** Category headings, the
+  dream-board line, the add-goal box and two paragraphs of instruction are
+  gone. What remains: the North Star, the goals in focus, one row to the dream
+  board, one add button. (S8)
+- **UI — covers.** A goal wears its photo, or its life area's two-colour
+  gradient when it has none, with the title set on it and a progress dial in
+  the corner. A board with no photos still looks like a board. (U3, U8)
