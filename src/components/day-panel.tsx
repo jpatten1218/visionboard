@@ -10,6 +10,7 @@ import {
   completeGoalOn,
   reopenGoal,
   stepHabitLog,
+  setCeiling,
   toggleHabitDay,
   unplanGoal,
 } from "@/lib/actions";
@@ -32,6 +33,10 @@ export type DailyItem = {
   target: number;
   /** Current run in days. */
   streak: number;
+  /** The good-day version, when one has been written. Floor items only. */
+  ceiling?: string | null;
+  /** Today reached it. */
+  hitCeiling?: boolean;
   /** Where its history lives. */
   href: string;
 };
@@ -91,9 +96,18 @@ export function DayPanel({
   /** Rendered at the foot of the list — the quick "log something" form. */
   children?: React.ReactNode;
 }) {
-  const [optimistic, step] = useOptimistic(items, (state, key: string) =>
-    state.map((item) => (item.key === key ? stepped(item) : item)),
+  const [optimistic, change] = useOptimistic(
+    items,
+    (state, action: { key: string; kind: "step" | "ceiling" }) =>
+      state.map((item) => {
+        if (item.key !== action.key) return item;
+        if (action.kind === "ceiling") return { ...item, hitCeiling: !item.hitCeiling };
+        // Un-ticking a day takes its ceiling with it.
+        const next = stepped(item);
+        return isDone(next) ? next : { ...next, hitCeiling: false };
+      }),
   );
+  const step = (key: string) => change({ key, kind: "step" });
   // "toggle" flips a step; "drop" takes it off the day.
   const [optimisticWork, changeWork] = useOptimistic(
     workItems,
@@ -195,6 +209,14 @@ export function DayPanel({
     });
   }
 
+  function tapCeiling(item: DailyItem) {
+    haptic();
+    startTransition(async () => {
+      change({ key: item.key, kind: "ceiling" });
+      await setCeiling(item.id, day, !item.hitCeiling);
+    });
+  }
+
   const floor = optimistic.filter((item) => item.kind === "floor");
   const habits = optimistic.filter((item) => item.kind === "habit");
   const extras = optimistic.filter((item) => item.kind === "extra");
@@ -261,7 +283,13 @@ export function DayPanel({
       {floor.length > 0 ? (
         <Group title="Floor" aside={`${floorDone}/${floor.length}`}>
           {floor.map((item) => (
-            <Row key={item.key} item={item} next={item.key === nextKey} onTap={() => tap(item)} />
+            <Row
+              key={item.key}
+              item={item}
+              next={item.key === nextKey}
+              onTap={() => tap(item)}
+              onCeiling={() => tapCeiling(item)}
+            />
           ))}
         </Group>
       ) : null}
@@ -365,7 +393,13 @@ export function DayPanel({
       {habits.length > 0 ? (
         <Group title="Habits" aside={`${habitsDone}/${habits.length}`}>
           {habits.map((item) => (
-            <Row key={item.key} item={item} next={item.key === nextKey} onTap={() => tap(item)} />
+            <Row
+              key={item.key}
+              item={item}
+              next={item.key === nextKey}
+              onTap={() => tap(item)}
+              onCeiling={() => tapCeiling(item)}
+            />
           ))}
         </Group>
       ) : null}
@@ -452,7 +486,17 @@ function Group({
   );
 }
 
-function Row({ item, next, onTap }: { item: DailyItem; next: boolean; onTap: () => void }) {
+function Row({
+  item,
+  next,
+  onTap,
+  onCeiling,
+}: {
+  item: DailyItem;
+  next: boolean;
+  onTap: () => void;
+  onCeiling?: () => void;
+}) {
   const done = isDone(item);
   const partial = item.count > 0 && !done;
 
@@ -484,17 +528,48 @@ function Row({ item, next, onTap }: { item: DailyItem; next: boolean; onTap: () 
             <span className="mt-0.5 block text-[13px] font-medium leading-snug text-gold text-pretty">
               {item.nudge}
             </span>
+          ) : done && item.hitCeiling && item.ceiling ? (
+            <span className="mt-0.5 block truncate text-[13px] font-medium text-gold">
+              {item.ceiling}
+            </span>
           ) : item.note ? (
             <span className="mt-0.5 block truncate text-[13px] text-muted">{item.note}</span>
           ) : null}
         </span>
-        {item.streak > 1 ? (
+        {item.streak > 1 && !(done && item.ceiling) ? (
           <span className="flex shrink-0 items-center gap-0.5 font-display text-sm font-semibold tabular-nums text-accent">
             <Flame />
             {item.streak}
           </span>
         ) : null}
       </button>
+      {/* The floor is the tick. Once it is held, a good day can go further —
+          and saying so is one more tap, never a requirement. */}
+      {done && item.ceiling && onCeiling ? (
+        <button
+          type="button"
+          onClick={onCeiling}
+          aria-pressed={Boolean(item.hitCeiling)}
+          aria-label={`${item.title}: reached the ceiling — ${item.ceiling}`}
+          className={`pressable my-auto flex h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold transition-colors ${
+            item.hitCeiling ? "bg-gold text-(--background)" : "bg-surface-sunk text-muted"
+          }`}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-3.5 w-3.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M6 14l6-6 6 6M6 20l6-6 6 6" />
+          </svg>
+          Ceiling
+        </button>
+      ) : null}
       <Link
         href={item.href}
         aria-label={`${item.title} history`}

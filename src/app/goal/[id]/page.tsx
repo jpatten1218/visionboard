@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/confirm-button";
 import { notFound } from "next/navigation";
 
 import {
@@ -432,12 +433,9 @@ function Settings({
       ) : null}
 
       <form action={deleteGoalAndLeave.bind(null, macro.id)} className="text-center">
-        <button
-          type="submit"
-          className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
-        >
+        <ConfirmButton className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40">
           Delete permanently, steps included
-        </button>
+        </ConfirmButton>
       </form>
     </div>
   );

@@ -29,6 +29,18 @@ export const metadata: Metadata = {
     capable: true,
     title: "Vision Board",
     statusBarStyle: "black-translucent",
+    // One launch image per iPhone size; iOS ignores any that do not match
+    // the device exactly. Regenerate with `npm run icons`.
+    startupImage: [
+      [390, 844, "1170x2532"],
+      [393, 852, "1179x2556"],
+      [430, 932, "1290x2796"],
+      [402, 874, "1206x2622"],
+      [440, 956, "1320x2868"],
+    ].map(([width, height, size]) => ({
+      url: `/splash-${size}.png`,
+      media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)`,
+    })),
   },
   // Stops iOS from turning numbers in goal text into tappable phone links.
   formatDetection: { telephone: false },

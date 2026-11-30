@@ -525,3 +525,24 @@ and Goff on parking ideas rather than chasing them.
   with the goals already finished, as covers with their proof photo — a goal
   that leaves focus no longer leaves the board. The day's rings draw
   themselves in on arrival, one a beat after the other. (U3, U5)
+
+### Loop 19 — floor and ceiling, a second tap before deleting, a clean launch
+
+Research this loop: Vincent's floor and ceiling ("your ceiling doesn't
+matter if you can't hit your floor" — the floor is the win, the ceiling is
+the bonus), Clear's two-minute rule, Nielsen's error-prevention heuristic,
+and Apple's guidance on launch screens.
+
+- **Effectiveness — a day can reach the ceiling.** A non-negotiable with a
+  good-day version shows a "Ceiling" chip once its floor is ticked. Tapping
+  it records that today went further; the floor tick is the win either way,
+  and un-marking the ceiling never clears the day. Ceiling days are counted
+  on the item's history. (E3)
+- **Simplicity — nothing permanent on a single tap.** Deleting a goal with
+  every step under it, a step, a habit and its history, a non-negotiable, a
+  direction, a life area or a program was one tap with no way back. Each now
+  arms on the first tap ("Tap again to delete") and goes through on the
+  second. No dialog to read. (S7)
+- **UI — launch screens.** An installed app opened on a white flash before
+  its first paint. There is now a launch image — the rings on the app's dark
+  ground — for each current iPhone size. (U9)

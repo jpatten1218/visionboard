@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 
 import { HeroFigure, TileRow } from "@/components/capacity";
@@ -324,13 +325,12 @@ function ProgramCard({
             <div className="space-y-3 pb-2">
               <ProgramForm goals={goals} program={program} />
               <form action={deleteProgram.bind(null, program.id)}>
-                <button
-                  type="submit"
+                <ConfirmButton
                   data-sheet-close
                   className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium text-danger"
                 >
                   Remove program
-                </button>
+                </ConfirmButton>
               </form>
             </div>
           </Sheet>

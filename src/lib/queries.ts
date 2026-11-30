@@ -336,12 +336,23 @@ export type TodayBoard = {
   /** The real today, so a back-dated screen can still say so. */
   actualToday: string;
   /** Step one: the floor. Ticked per day, never "finished". */
-  atomic: (Labelled & { doneToday: boolean; streak: number; missedYesterday: boolean })[];
+  atomic: (Labelled & {
+    doneToday: boolean;
+    /** Today went past the floor to the ceiling. */
+    ceilingToday: boolean;
+    streak: number;
+    missedYesterday: boolean;
+  })[];
   /**
    * Things logged as atomic for today alone — a workout you did once, not a
    * vow. They sit with the floor today and are gone tomorrow.
    */
-  oneOffs: (Labelled & { doneToday: boolean; streak: number; missedYesterday: boolean })[];
+  oneOffs: (Labelled & {
+    doneToday: boolean;
+    ceilingToday: boolean;
+    streak: number;
+    missedYesterday: boolean;
+  })[];
   /** Step two: what you committed to today. */
   committed: Labelled[];
   /** Chosen for this day and already finished — the closed part of the Big 3. */
@@ -427,6 +438,9 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
       return {
         ...label(goal),
         doneToday: done.has(today),
+        ceilingToday: completions.some(
+          (row) => row.goal_id === goal.id && row.completed_on === today && row.hit_ceiling,
+        ),
         streak: streakEndingAt(done, actualToday),
         // Only a miss if it existed to be missed.
         missedYesterday: localDateOf(goal.created_at, timeZone) < yesterday && !done.has(yesterday),
@@ -1122,6 +1136,8 @@ export async function getHabit(id: string, timeZone: string): Promise<HabitView 
 export type NonNegotiableView = Labelled &
   Trackable & {
     doneToday: boolean;
+    /** Logged days that went past the floor to the ceiling. */
+    ceilingDays: number;
     streak: number;
     longestStreak: number;
     successDays: number;
@@ -1187,6 +1203,9 @@ export async function getNonNegotiable(
     ...schedule,
     loggedDates,
     doneToday: loggedDates.includes(today),
+    ceilingDays: ((completionsResult.data ?? []) as GoalCompletionRow[]).filter(
+      (completion) => completion.hit_ceiling,
+    ).length,
     ...summariseHabit(
       { ...schedule, target_per_day: 1 },
       loggedDates.map((day) => ({ logged_on: day, count: 1 })),

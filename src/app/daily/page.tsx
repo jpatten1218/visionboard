@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 
 import { FloorForm, HabitForm } from "@/components/habit-form";
@@ -87,13 +88,12 @@ export default async function DailyPage() {
                       See its history
                     </Link>
                     <form action={deleteGoal.bind(null, goal.id)}>
-                      <button
-                        type="submit"
+                      <ConfirmButton
                         data-sheet-close
                         className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
                       >
                         Delete
-                      </button>
+                      </ConfirmButton>
                     </form>
                   </div>
                 </Sheet>
@@ -150,13 +150,12 @@ export default async function DailyPage() {
                         </button>
                       </form>
                       <form action={deleteHabit.bind(null, habit.id)}>
-                        <button
-                          type="submit"
+                        <ConfirmButton
                           data-sheet-close
                           className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
                         >
                           Delete
-                        </button>
+                        </ConfirmButton>
                       </form>
                     </span>
                   </div>

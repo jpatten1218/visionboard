@@ -24,6 +24,6 @@ export const config = {
     // api/health is excluded because it checks the same passcode itself, and
     // api/reminders because it is called by a scheduler with its own secret.
     // The service worker holds no data and must be fetchable to update.
-    "/((?!unlock|api/health|api/reminders|sw.js|_next/static|_next/image|icon.svg|apple-touch-icon.png|icon-192.png|icon-512.png|icon-maskable-512.png|manifest.webmanifest|favicon.ico).*)",
+    "/((?!unlock|api/health|api/reminders|sw.js|_next/static|_next/image|icon.svg|apple-touch-icon.png|icon-192.png|icon-512.png|icon-maskable-512.png|splash-|manifest.webmanifest|favicon.ico).*)",
   ],
 };

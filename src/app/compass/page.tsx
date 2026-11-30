@@ -1,3 +1,4 @@
+import { ConfirmButton } from "@/components/confirm-button";
 import { Field, PRIMARY_BUTTON } from "@/components/fields";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
@@ -84,13 +85,12 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                 </button>
               </form>
               <form action={deleteGoal.bind(null, goal.id)} className="mt-3 pb-2 text-center">
-                <button
-                  type="submit"
+                <ConfirmButton
                   data-sheet-close
                   className="pressable min-h-11 px-3 text-[15px] font-medium text-danger"
                 >
                   Remove this direction
-                </button>
+                </ConfirmButton>
               </form>
             </Sheet>
           </li>
@@ -149,13 +149,12 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                   action={deleteCategory.bind(null, category.id)}
                   className="mt-3 pb-2 text-center"
                 >
-                  <button
-                    type="submit"
+                  <ConfirmButton
                     data-sheet-close
                     className="pressable min-h-11 px-3 text-[15px] font-medium text-danger"
                   >
                     Remove — its goals stay, without the label
-                  </button>
+                  </ConfirmButton>
                 </form>
               </Sheet>
             </li>

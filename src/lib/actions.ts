@@ -413,6 +413,22 @@ export async function toggleHabitDay(goalId: string, day: string, hitCeiling = f
   refresh();
 }
 
+/**
+ * Marks a logged day as having reached the ceiling, or takes that back. A
+ * separate action from the toggle so that un-marking the ceiling can never
+ * clear the day itself — the floor was still held.
+ */
+export async function setCeiling(goalId: string, day: string, hit: boolean) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goal_completions")
+    .update({ hit_ceiling: hit })
+    .eq("goal_id", goalId)
+    .eq("completed_on", day);
+  assertOk("Marking the ceiling", error);
+  refresh();
+}
+
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 

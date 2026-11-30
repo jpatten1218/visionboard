@@ -84,7 +84,7 @@ export default async function NonNegotiablePage({ params }: PageProps<"/non-nego
             { label: "Longest streak", value: habit.longestStreak },
             { label: "Consistency %", value: habit.consistencyPct },
             { label: "Days it asked", value: days },
-            { label: "Separate runs", value: habit.runs.length },
+            { label: "Ceiling days", value: habit.ceilingDays },
           ]}
         />
       </div>

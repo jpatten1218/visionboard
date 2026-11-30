@@ -117,6 +117,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         title: goal.title,
         note: goal.cue ?? (goal.floor ? `Floor: ${goal.floor}` : null),
         nudge: secondAsk(goal.missedYesterday, goal.floor),
+        ceiling: goal.ceiling,
+        hitCeiling: goal.ceilingToday,
         count: goal.doneToday ? 1 : 0,
         target: 1,
         streak: goal.streak,

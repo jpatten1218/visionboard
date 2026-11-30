@@ -42,3 +42,27 @@ for (const { name, size, input } of targets) {
   await writeFile(join(publicDir, name), png);
   console.log(`wrote public/${name} (${size}x${size})`);
 }
+
+// Launch screens. Without one, an installed web app opens on a white flash
+// before the first paint; iOS only uses an image whose pixel size matches the
+// device exactly, so there is one per current iPhone size (portrait).
+const SPLASH = [
+  { name: "splash-1170x2532.png", width: 1170, height: 2532 }, // 390×844 @3x — iPhone 12–14
+  { name: "splash-1179x2556.png", width: 1179, height: 2556 }, // 393×852 @3x — 14 Pro, 15, 15 Pro, 16
+  { name: "splash-1290x2796.png", width: 1290, height: 2796 }, // 430×932 @3x — 14 Pro Max, 15 Plus/Pro Max, 16 Plus
+  { name: "splash-1206x2622.png", width: 1206, height: 2622 }, // 402×874 @3x — 16 Pro
+  { name: "splash-1320x2868.png", width: 1320, height: 2868 }, // 440×956 @3x — 16 Pro Max
+];
+
+for (const { name, width, height } of SPLASH) {
+  const mark = Math.round(width * 0.34);
+  const icon = await sharp(source, { density: 512 }).resize(mark, mark).png().toBuffer();
+  const out = await sharp({
+    create: { width, height, channels: 4, background: "#09090d" },
+  })
+    .composite([{ input: icon, gravity: "centre" }])
+    .png({ compressionLevel: 9 })
+    .toBuffer();
+  await writeFile(join(publicDir, name), out);
+  console.log(`wrote public/${name} (${width}x${height})`);
+}

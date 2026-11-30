@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmButton } from "@/components/confirm-button";
 import { useOptimistic, useTransition } from "react";
 
 import { DateField, Field, PRIMARY_BUTTON } from "@/components/fields";
@@ -169,13 +170,12 @@ export function StepList({ steps }: { steps: Step[] }) {
                   <span />
                 )}
                 <form action={deleteGoal.bind(null, step.id)}>
-                  <button
-                    type="submit"
+                  <ConfirmButton
                     data-sheet-close
                     className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
                   >
                     Delete step
-                  </button>
+                  </ConfirmButton>
                 </form>
               </div>
             </Sheet>
