@@ -18,8 +18,11 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
   const today = todayIn(timeZone);
 
   return (
-    <Screen eyebrow={habit.categoryName ?? "Habit"} title={habit.name} back={{ href: "/daily", label: "Daily setup" }}>
-
+    <Screen
+      eyebrow={habit.categoryName ?? "Habit"}
+      title={habit.name}
+      back={{ href: "/daily", label: "Daily setup" }}
+    >
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
           <span className="inline-flex items-center gap-1.5">
@@ -75,7 +78,9 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">This month</h2>
+        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">
+          This month
+        </h2>
         <HabitCalendar habit={habit} today={today} />
       </section>
 

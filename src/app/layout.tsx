@@ -23,8 +23,7 @@ const display = Outfit({
 
 export const metadata: Metadata = {
   title: "Vision Board",
-  description:
-    "A functional vision board — outcomes, evidence, and the next action.",
+  description: "A functional vision board — outcomes, evidence, and the next action.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -59,10 +58,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const timeZone = await getTimezone();
   // What the add sheet needs to offer. If the database cannot be reached the
   // shell still renders — the page itself will say what went wrong.
-  const [categories, macros] = await Promise.all([
-    getCategories(),
-    getMacroTitles(),
-  ]).catch(
+  const [categories, macros] = await Promise.all([getCategories(), getMacroTitles()]).catch(
     () =>
       [[], []] as [
         Awaited<ReturnType<typeof getCategories>>,
@@ -71,10 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   );
 
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${display.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${sans.variable} ${display.variable} h-full antialiased`}>
       {/* h-dvh, not h-screen: Safari's toolbars change the visible height. */}
       <body className="flex h-dvh flex-col overflow-hidden">
         {children}

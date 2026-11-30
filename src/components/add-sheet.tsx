@@ -43,12 +43,24 @@ export function AddSheet({
       triggerLabel="Add something"
       triggerClassName="pressable pointer-events-auto grid h-16 w-16 shrink-0 place-items-center rounded-full bg-accent text-accent-fg shadow-float"
       trigger={
-        <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="h-7 w-7"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          aria-hidden
+        >
           <path d="M12 5v14M5 12h14" />
         </svg>
       }
     >
-      <div role="tablist" aria-label="What are you adding?" className="flex gap-1 rounded-2xl bg-surface-sunk p-1">
+      <div
+        role="tablist"
+        aria-label="What are you adding?"
+        className="flex gap-1 rounded-2xl bg-surface-sunk p-1"
+      >
         {KINDS.map((entry) => (
           <button
             key={entry.key}
@@ -92,7 +104,12 @@ export function AddSheet({
               <input type="date" name="target_on" className={INPUT_CLASS} />
             </label>
             <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface-sunk px-4">
-              <input type="checkbox" name="planned_on" value={today} className="h-5 w-5 accent-(--accent)" />
+              <input
+                type="checkbox"
+                name="planned_on"
+                value={today}
+                className="h-5 w-5 accent-(--accent)"
+              />
               <span className="text-[15px]">Put it in today&apos;s Big 3</span>
             </label>
             <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>

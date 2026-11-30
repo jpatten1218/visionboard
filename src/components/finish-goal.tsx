@@ -39,7 +39,11 @@ export function FinishGoalButton({
         ready ? "bg-good text-(--background)" : "bg-surface text-muted ring-1 ring-hairline"
       }`}
     >
-      {pending ? "Finishing…" : ready ? "Every step done — finish the goal" : "Mark the whole goal finished"}
+      {pending
+        ? "Finishing…"
+        : ready
+          ? "Every step done — finish the goal"
+          : "Mark the whole goal finished"}
     </button>
   );
 }

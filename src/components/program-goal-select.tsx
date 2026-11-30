@@ -50,9 +50,7 @@ export function ProgramGoalSelect({
           ))}
         </select>
       </label>
-      <p className="h-4 text-[11px] text-muted">
-        {pending ? "Saving…" : saved ? "Saved" : ""}
-      </p>
+      <p className="h-4 text-[11px] text-muted">{pending ? "Saving…" : saved ? "Saved" : ""}</p>
     </div>
   );
 }

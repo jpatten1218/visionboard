@@ -30,7 +30,15 @@ export default async function ParkedPage() {
           aria-label="Park it"
           className="pressable grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden
+          >
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
@@ -47,8 +55,8 @@ export default async function ParkedPage() {
         <p className="min-w-0 flex-1 text-[15px] leading-snug text-pretty">
           {locked ? (
             <>
-              <strong className="font-semibold">Locked.</strong> Finish a goal and one idea can
-              come off the list. That is the trade.
+              <strong className="font-semibold">Locked.</strong> Finish a goal and one idea can come
+              off the list. That is the trade.
             </>
           ) : (
             <>
@@ -96,7 +104,10 @@ export default async function ParkedPage() {
                     </button>
                   </form>
                   <form action={deleteAvoidanceItem.bind(null, item.id)}>
-                    <button type="submit" className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium">
+                    <button
+                      type="submit"
+                      className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium"
+                    >
                       Let it go
                     </button>
                   </form>

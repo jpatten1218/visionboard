@@ -391,3 +391,28 @@ inside the first session.
 - **UI — a guide that looks like progress.** A progress bar, numbered steps
   that turn green, one "Do it" at a time, and a locked step that waits for
   the one before it. (U9)
+
+### Loop 14 — proof when it is needed, and nothing that waits
+
+Research this loop: Bandura on mastery experiences as the strongest source
+of self-efficacy, Breines & Chen on self-compassion after a lapse (it raises
+the motivation to try again), Hardy's "measure backward", and the science
+file's rule 14: keep a dated log of wins and resurface it when a miss is
+recorded.
+
+- **Effectiveness — "You did this", the morning after a miss.** When
+  yesterday was missed, or you are back after time away, Today hands over one
+  real win from the record — with its photo if it has one — before it asks
+  for anything: "Peru Arkana Retreat. 128 days ago. Same person, today." It
+  is chosen by the date, so it holds still all day. A milestone or level is
+  also announced at the moment it is crossed, once, rather than waiting to be
+  found on the Wins page. (E8, E10)
+- **Simplicity — the Big 3 behave like everything else.** Ticking a chosen
+  step was the one check in the app that waited for the server. It is now
+  optimistic, moves the ring on the same frame, and can be put back with one
+  tap. On a returning day the weekly-review prompt stands aside and the
+  welcome and the memory share one card, so the floor stays within reach.
+  (S2, S10)
+- **UI — arrival.** Each screen rises into place as it replaces its
+  skeleton. A `.prettierrc` records the 100-column width the code was already
+  written to. (U5)

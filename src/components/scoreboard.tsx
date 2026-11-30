@@ -40,7 +40,9 @@ export function LevelCard({
         <span className="font-display text-[4rem] font-bold leading-none tracking-tight tabular-nums">
           {wins.toLocaleString("en-US")}
         </span>
-        <span className="text-[15px] font-medium text-muted">{wins === 1 ? "win" : "wins"} stacked</span>
+        <span className="text-[15px] font-medium text-muted">
+          {wins === 1 ? "win" : "wins"} stacked
+        </span>
       </p>
 
       <div
@@ -72,8 +74,18 @@ export function LevelCard({
 
 export function RunTiles({ momentum }: { momentum: Momentum }) {
   const tiles = [
-    { label: "Current run", value: momentum.run, unit: momentum.run === 1 ? "day" : "days", lit: momentum.run > 0 },
-    { label: "Best run", value: momentum.bestRun, unit: momentum.bestRun === 1 ? "day" : "days", lit: false },
+    {
+      label: "Current run",
+      value: momentum.run,
+      unit: momentum.run === 1 ? "day" : "days",
+      lit: momentum.run > 0,
+    },
+    {
+      label: "Best run",
+      value: momentum.bestRun,
+      unit: momentum.bestRun === 1 ? "day" : "days",
+      lit: false,
+    },
     { label: "Days banked", value: momentum.daysBanked, unit: "total", lit: false },
   ];
 
@@ -82,7 +94,9 @@ export function RunTiles({ momentum }: { momentum: Momentum }) {
       <ul className="grid grid-cols-3 gap-2.5">
         {tiles.map((tile) => (
           <li key={tile.label} className="card px-3.5 py-3">
-            <p className={`font-display text-[1.75rem] font-bold leading-none tabular-nums ${tile.lit ? "text-accent" : ""}`}>
+            <p
+              className={`font-display text-[1.75rem] font-bold leading-none tabular-nums ${tile.lit ? "text-accent" : ""}`}
+            >
               {tile.value}
             </p>
             <p className="mt-1.5 text-[12px] font-medium leading-tight text-muted">{tile.label}</p>
@@ -134,11 +148,16 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
       </div>
       <figcaption className="mt-3 flex items-center justify-between gap-3 text-[13px] text-muted">
         <span>
-          <strong className="font-semibold text-foreground">{active}</strong> active days in 17 weeks
+          <strong className="font-semibold text-foreground">{active}</strong> active days in 17
+          weeks
         </span>
         <span className="flex items-center gap-1" aria-hidden>
           {[0, 1, 2, 4, 7].map((count) => (
-            <span key={count} className="h-2.5 w-2.5 rounded-[3px]" style={{ background: shade(count) }} />
+            <span
+              key={count}
+              className="h-2.5 w-2.5 rounded-[3px]"
+              style={{ background: shade(count) }}
+            />
           ))}
         </span>
       </figcaption>
@@ -151,7 +170,8 @@ const KIND_ICON: Record<MilestoneKind, string> = {
   run: "M12.9 2.3c.4 3-1 4.700-2.600 6.300C8.600 10.300 7 12.100 7 14.800 7 18 9.400 20.500 12.500 20.500S18 18 18 14.800c0-2.400-1.100-4.200-2.300-5.500-.300 1.400-.900 2.300-1.900 2.900.500-3.600-.300-7.400-.900-9.900z",
   days: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
   goals: "M6 21V4M6 4h11l-2.500 4L17 12H6",
-  proof: "M3 8a2 2 0 012-2h2l1.500-2h7L17 6h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 16a3.500 3.500 0 100-7 3.500 3.500 0 000 7z",
+  proof:
+    "M3 8a2 2 0 012-2h2l1.500-2h7L17 6h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 16a3.500 3.500 0 100-7 3.500 3.500 0 000 7z",
   return: "M9 14l-4-4 4-4M5 10h9a5 5 0 010 10h-3",
 };
 
@@ -174,7 +194,9 @@ function Medal({ milestone, size = 60 }: { milestone: Milestone; size?: number }
       style={{
         width: size,
         height: size,
-        background: milestone.earned ? `linear-gradient(135deg, ${from}, ${to})` : "var(--surface-sunk)",
+        background: milestone.earned
+          ? `linear-gradient(135deg, ${from}, ${to})`
+          : "var(--surface-sunk)",
         color: milestone.earned ? "white" : "var(--muted)",
         boxShadow: milestone.earned ? "inset 0 1px 0 rgb(255 255 255 / 0.35)" : undefined,
       }}
@@ -201,9 +223,14 @@ export function Milestones({ earned, next }: { earned: Milestone[]; next: Milest
       {earned.length > 0 ? (
         <ul className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1">
           {earned.map((milestone) => (
-            <li key={milestone.key} className="flex w-[4.75rem] shrink-0 flex-col items-center text-center">
+            <li
+              key={milestone.key}
+              className="flex w-[4.75rem] shrink-0 flex-col items-center text-center"
+            >
               <Medal milestone={milestone} />
-              <span className="mt-1.5 text-[12px] font-semibold leading-tight">{milestone.title}</span>
+              <span className="mt-1.5 text-[12px] font-semibold leading-tight">
+                {milestone.title}
+              </span>
             </li>
           ))}
         </ul>

@@ -69,11 +69,23 @@ export function StartHere({
         <form action={addEvidenceEntry} className="space-y-3 pb-2">
           <label className="block">
             <span className={LABEL_CLASS}>Something you did that you are glad you did</span>
-            <input name="title" required autoComplete="off" placeholder="Ran my first 10K" className={INPUT_CLASS} />
+            <input
+              name="title"
+              required
+              autoComplete="off"
+              placeholder="Ran my first 10K"
+              className={INPUT_CLASS}
+            />
           </label>
           <label className="block">
             <span className={LABEL_CLASS}>When</span>
-            <input type="date" name="happened_on" defaultValue={today} max={today} className={INPUT_CLASS} />
+            <input
+              type="date"
+              name="happened_on"
+              defaultValue={today}
+              max={today}
+              className={INPUT_CLASS}
+            />
           </label>
           <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
             Stack it
@@ -92,7 +104,13 @@ export function StartHere({
           <input type="hidden" name="stage" value="focus" />
           <label className="block">
             <span className={LABEL_CLASS}>What do you want?</span>
-            <input name="title" required autoComplete="off" placeholder="Ten strict pull-ups" className={INPUT_CLASS} />
+            <input
+              name="title"
+              required
+              autoComplete="off"
+              placeholder="Ten strict pull-ups"
+              className={INPUT_CLASS}
+            />
           </label>
           {categories.length > 0 ? (
             <label className="block">
@@ -141,7 +159,13 @@ export function StartHere({
             <span className={LABEL_CLASS}>
               {focus.length === 1 ? `First step toward ${focus[0].title}` : "First step"}
             </span>
-            <input name="title" required autoComplete="off" placeholder="Hang a bar in the garage" className={INPUT_CLASS} />
+            <input
+              name="title"
+              required
+              autoComplete="off"
+              placeholder="Hang a bar in the garage"
+              className={INPUT_CLASS}
+            />
           </label>
           <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
             Add the step
@@ -159,15 +183,31 @@ export function StartHere({
           <input type="hidden" name="tier" value="atomic" />
           <label className="block">
             <span className={LABEL_CLASS}>Every day, no exceptions</span>
-            <input name="title" required autoComplete="off" placeholder="10-minute walk" className={INPUT_CLASS} />
+            <input
+              name="title"
+              required
+              autoComplete="off"
+              placeholder="10-minute walk"
+              className={INPUT_CLASS}
+            />
           </label>
           <label className="block">
             <span className={LABEL_CLASS}>When? (the moment that triggers it)</span>
-            <input name="cue" autoComplete="off" placeholder="After I pour coffee" className={INPUT_CLASS} />
+            <input
+              name="cue"
+              autoComplete="off"
+              placeholder="After I pour coffee"
+              className={INPUT_CLASS}
+            />
           </label>
           <label className="block">
             <span className={LABEL_CLASS}>The bad-day version</span>
-            <input name="floor" autoComplete="off" placeholder="Shoes on, to the end of the street" className={INPUT_CLASS} />
+            <input
+              name="floor"
+              autoComplete="off"
+              placeholder="Shoes on, to the end of the street"
+              className={INPUT_CLASS}
+            />
           </label>
           <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
             Set the floor
@@ -220,7 +260,15 @@ export function StartHere({
                 }`}
               >
                 {step.done ? (
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M5 12.5l4.500 4.500L19 7.500" />
                   </svg>
                 ) : (
@@ -228,10 +276,14 @@ export function StartHere({
                 )}
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`block text-[16px] font-medium leading-snug ${step.done ? "text-muted line-through decoration-muted/50" : ""}`}>
+                <span
+                  className={`block text-[16px] font-medium leading-snug ${step.done ? "text-muted line-through decoration-muted/50" : ""}`}
+                >
                   {step.title}
                 </span>
-                {current ? <span className="mt-0.5 block text-[13px] text-muted">{step.note}</span> : null}
+                {current ? (
+                  <span className="mt-0.5 block text-[13px] text-muted">{step.note}</span>
+                ) : null}
               </span>
               {current ? (
                 <span className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg">
@@ -244,7 +296,9 @@ export function StartHere({
           return (
             <li key={step.key}>
               {step.done || step.locked ? (
-                <div className={`flex min-h-14 items-center gap-3.5 px-5 py-3 ${step.locked ? "opacity-50" : ""}`}>
+                <div
+                  className={`flex min-h-14 items-center gap-3.5 px-5 py-3 ${step.locked ? "opacity-50" : ""}`}
+                >
                   {row}
                 </div>
               ) : (

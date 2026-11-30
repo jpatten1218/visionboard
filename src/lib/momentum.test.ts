@@ -15,7 +15,15 @@ test("nothing logged yet", () => {
 test("consecutive days build a run, and today not done yet does not break it", () => {
   // Mon 23 – Sun 29, today is Mon 30 and still open.
   const m = computeMomentum(
-    days("2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29"),
+    days(
+      "2026-11-23",
+      "2026-11-24",
+      "2026-11-25",
+      "2026-11-26",
+      "2026-11-27",
+      "2026-11-28",
+      "2026-11-29",
+    ),
     "2026-11-30",
   );
   assert.equal(m.run, 7);

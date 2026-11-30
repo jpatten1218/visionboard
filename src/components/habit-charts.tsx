@@ -31,12 +31,14 @@ export function HabitConsistency({ habit, today }: { habit: Trackable; today: st
   }
 
   const inset = 6;
-  const x = (index: number) =>
-    inset + (index / (points.length - 1)) * (width - inset * 2);
+  const x = (index: number) => inset + (index / (points.length - 1)) * (width - inset * 2);
   const y = (pct: number) => height - 6 - (pct / 100) * (height - 16);
 
   const line = points
-    .map((point, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point.pct).toFixed(1)}`)
+    .map(
+      (point, index) =>
+        `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(point.pct).toFixed(1)}`,
+    )
     .join(" ");
   const area = `${line} L${x(points.length - 1)},${height} L${x(0)},${height} Z`;
   const current = Math.round(points.at(-1)!.pct);
@@ -117,7 +119,10 @@ export function HabitCalendar({
   // Blank leading cells so the first of the month lands on its weekday.
   for (let i = 0; i < firstOfMonth.getUTCDay(); i++) cells.push(null);
   for (let day = 1; day <= daysInMonth; day++) {
-    cells.push({ iso: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`, day });
+    cells.push({
+      iso: `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
+      day,
+    });
   }
 
   return (

@@ -27,9 +27,10 @@ export default async function DailyPage() {
 
   const everyDay = habits.filter((habit) => habit.repeat_kind === "daily").length;
   const perDay = atomic.length + everyDay;
-  const withoutCue = [...atomic.map((goal) => goal.cue), ...habits.map((habit) => habit.cue)].filter(
-    (cue) => !cue,
-  ).length;
+  const withoutCue = [
+    ...atomic.map((goal) => goal.cue),
+    ...habits.map((habit) => habit.cue),
+  ].filter((cue) => !cue).length;
 
   // One observation at most, and the most useful one. This is advice, not a
   // rule — nothing here refuses to save.
@@ -46,7 +47,9 @@ export default async function DailyPage() {
     <Screen title="Daily setup" back={{ href: "/more", label: "More" }}>
       <section className="card p-5">
         <p className="flex items-baseline gap-2">
-          <span className="font-display text-[3.25rem] font-bold leading-none tabular-nums">{perDay}</span>
+          <span className="font-display text-[3.25rem] font-bold leading-none tabular-nums">
+            {perDay}
+          </span>
           <span className="text-[15px] font-medium text-muted">asked of you every day</span>
         </p>
         {advice ? <p className="mt-2.5 text-[15px] leading-snug text-pretty">{advice}</p> : null}
@@ -68,18 +71,27 @@ export default async function DailyPage() {
                   trigger={
                     <Row
                       title={goal.title}
-                      note={[goal.cue, goal.floor ? `Floor: ${goal.floor}` : null].filter(Boolean).join(" · ")}
+                      note={[goal.cue, goal.floor ? `Floor: ${goal.floor}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
                       missing={!goal.cue ? "Add a when" : null}
                     />
                   }
                 >
                   <FloorForm goal={goal} categories={categories} />
                   <div className="mt-5 flex items-center justify-between gap-3 pb-2">
-                    <Link href={`/non-negotiable/${goal.id}`} className="pressable min-h-11 content-center text-[15px] font-medium text-accent">
+                    <Link
+                      href={`/non-negotiable/${goal.id}`}
+                      className="pressable min-h-11 content-center text-[15px] font-medium text-accent"
+                    >
                       See its history
                     </Link>
                     <form action={deleteGoal.bind(null, goal.id)}>
-                      <button type="submit" data-sheet-close className="pressable min-h-11 px-2 text-[15px] font-medium text-danger">
+                      <button
+                        type="submit"
+                        data-sheet-close
+                        className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
+                      >
                         Delete
                       </button>
                     </form>
@@ -121,17 +133,28 @@ export default async function DailyPage() {
                 >
                   <HabitForm categories={categories} goals={goals} habit={habit} />
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-x-3 pb-2">
-                    <Link href={`/habits/${habit.id}`} className="pressable min-h-11 content-center text-[15px] font-medium text-accent">
+                    <Link
+                      href={`/habits/${habit.id}`}
+                      className="pressable min-h-11 content-center text-[15px] font-medium text-accent"
+                    >
                       See its history
                     </Link>
                     <span className="flex items-center gap-1">
                       <form action={archiveHabit.bind(null, habit.id, true)}>
-                        <button type="submit" data-sheet-close className="pressable min-h-11 px-2 text-[15px] font-medium text-muted">
+                        <button
+                          type="submit"
+                          data-sheet-close
+                          className="pressable min-h-11 px-2 text-[15px] font-medium text-muted"
+                        >
                           Archive
                         </button>
                       </form>
                       <form action={deleteHabit.bind(null, habit.id)}>
-                        <button type="submit" data-sheet-close className="pressable min-h-11 px-2 text-[15px] font-medium text-danger">
+                        <button
+                          type="submit"
+                          data-sheet-close
+                          className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
+                        >
                           Delete
                         </button>
                       </form>
@@ -159,7 +182,16 @@ function Row({ title, note, missing }: { title: string; note: string; missing: s
           {missing}
         </span>
       ) : null}
-      <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4 shrink-0 text-muted"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden
+      >
         <path d="M9 5l7 7-7 7" />
       </svg>
     </>

@@ -58,7 +58,16 @@ export function ProofPhotoButton({
         } ${pending ? "animate-pulse" : ""}`}
       >
         <span className="sr-only">{failed ?? (hasPhoto ? "Replace photo" : label)}</span>
-        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="h-[18px] w-[18px]"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
           <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
           <circle cx="12" cy="12.5" r="3.5" />
         </svg>
@@ -76,7 +85,16 @@ export function ProofPhotoButton({
   return (
     <div className="flex items-center gap-3">
       <label className="pressable inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-surface-sunk px-4 text-sm font-medium">
-        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="h-3.5 w-3.5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
           <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
           <circle cx="12" cy="12.5" r="3.5" />
         </svg>

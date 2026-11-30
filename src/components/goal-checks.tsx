@@ -73,7 +73,9 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
     <div className="space-y-3">
       {CHECKS.map((check) => (
         <fieldset key={check.key}>
-          <legend className="mb-1.5 px-1 text-[13px] text-muted text-pretty">{check.question}</legend>
+          <legend className="mb-1.5 px-1 text-[13px] text-muted text-pretty">
+            {check.question}
+          </legend>
           <div className="flex gap-1.5">
             {check.options.map(([value, label]) => {
               const active = answers[check.key] === value;
@@ -182,7 +184,15 @@ export function BlockedBySelect({
         ))}
       </select>
       <p className="h-4 text-[11px] text-muted">
-        {pending ? "Saving…" : error ? <span className="text-danger">{error}</span> : saved ? "Saved" : ""}
+        {pending ? (
+          "Saving…"
+        ) : error ? (
+          <span className="text-danger">{error}</span>
+        ) : saved ? (
+          "Saved"
+        ) : (
+          ""
+        )}
       </p>
     </div>
   );

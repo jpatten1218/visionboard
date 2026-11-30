@@ -3,7 +3,13 @@ import { addHabit, updateGoal, updateHabit } from "@/lib/actions";
 import type { CategoryRow, GoalRow, HabitRow } from "@/lib/database.types";
 import { DAY_NAMES, SLOT_LABEL } from "@/lib/habits";
 
-function AreaSelect({ categories, defaultValue }: { categories: CategoryRow[]; defaultValue?: string }) {
+function AreaSelect({
+  categories,
+  defaultValue,
+}: {
+  categories: CategoryRow[];
+  defaultValue?: string;
+}) {
   return (
     <label className="block">
       <span className={LABEL_CLASS}>Life area</span>
@@ -54,7 +60,13 @@ export function HabitForm({
 
   return (
     <form action={action} className="space-y-3">
-      <Field name="name" label="Habit" required defaultValue={habit?.name} placeholder="Strength workout" />
+      <Field
+        name="name"
+        label="Habit"
+        required
+        defaultValue={habit?.name}
+        placeholder="Strength workout"
+      />
       <CueField defaultValue={habit?.cue} />
 
       <fieldset>
@@ -114,7 +126,11 @@ export function HabitForm({
       </label>
       <AreaSelect categories={categories} defaultValue={habit?.category_id ?? ""} />
       {habit ? (
-        <DateField name="ends_on" label="Stop tracking on (optional)" defaultValue={habit.ends_on ?? ""} />
+        <DateField
+          name="ends_on"
+          label="Stop tracking on (optional)"
+          defaultValue={habit.ends_on ?? ""}
+        />
       ) : null}
 
       <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>

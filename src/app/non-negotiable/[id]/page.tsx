@@ -7,9 +7,7 @@ import { categoryColor } from "@/lib/category-color";
 import { formatDay, formatMonth, getTimezone, todayIn } from "@/lib/dates";
 import { getNonNegotiable } from "@/lib/queries";
 
-export default async function NonNegotiablePage({
-  params,
-}: PageProps<"/non-negotiable/[id]">) {
+export default async function NonNegotiablePage({ params }: PageProps<"/non-negotiable/[id]">) {
   const { id } = await params;
   const timeZone = await getTimezone();
   const habit = await getNonNegotiable(id, timeZone);
@@ -18,13 +16,18 @@ export default async function NonNegotiablePage({
   const today = todayIn(timeZone);
   const days = habit.scheduledDays;
 
-  const months = [...new Set([today.slice(0, 7), ...habit.loggedDates.map((day) => day.slice(0, 7))])]
+  const months = [
+    ...new Set([today.slice(0, 7), ...habit.loggedDates.map((day) => day.slice(0, 7))]),
+  ]
     .sort((a, b) => b.localeCompare(a))
     .slice(0, 3);
 
   return (
-    <Screen eyebrow="Non-negotiable" title={habit.title} back={{ href: "/daily", label: "Daily setup" }}>
-
+    <Screen
+      eyebrow="Non-negotiable"
+      title={habit.title}
+      back={{ href: "/daily", label: "Daily setup" }}
+    >
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
           <span className="inline-flex items-center gap-1.5">
@@ -121,7 +124,6 @@ export default async function NonNegotiablePage({
           ? `You have held this ${habit.consistencyPct}% of the days it has asked. Celebrate it, then aim for ${Math.min(100, habit.consistencyPct + 5)}%.`
           : "A missed day is a missed day, not a verdict. The floor is there so the bad weeks still have a bottom."}
       </p>
-
     </Screen>
   );
 }

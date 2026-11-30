@@ -20,13 +20,25 @@ const letter = (isoDate: string) =>
 
 function verdict(week: WeekReview): { label: string; tone: string; line: string } {
   if (week.score === null) {
-    return { label: "Nothing asked", tone: "bg-surface-sunk text-muted", line: "Set a floor and next week has a score." };
+    return {
+      label: "Nothing asked",
+      tone: "bg-surface-sunk text-muted",
+      line: "Set a floor and next week has a score.",
+    };
   }
   if (week.score >= EXECUTING_AT) {
-    return { label: "Executing", tone: "bg-good-soft text-good", line: "This is what a week that works looks like. Notice what made it easy." };
+    return {
+      label: "Executing",
+      tone: "bg-good-soft text-good",
+      line: "This is what a week that works looks like. Notice what made it easy.",
+    };
   }
   if (week.score >= IN_THE_GAME_AT) {
-    return { label: "In the game", tone: "bg-accent-soft text-accent", line: "Not perfect, and still moving. That is the whole method." };
+    return {
+      label: "In the game",
+      tone: "bg-accent-soft text-accent",
+      line: "Not perfect, and still moving. That is the whole method.",
+    };
   }
   return {
     label: "Still standing",
@@ -59,9 +71,13 @@ export default async function ReviewPage() {
             <span className="font-display text-[4rem] font-bold leading-none tracking-tight tabular-nums">
               {week.score ?? "–"}
             </span>
-            {week.score !== null ? <span className="font-display text-2xl font-bold text-muted">%</span> : null}
+            {week.score !== null ? (
+              <span className="font-display text-2xl font-bold text-muted">%</span>
+            ) : null}
           </p>
-          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${call.tone}`}>{call.label}</span>
+          <span className={`rounded-full px-3 py-1 text-sm font-semibold ${call.tone}`}>
+            {call.label}
+          </span>
         </div>
         <p className="mt-2 text-[15px] text-muted text-pretty">{call.line}</p>
 
@@ -94,8 +110,19 @@ export default async function ReviewPage() {
           <ul className="card mb-3 divide-y divide-hairline">
             {week.highlights.slice(0, 6).map((title, index) => (
               <li key={`${title}-${index}`} className="flex items-center gap-3 px-4 py-2.5">
-                <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-good-soft text-good">
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+                <span
+                  aria-hidden
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-good-soft text-good"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-3.5 w-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
                     <path d="M5 12.5l4.500 4.500L19 7.500" />
                   </svg>
                 </span>
@@ -140,7 +167,10 @@ export default async function ReviewPage() {
                 .sort((a, b) => (a.target_on ?? "9999").localeCompare(b.target_on ?? "9999"))[0];
               return (
                 <li key={goal.id} className="card overflow-hidden">
-                  <Link href={`/goal/${goal.id}`} className="pressable flex items-center gap-3 px-4 pt-3.5">
+                  <Link
+                    href={`/goal/${goal.id}`}
+                    className="pressable flex items-center gap-3 px-4 pt-3.5"
+                  >
                     <span
                       aria-hidden
                       className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -168,8 +198,20 @@ export default async function ReviewPage() {
                         aria-label={`Next step for ${goal.title}`}
                         className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
                       />
-                      <button type="submit" aria-label="Add step" className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+                      <button
+                        type="submit"
+                        aria-label="Add step"
+                        className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          className="h-5 w-5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.6"
+                          strokeLinecap="round"
+                          aria-hidden
+                        >
                           <path d="M12 5v14M5 12h14" />
                         </svg>
                       </button>
@@ -219,8 +261,10 @@ export default async function ReviewPage() {
                     </span>
                   ) : null}
                 </div>
-                {row.biggest_win ?? row.note ? (
-                  <p className="mt-0.5 text-sm text-muted text-pretty">{row.biggest_win ?? row.note}</p>
+                {(row.biggest_win ?? row.note) ? (
+                  <p className="mt-0.5 text-sm text-muted text-pretty">
+                    {row.biggest_win ?? row.note}
+                  </p>
                 ) : null}
                 {row.next_change ? (
                   <p className="mt-0.5 text-sm text-pretty">→ {row.next_change}</p>

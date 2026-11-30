@@ -11,6 +11,8 @@ let label: HTMLLabelElement | null = null;
 
 export function haptic() {
   if (typeof document === "undefined") return;
+  // Browsers refuse a haptic that no touch led to, and say so in the console.
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
 
   if (typeof navigator.vibrate === "function") {
     navigator.vibrate(8);

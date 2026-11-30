@@ -5,13 +5,7 @@ import { GoalChecks } from "@/components/goal-checks";
 import { ReasonTally } from "@/components/goal-state";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
-import {
-  createGoal,
-  promoteToFocus,
-  shelveGoal,
-  swapIntoFocus,
-  undropGoal,
-} from "@/lib/actions";
+import { createGoal, promoteToFocus, shelveGoal, swapIntoFocus, undropGoal } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import type { GoalRow } from "@/lib/database.types";
 import { formatDay, getTimezone, localDateOf } from "@/lib/dates";
@@ -50,7 +44,15 @@ export default async function DreamBoardPage() {
           aria-label="Add dream"
           className="pressable grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden
+          >
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
@@ -93,11 +95,17 @@ export default async function DreamBoardPage() {
                   className="h-2.5 w-2.5 shrink-0 rounded-full"
                   style={{ background: categoryColor(goal.category?.color_slot) }}
                 />
-                <Link href={`/goal/${goal.id}`} className="min-w-0 flex-1 truncate text-[15px] font-medium">
+                <Link
+                  href={`/goal/${goal.id}`}
+                  className="min-w-0 flex-1 truncate text-[15px] font-medium"
+                >
                   {goal.title}
                 </Link>
                 <form action={shelveGoal.bind(null, goal.id)}>
-                  <button type="submit" className="pressable min-h-9 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold text-muted">
+                  <button
+                    type="submit"
+                    className="pressable min-h-9 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold text-muted"
+                  >
                     Shelve
                   </button>
                 </form>
@@ -136,7 +144,9 @@ export default async function DreamBoardPage() {
         <Section title="Let go" aside={`${dropped.length}`}>
           <ReasonTally dropped={dropped} />
           <details className="group mt-2.5">
-            <summary className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center`}>
+            <summary
+              className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center`}
+            >
               <span className="group-open:hidden">Show what you let go</span>
               <span className="hidden group-open:inline">Hide</span>
             </summary>
@@ -152,7 +162,10 @@ export default async function DreamBoardPage() {
                     <p className="mt-1.5 text-sm text-pretty">&ldquo;{goal.dropped_note}&rdquo;</p>
                   ) : null}
                   <form action={undropGoal.bind(null, goal.id)} className="mt-1">
-                    <button type="submit" className="pressable min-h-9 text-sm font-medium text-accent">
+                    <button
+                      type="submit"
+                      className="pressable min-h-9 text-sm font-medium text-accent"
+                    >
                       Pick it back up
                     </button>
                   </form>
@@ -177,7 +190,9 @@ function Candidate({
   full: boolean;
   shelved?: boolean;
 }) {
-  const answered = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(Boolean).length;
+  const answered = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(
+    Boolean,
+  ).length;
   const strong = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(
     (value) => value === "high",
   ).length;
@@ -217,7 +232,11 @@ function Candidate({
               {focus.map((current) => (
                 <li key={current.id}>
                   <form action={swapIntoFocus.bind(null, goal.id, current.id)}>
-                    <button type="submit" data-sheet-close className={`${QUIET_BUTTON} flex items-center gap-3 px-4 text-left`}>
+                    <button
+                      type="submit"
+                      data-sheet-close
+                      className={`${QUIET_BUTTON} flex items-center gap-3 px-4 text-left`}
+                    >
                       <span
                         aria-hidden
                         className="h-2.5 w-2.5 shrink-0 rounded-full"
@@ -232,21 +251,31 @@ function Candidate({
             {/* A tool that refuses outright is a tool you route around, so
                 the override exists — small, and worded as what it is. */}
             <form action={promoteToFocus.bind(null, goal.id)} className="mt-4 pb-2 text-center">
-              <button type="submit" data-sheet-close className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40">
+              <button
+                type="submit"
+                data-sheet-close
+                className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
+              >
                 Add it anyway and carry {focus.length + 1}
               </button>
             </form>
           </Sheet>
         ) : (
           <form action={promoteToFocus.bind(null, goal.id)} className="flex-1">
-            <button type="submit" className="pressable min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg">
+            <button
+              type="submit"
+              className="pressable min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
+            >
               Bring into focus
             </button>
           </form>
         )}
         {shelved ? null : (
           <form action={shelveGoal.bind(null, goal.id)}>
-            <button type="submit" className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium">
+            <button
+              type="submit"
+              className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium"
+            >
               Not now
             </button>
           </form>

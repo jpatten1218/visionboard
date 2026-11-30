@@ -36,7 +36,9 @@ export function NorthStar({ initial }: { initial: string }) {
           <path d="M12 2c.5 4.500 2.900 7 7.500 8-4.600 1-7 3.500-7.500 8-.500-4.500-2.900-7-7.500-8 4.600-1 7-3.500 7.500-8z" />
         </svg>
         North star
-        {pending ? <span className="font-normal normal-case tracking-normal text-muted">· saving</span> : null}
+        {pending ? (
+          <span className="font-normal normal-case tracking-normal text-muted">· saving</span>
+        ) : null}
       </p>
 
       {editing ? (

@@ -49,7 +49,10 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
               triggerClassName="pressable flex min-h-16 w-full items-center gap-3 px-4 py-3.5 text-left"
               trigger={
                 <>
-                  <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                  <span
+                    aria-hidden
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+                  >
                     <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor">
                       <path d="M12 2c.5 4.500 2.900 7 7.500 8-4.600 1-7 3.500-7.500 8-.500-4.500-2.900-7-7.500-8 4.600-1 7-3.500 7.500-8z" />
                     </svg>
@@ -59,7 +62,9 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                       {goal.title}
                     </span>
                     {goal.detail ? (
-                      <span className="mt-0.5 block text-sm text-muted text-pretty">{goal.detail}</span>
+                      <span className="mt-0.5 block text-sm text-muted text-pretty">
+                        {goal.detail}
+                      </span>
                     ) : null}
                   </span>
                 </>
@@ -78,7 +83,11 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                 </button>
               </form>
               <form action={deleteGoal.bind(null, goal.id)} className="mt-3 pb-2 text-center">
-                <button type="submit" data-sheet-close className="pressable min-h-11 px-3 text-[15px] font-medium text-danger">
+                <button
+                  type="submit"
+                  data-sheet-close
+                  className="pressable min-h-11 px-3 text-[15px] font-medium text-danger"
+                >
                   Remove this direction
                 </button>
               </form>
@@ -86,7 +95,12 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
           </li>
         ))}
         <li>
-          <QuickAdd action={createGoal} name="title" placeholder="Add a direction" label="Add a direction">
+          <QuickAdd
+            action={createGoal}
+            name="title"
+            placeholder="Add a direction"
+            label="Add a direction"
+          >
             <input type="hidden" name="tier" value="universal" />
           </QuickAdd>
         </li>
@@ -118,8 +132,15 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                     Save
                   </button>
                 </form>
-                <form action={deleteCategory.bind(null, category.id)} className="mt-3 pb-2 text-center">
-                  <button type="submit" data-sheet-close className="pressable min-h-11 px-3 text-[15px] font-medium text-danger">
+                <form
+                  action={deleteCategory.bind(null, category.id)}
+                  className="mt-3 pb-2 text-center"
+                >
+                  <button
+                    type="submit"
+                    data-sheet-close
+                    className="pressable min-h-11 px-3 text-[15px] font-medium text-danger"
+                  >
                     Remove — its goals stay, without the label
                   </button>
                 </form>
@@ -127,7 +148,12 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
             </li>
           ))}
           <li>
-            <QuickAdd action={addCategory} name="name" placeholder="Add a life area" label="Add a life area" />
+            <QuickAdd
+              action={addCategory}
+              name="name"
+              placeholder="Add a life area"
+              label="Add a life area"
+            />
           </li>
         </ul>
       </Section>
@@ -170,8 +196,20 @@ function QuickAdd({
         aria-label={label}
         className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
       />
-      <button type="submit" aria-label={label} className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+      <button
+        type="submit"
+        aria-label={label}
+        className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="h-5 w-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+          aria-hidden
+        >
           <path d="M12 5v14M5 12h14" />
         </svg>
       </button>

@@ -45,13 +45,18 @@ export function WeekStrip({ strip, on, today }: { strip: DayDot[]; on: string; t
               selected ? "bg-surface shadow-card ring-1 ring-hairline" : ""
             }`}
           >
-            <span
-              className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}
-            >
+            <span className={`text-[11px] font-semibold ${isToday ? "text-accent" : "text-muted"}`}>
               {letter(dot.day)}
             </span>
-            <span className="relative grid place-items-center" style={{ width: SIZE, height: SIZE }}>
-              <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 -rotate-90" aria-hidden>
+            <span
+              className="relative grid place-items-center"
+              style={{ width: SIZE, height: SIZE }}
+            >
+              <svg
+                viewBox={`0 0 ${SIZE} ${SIZE}`}
+                className="absolute inset-0 -rotate-90"
+                aria-hidden
+              >
                 <circle
                   cx={SIZE / 2}
                   cy={SIZE / 2}

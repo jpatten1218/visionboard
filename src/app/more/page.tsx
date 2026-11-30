@@ -74,7 +74,10 @@ export default async function MorePage() {
       <ul className="card divide-y divide-hairline overflow-hidden">
         {rows.map((row) => (
           <li key={row.href}>
-            <Link href={row.href} className="pressable flex min-h-16 items-center gap-3.5 px-4 py-3">
+            <Link
+              href={row.href}
+              className="pressable flex min-h-16 items-center gap-3.5 px-4 py-3"
+            >
               <span
                 aria-hidden
                 className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"

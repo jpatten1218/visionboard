@@ -1,29 +1,15 @@
 import { BreadthBar } from "@/components/momentum";
+import { MilestoneWatcher } from "@/components/milestone-watcher";
 import { PhotoView } from "@/components/photo-view";
 import { PhotoStrip } from "@/components/proof";
 import { ProofPhotoButton } from "@/components/proof-photo";
-import {
-  Heatmap,
-  LevelCard,
-  Milestones,
-  RunTiles,
-} from "@/components/scoreboard";
+import { Heatmap, LevelCard, Milestones, RunTiles } from "@/components/scoreboard";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { deleteEvidenceEntry } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import {
-  daysBetween,
-  formatDay,
-  getTimezone,
-  recentDays,
-  todayIn,
-} from "@/lib/dates";
+import { daysBetween, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { nextUp } from "@/lib/milestones";
-import {
-  getEvidence,
-  summariseEvidence,
-  type EvidenceEntry,
-} from "@/lib/queries";
+import { getEvidence, summariseEvidence, type EvidenceEntry } from "@/lib/queries";
 import { getScoreboard } from "@/lib/scoreboard";
 
 /** How many recent wins are listed. The counts above are never capped. */
@@ -32,17 +18,12 @@ const LISTED = 40;
 export default async function WinsPage() {
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
-  const [entries, board] = await Promise.all([
-    getEvidence(timeZone, 400),
-    getScoreboard(timeZone),
-  ]);
+  const [entries, board] = await Promise.all([getEvidence(timeZone, 400), getScoreboard(timeZone)]);
   const stats = summariseEvidence(entries, today);
 
   const last30 = new Set(recentDays(today, 30));
   const recent30 = entries.filter((entry) => last30.has(entry.on));
-  const areas = new Set(
-    recent30.map((entry) => entry.categoryName ?? "Uncategorised"),
-  ).size;
+  const areas = new Set(recent30.map((entry) => entry.categoryName ?? "Uncategorised")).size;
 
   // Newest first, bucketed by the day they happened.
   const byDay = new Map<string, EvidenceEntry[]>();
@@ -50,9 +31,7 @@ export default async function WinsPage() {
     byDay.set(entry.on, [...(byDay.get(entry.on) ?? []), entry]);
   }
 
-  const earned = board.milestones
-    .filter((milestone) => milestone.earned)
-    .reverse();
+  const earned = board.milestones.filter((milestone) => milestone.earned).reverse();
 
   return (
     <Screen title="Wins">
@@ -63,15 +42,22 @@ export default async function WinsPage() {
         prior30={board.prior30}
       />
       <RunTiles momentum={board.momentum} />
+      <MilestoneWatcher
+        level={board.level.level}
+        earned={board.milestones
+          .filter((milestone) => milestone.earned)
+          .map((milestone) => ({
+            key: milestone.key,
+            title: milestone.title,
+            detail: milestone.detail,
+          }))}
+      />
 
       <Section title="Last 17 weeks">
         <Heatmap heat={board.heat} />
       </Section>
 
-      <Section
-        title="Milestones"
-        aside={`${earned.length} of ${board.milestones.length}`}
-      >
+      <Section title="Milestones" aside={`${earned.length} of ${board.milestones.length}`}>
         <Milestones earned={earned} next={nextUp(board.milestones)} />
       </Section>
 
@@ -106,9 +92,7 @@ export default async function WinsPage() {
           <div className="space-y-4">
             {[...byDay.entries()].map(([day, list]) => (
               <div key={day}>
-                <h3 className="eyebrow mb-1.5 px-1">
-                  {relativeDay(day, today)}
-                </h3>
+                <h3 className="eyebrow mb-1.5 px-1">{relativeDay(day, today)}</h3>
                 <ul className="card divide-y divide-hairline overflow-hidden">
                   {list.map((entry) => (
                     <WinRow key={entry.id} entry={entry} />
@@ -175,9 +159,7 @@ function WinRow({ entry }: { entry: EvidenceEntry }) {
           {entry.title}
         </span>
         <span className="mt-0.5 block truncate text-[13px] text-muted">
-          {[KIND_LABEL[entry.kind], entry.categoryName, entry.note]
-            .filter(Boolean)
-            .join(" · ")}
+          {[KIND_LABEL[entry.kind], entry.categoryName, entry.note].filter(Boolean).join(" · ")}
         </span>
       </span>
       {entry.photoTarget && !entry.imageUrl ? (
@@ -189,12 +171,7 @@ function WinRow({ entry }: { entry: EvidenceEntry }) {
         />
       ) : null}
       {entry.kind === "added" ? (
-        <form
-          action={deleteEvidenceEntry.bind(
-            null,
-            entry.id.replace("added:", ""),
-          )}
-        >
+        <form action={deleteEvidenceEntry.bind(null, entry.id.replace("added:", ""))}>
           <button
             type="submit"
             aria-label={`Remove ${entry.title}`}

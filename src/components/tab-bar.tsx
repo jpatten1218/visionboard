@@ -38,10 +38,7 @@ const TABS: Tab[] = [
   {
     href: "/vision",
     label: "Vision",
-    match: (path) =>
-      path.startsWith("/vision") ||
-      path.startsWith("/goal") ||
-      path === "/dreams",
+    match: (path) => path.startsWith("/vision") || path.startsWith("/goal") || path === "/dreams",
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke} aria-hidden>
         <path d="M3 19l6-10 4 6 2.5-3.5L21 19z" />

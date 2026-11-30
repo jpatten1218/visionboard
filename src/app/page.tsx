@@ -2,30 +2,18 @@ import Link from "next/link";
 
 import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { GoalCover } from "@/components/goal-cover";
+import { MilestoneWatcher } from "@/components/milestone-watcher";
+import { PhotoView } from "@/components/photo-view";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StartHere, setupDone, type Setup } from "@/components/start-here";
 import { StravaStrip } from "@/components/strava-strip";
 import { RunChip, WeekStrip } from "@/components/week-strip";
-import {
-  completeGoal,
-  completeGoalOn,
-  createGoal,
-  planForDay,
-  reopenGoal,
-  unplanGoal,
-} from "@/lib/actions";
+import { completeGoalOn, createGoal, planForDay, unplanGoal } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import {
-  BACKFILL_DAYS,
-  dueLabel,
-  formatDay,
-  getTimezone,
-  recentDays,
-  todayIn,
-} from "@/lib/dates";
+import { BACKFILL_DAYS, dueLabel, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
-import { getMomentum, getWeekReview } from "@/lib/scoreboard";
+import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
 import {
   getCategories,
@@ -35,23 +23,17 @@ import {
   getStravaBoard,
   getStravaDay,
   getToday,
-  type Labelled,
 } from "@/lib/queries";
 
 /** Three is a day's work. More than that is a wish list. */
 const BIG = 3;
 
 /** The day the screen is showing, kept inside the window you can fill in. */
-function dayOnScreen(
-  requested: string | undefined,
-  actualToday: string,
-): string {
+function dayOnScreen(requested: string | undefined, actualToday: string): string {
   if (!requested || !/^\d{4}-\d{2}-\d{2}$/.test(requested)) return actualToday;
   // No filling in the future, and no wandering back through months of days
   // you were never going to remember anyway.
-  return recentDays(actualToday, BACKFILL_DAYS).includes(requested)
-    ? requested
-    : actualToday;
+  return recentDays(actualToday, BACKFILL_DAYS).includes(requested) ? requested : actualToday;
 }
 
 const weekday = (isoDate: string) =>
@@ -70,10 +52,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
   const actualToday = todayIn(timeZone);
-  const on = dayOnScreen(
-    typeof params.on === "string" ? params.on : undefined,
-    actualToday,
-  );
+  const on = dayOnScreen(typeof params.on === "string" ? params.on : undefined, actualToday);
   const isToday = on === actualToday;
 
   const [
@@ -100,6 +79,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
 
   // Coming back after time away is the moment the app either helps or shames.
   const returning = isToday && !momentum.doneToday && momentum.awayDays >= 3;
+  // Yesterday was missed entirely. Hand over one thing that is already true
+  // before asking for anything new.
+  const missedADay = isToday && !momentum.doneToday && momentum.awayDays >= 2;
+  const [memory, board] = await Promise.all([
+    missedADay ? getMemory(timeZone) : null,
+    getScoreboard(timeZone),
+  ]);
   // "Never miss twice" only means something while there is a rhythm to
   // protect. After a long gap every row would carry it, which is noise.
   const nudging = isToday && !returning;
@@ -201,10 +187,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           <p className="min-w-0 flex-1 text-sm font-medium text-pretty">
             Filling in {formatDay(today)}. Ticks land on this day.
           </p>
-          <Link
-            href="/"
-            className="pressable shrink-0 text-sm font-semibold text-accent"
-          >
+          <Link href="/" className="pressable shrink-0 text-sm font-semibold text-accent">
             Back to today
           </Link>
         </div>
@@ -212,17 +195,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
 
       {/* The weekly cadence, surfaced when it is due rather than left to be
           remembered. */}
-      {isToday && week.due ? (
-        <Link
-          href="/review"
-          className="card pressable mb-4 flex items-center gap-3.5 px-4 py-3.5"
-        >
+      {isToday && week.due && !returning ? (
+        <Link href="/review" className="card pressable mb-4 flex items-center gap-3.5 px-4 py-3.5">
           <span
             aria-hidden
             className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
             style={{
-              background:
-                "linear-gradient(135deg, var(--cat-1), var(--cat-1-b))",
+              background: "linear-gradient(135deg, var(--cat-1), var(--cat-1-b))",
             }}
           >
             <svg
@@ -238,12 +217,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             </svg>
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold leading-tight">
-              Close out the week
-            </span>
+            <span className="block font-semibold leading-tight">Close out the week</span>
             <span className="mt-0.5 block text-sm text-muted">
-              {week.score !== null ? `${week.score}% · ` : ""}wins first, ten
-              minutes
+              {week.score !== null ? `${week.score}% · ` : ""}wins first, ten minutes
             </span>
           </span>
           <svg
@@ -261,14 +237,62 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         </Link>
       ) : null}
 
-      {returning ? (
-        <div className="card animate-rise mb-4 px-5 py-4">
-          <p className="font-display text-lg font-semibold">Welcome back.</p>
-          <p className="mt-1 text-sm text-muted text-pretty">
-            {momentum.daysBanked} days banked and none of them went anywhere
-            {momentum.bestRun > 1 ? ` — best run ${momentum.bestRun}` : ""}.
-            Skip the catch-up. One tick on the floor starts the next run.
-          </p>
+      {/* Coming back, or the morning after a miss: what is already true comes
+          before anything is asked. One card, so the floor stays in reach. */}
+      {returning || memory ? (
+        <div className="card animate-rise mb-4 overflow-hidden">
+          {returning ? (
+            <div className="px-5 pb-3.5 pt-4">
+              <p className="font-display text-lg font-semibold">Welcome back.</p>
+              <p className="mt-1 text-sm text-muted text-pretty">
+                {momentum.daysBanked} days banked, none of them gone
+                {momentum.bestRun > 1 ? `; best run ${momentum.bestRun}` : ""}. Skip the catch-up —
+                one tick starts the next run.
+              </p>
+            </div>
+          ) : null}
+          {memory ? (
+            <div
+              className={`flex items-center gap-3.5 p-3 ${returning ? "border-t border-hairline" : ""}`}
+            >
+              {memory.imageUrl ? (
+                <PhotoView
+                  src={memory.imageUrl}
+                  title={memory.title}
+                  width={144}
+                  height={144}
+                  sizes="72px"
+                  className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-2xl"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl bg-gold/15 text-gold"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-7 w-7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8.500 20h7" />
+                  </svg>
+                </span>
+              )}
+              <div className="min-w-0 flex-1 pr-2">
+                <p className="eyebrow !text-gold">You did this</p>
+                <p className="mt-0.5 font-display text-[17px] font-semibold leading-snug text-pretty">
+                  {memory.title}
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  {memory.daysAgo} days ago. Same person, today.
+                </p>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -276,37 +300,18 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         items={items}
         day={today}
         isToday={isToday}
-        work={{ done: closed.length, total: chosen }}
+        work={[...committed, ...closed].map((goal) => ({
+          id: goal.id,
+          title: goal.title,
+          area: goal.categoryName,
+          areaColor: categoryColor(goal.categorySlot),
+          due: goal.target_on ? dueLabel(goal.target_on, actualToday) : null,
+          done: goal.status === "done",
+        }))}
+        slots={BIG}
         runWithToday={momentum.doneToday ? momentum.run : momentum.run + 1}
-        middle={
-          <Section
-            title="Big 3"
-            aside={chosen === 0 ? undefined : `${closed.length}/${chosen}`}
-          >
-            {chosen > 0 ? (
-              <ul className="card divide-y divide-hairline overflow-hidden">
-                {committed.map((goal) => (
-                  <WorkRow
-                    key={goal.id}
-                    goal={goal}
-                    today={actualToday}
-                    on={today}
-                    isToday={isToday}
-                  />
-                ))}
-                {closed.map((goal) => (
-                  <WorkRow
-                    key={goal.id}
-                    goal={goal}
-                    today={actualToday}
-                    on={today}
-                    isToday={isToday}
-                    done
-                  />
-                ))}
-              </ul>
-            ) : null}
-
+        workFooter={
+          <>
             {isToday && carried.length > 0 ? (
               <div className="card mt-3 px-4 py-3.5">
                 <p className="text-sm font-medium text-pretty">
@@ -315,9 +320,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 <ul className="mt-2 space-y-1.5">
                   {carried.map((goal) => (
                     <li key={goal.id} className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 text-sm text-pretty">
-                        {goal.title}
-                      </span>
+                      <span className="min-w-0 flex-1 text-sm text-pretty">{goal.title}</span>
                       <form action={planForDay.bind(null, goal.id, today)}>
                         <button
                           type="submit"
@@ -342,17 +345,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
 
             {chosen < BIG || !isToday ? (
               <Sheet
-                title={
-                  isToday
-                    ? "Pick today's work"
-                    : `Finished on ${formatDay(today)}`
-                }
+                title={isToday ? "Pick today's work" : `Finished on ${formatDay(today)}`}
                 triggerClassName={`pressable block w-full text-left ${chosen > 0 ? "mt-3" : ""}`}
-                triggerLabel={
-                  isToday
-                    ? "Pick today's work"
-                    : "Mark something finished that day"
-                }
+                triggerLabel={isToday ? "Pick today's work" : "Mark something finished that day"}
                 trigger={
                   isToday ? (
                     // The empty slots are the button: three is the shape of the
@@ -367,9 +362,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                             {chosen + index + 1}
                           </span>
                           <span className="text-[15px] font-medium">
-                            {index === 0
-                              ? "Pick what moves a goal today"
-                              : "Open"}
+                            {index === 0 ? "Pick what moves a goal today" : "Open"}
                           </span>
                         </span>
                       ))}
@@ -383,8 +376,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
               >
                 {picker.length === 0 ? (
                   <p className="pb-4 text-sm text-muted text-pretty">
-                    Nothing is in focus yet. Put a goal on Vision and its next
-                    step shows up here.
+                    Nothing is in focus yet. Put a goal on Vision and its next step shows up here.
                   </p>
                 ) : (
                   <ul className="space-y-5 pb-2">
@@ -419,11 +411,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                               >
                                 <button
                                   type="submit"
-                                  data-sheet-close={
-                                    chosen + 1 >= BIG && isToday
-                                      ? ""
-                                      : undefined
-                                  }
+                                  data-sheet-close={chosen + 1 >= BIG && isToday ? "" : undefined}
                                   className="pressable flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left"
                                 >
                                   <span className="min-w-0 flex-1">
@@ -448,21 +436,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                           {isToday ? (
                             // A goal with nothing to pick is asked for its next
                             // step right here, and that step arrives picked.
-                            <form
-                              action={createGoal}
-                              className="flex items-center gap-2 p-2"
-                            >
+                            <form action={createGoal} className="flex items-center gap-2 p-2">
                               <input type="hidden" name="tier" value="micro" />
-                              <input
-                                type="hidden"
-                                name="parent_id"
-                                value={goal.id}
-                              />
-                              <input
-                                type="hidden"
-                                name="planned_on"
-                                value={today}
-                              />
+                              <input type="hidden" name="parent_id" value={goal.id} />
+                              <input type="hidden" name="planned_on" value={today} />
                               <input
                                 name="title"
                                 required
@@ -501,7 +478,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 )}
               </Sheet>
             ) : null}
-          </Section>
+          </>
         }
       >
         <form action={createGoal} className="flex items-center gap-2 p-2.5">
@@ -512,11 +489,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             name="title"
             required
             enterKeyHint="done"
-            placeholder={
-              isToday
-                ? "Did something else? Log it"
-                : "Log something from that day"
-            }
+            placeholder={isToday ? "Did something else? Log it" : "Log something from that day"}
             aria-label="Log something you did"
             className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />
@@ -548,9 +521,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             {focus.map((goal) => {
               const next = goal.children
                 .filter((step) => step.status === "active")
-                .sort((x, y) =>
-                  (x.target_on ?? "9999").localeCompare(y.target_on ?? "9999"),
-                )[0];
+                .sort((x, y) => (x.target_on ?? "9999").localeCompare(y.target_on ?? "9999"))[0];
               return (
                 <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
                   <Link href={`/goal/${goal.id}`} className="pressable block">
@@ -577,6 +548,17 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         </Section>
       ) : null}
 
+      <MilestoneWatcher
+        level={board.level.level}
+        earned={board.milestones
+          .filter((milestone) => milestone.earned)
+          .map((milestone) => ({
+            key: milestone.key,
+            title: milestone.title,
+            detail: milestone.detail,
+          }))}
+      />
+
       {strava.connectedOn ? (
         <StravaStrip
           activities={stravaDay}
@@ -586,113 +568,5 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         />
       ) : null}
     </Screen>
-  );
-}
-
-function WorkRow({
-  goal,
-  today,
-  on,
-  isToday,
-  done,
-}: {
-  goal: Labelled;
-  today: string;
-  on: string;
-  isToday: boolean;
-  done?: boolean;
-}) {
-  const action = done
-    ? reopenGoal.bind(null, goal.id)
-    : isToday
-      ? completeGoal.bind(null, goal.id)
-      : completeGoalOn.bind(null, goal.id, on);
-
-  return (
-    <li className="flex items-stretch">
-      <form action={action} className="flex min-w-0 flex-1">
-        <button
-          type="submit"
-          aria-pressed={Boolean(done)}
-          aria-label={done ? `Reopen ${goal.title}` : `Finish ${goal.title}`}
-          className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-3 pl-4 pr-2 text-left"
-        >
-          <span
-            aria-hidden
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-[0.7rem] border-[2.5px] ${
-              done ? "border-calm bg-calm text-white" : "border-calm"
-            }`}
-          >
-            {done ? (
-              <svg
-                viewBox="0 0 24 24"
-                className="animate-pop h-[18px] w-[18px]"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12.5l4.5 4.5L19 7.5" />
-              </svg>
-            ) : null}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span
-              className={`block text-[17px] font-medium leading-snug text-pretty ${done ? "text-muted line-through" : ""}`}
-            >
-              {goal.title}
-            </span>
-            <Meta goal={goal} today={today} />
-          </span>
-        </button>
-      </form>
-      {done ? null : (
-        <form action={unplanGoal.bind(null, goal.id)} className="flex">
-          <button
-            type="submit"
-            aria-label={`Put ${goal.title} back`}
-            className="pressable grid w-11 shrink-0 place-items-center text-muted/60"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              aria-hidden
-            >
-              <path d="M6 6l12 12M18 6L6 18" />
-            </svg>
-          </button>
-        </form>
-      )}
-    </li>
-  );
-}
-
-function Meta({ goal, today }: { goal: Labelled; today: string }) {
-  const clock = goal.target_on ? dueLabel(goal.target_on, today) : null;
-  if (!goal.categoryName && !clock) return null;
-
-  return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] text-muted">
-      {goal.categoryName ? (
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="h-2 w-2 rounded-full"
-            style={{ background: categoryColor(goal.categorySlot) }}
-          />
-          {goal.categoryName}
-        </span>
-      ) : null}
-      {clock ? (
-        <span className={clock.overdue ? "text-danger" : ""}>
-          {clock.label}
-        </span>
-      ) : null}
-    </span>
   );
 }

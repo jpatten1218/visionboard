@@ -31,7 +31,12 @@ export function StepList({ steps }: { steps: Step[] }) {
     state.map((step) =>
       step.id === id
         ? { ...step, done: !step.done }
-        : { ...step, parts: step.parts.map((part) => (part.id === id ? { ...part, done: !part.done } : part)) },
+        : {
+            ...step,
+            parts: step.parts.map((part) =>
+              part.id === id ? { ...part, done: !part.done } : part,
+            ),
+          },
     ),
   );
   const [, startTransition] = useTransition();
@@ -103,9 +108,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                 </button>
               </form>
 
-              <h3 className="mb-2 mt-6 px-1 text-[13px] font-medium text-muted">
-                Break it down
-              </h3>
+              <h3 className="mb-2 mt-6 px-1 text-[13px] font-medium text-muted">Break it down</h3>
               <div className="divide-y divide-hairline overflow-hidden rounded-3xl bg-surface">
                 {step.parts.map((part) => (
                   <div key={part.id} className="flex items-center">
@@ -116,12 +119,18 @@ export function StepList({ steps }: { steps: Step[] }) {
                       className="pressable flex min-h-12 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left"
                     >
                       <Tick done={part.done} small />
-                      <span className={`min-w-0 flex-1 text-[15px] ${part.done ? "text-muted line-through" : ""}`}>
+                      <span
+                        className={`min-w-0 flex-1 text-[15px] ${part.done ? "text-muted line-through" : ""}`}
+                      >
                         {part.title}
                       </span>
                     </button>
                     <form action={deleteGoal.bind(null, part.id)}>
-                      <button type="submit" aria-label={`Remove ${part.title}`} className="pressable grid h-12 w-11 place-items-center text-muted/60">
+                      <button
+                        type="submit"
+                        aria-label={`Remove ${part.title}`}
+                        className="pressable grid h-12 w-11 place-items-center text-muted/60"
+                      >
                         <Cross />
                       </button>
                     </form>
@@ -138,7 +147,11 @@ export function StepList({ steps }: { steps: Step[] }) {
                     aria-label={`Smaller piece of ${step.title}`}
                     className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
                   />
-                  <button type="submit" aria-label="Add" className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                  <button
+                    type="submit"
+                    aria-label="Add"
+                    className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+                  >
                     <Plus />
                   </button>
                 </form>
@@ -146,12 +159,21 @@ export function StepList({ steps }: { steps: Step[] }) {
 
               <div className="mt-6 flex items-center justify-between gap-3">
                 {step.done ? (
-                  <ProofPhotoButton target="goal" id={step.id} hasPhoto={step.hasPhoto} label="Add a photo of it" />
+                  <ProofPhotoButton
+                    target="goal"
+                    id={step.id}
+                    hasPhoto={step.hasPhoto}
+                    label="Add a photo of it"
+                  />
                 ) : (
                   <span />
                 )}
                 <form action={deleteGoal.bind(null, step.id)}>
-                  <button type="submit" data-sheet-close className="pressable min-h-11 px-2 text-[15px] font-medium text-danger">
+                  <button
+                    type="submit"
+                    data-sheet-close
+                    className="pressable min-h-11 px-2 text-[15px] font-medium text-danger"
+                  >
                     Delete step
                   </button>
                 </form>
@@ -211,13 +233,29 @@ function Tick({ done, small }: { done: boolean; small?: boolean }) {
 }
 
 const Plus = () => (
-  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+  <svg
+    viewBox="0 0 24 24"
+    className="h-5 w-5"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.6"
+    strokeLinecap="round"
+    aria-hidden
+  >
     <path d="M12 5v14M5 12h14" />
   </svg>
 );
 
 const Cross = () => (
-  <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.4"
+    strokeLinecap="round"
+    aria-hidden
+  >
     <path d="M6 6l12 12M18 6L6 18" />
   </svg>
 );

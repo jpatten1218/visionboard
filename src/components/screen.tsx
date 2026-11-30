@@ -22,7 +22,10 @@ export function Screen({
       {/* The bottom padding clears the floating tab bar and the home
           indicator, so the last card is never trapped underneath them. */}
       <div
-        className="mx-auto w-full max-w-2xl px-4 pad-safe-top"
+        // Each screen rises into place as it replaces its skeleton. A server
+        // action re-renders in place without remounting, so this plays on
+        // arrival and never on a tick.
+        className="animate-rise mx-auto w-full max-w-2xl px-4 pad-safe-top"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }}
       >
         {back ? <BackLink {...back} /> : null}
@@ -35,9 +38,7 @@ export function Screen({
           </div>
           {action ? <div className="shrink-0 pb-0.5">{action}</div> : null}
         </header>
-        {quote ? (
-          <p className="-mt-2 mb-5 text-sm text-muted text-pretty">{quote}</p>
-        ) : null}
+        {quote ? <p className="-mt-2 mb-5 text-sm text-muted text-pretty">{quote}</p> : null}
         {children}
       </div>
     </main>

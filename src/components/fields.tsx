@@ -119,8 +119,18 @@ export function FloorCeilingFields({
 }) {
   return (
     <div className="grid grid-cols-2 gap-2">
-      <Field name="floor" label="Floor (bad day)" defaultValue={floor ?? ""} placeholder="Walk 2 minutes" />
-      <Field name="ceiling" label="Ceiling (good day)" defaultValue={ceiling ?? ""} placeholder="Train 90 minutes" />
+      <Field
+        name="floor"
+        label="Floor (bad day)"
+        defaultValue={floor ?? ""}
+        placeholder="Walk 2 minutes"
+      />
+      <Field
+        name="ceiling"
+        label="Ceiling (good day)"
+        defaultValue={ceiling ?? ""}
+        placeholder="Train 90 minutes"
+      />
     </div>
   );
 }

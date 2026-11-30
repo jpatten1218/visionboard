@@ -24,7 +24,13 @@ export function ProgramForm({
 
   return (
     <form action={action} className="space-y-2">
-      <Field name="name" label="Program" required defaultValue={program?.name} placeholder="Social Academy" />
+      <Field
+        name="name"
+        label="Program"
+        required
+        defaultValue={program?.name}
+        placeholder="Social Academy"
+      />
       <Field
         name="provider"
         label="Who runs it"
@@ -62,7 +68,11 @@ export function ProgramForm({
         <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
           What it asks of you
         </span>
-        <select name="cadence" defaultValue={program?.cadence ?? "self_paced"} className={SELECT_CLASS}>
+        <select
+          name="cadence"
+          defaultValue={program?.cadence ?? "self_paced"}
+          className={SELECT_CLASS}
+        >
           {CADENCES.map((cadence) => (
             <option key={cadence} value={cadence}>
               {CADENCE_LABEL[cadence]}
@@ -127,7 +137,12 @@ export function ProgramForm({
         </select>
       </label>
 
-      <Field name="url" label="Where to access it" defaultValue={program?.url ?? ""} placeholder="https://" />
+      <Field
+        name="url"
+        label="Where to access it"
+        defaultValue={program?.url ?? ""}
+        placeholder="https://"
+      />
       <Field name="notes" label="Notes" defaultValue={program?.notes ?? ""} />
 
       <button

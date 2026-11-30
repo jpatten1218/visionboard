@@ -37,7 +37,9 @@ export default async function UnlockPage({ searchParams }: PageProps<"/unlock">)
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pad-safe-x">
       <div className="text-center">
         <p className="eyebrow">Vision Board</p>
-        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">You&apos;re not dead yet.</h1>
+        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">
+          You&apos;re not dead yet.
+        </h1>
       </div>
 
       <form action={unlock} className="w-full max-w-xs space-y-3">

@@ -14,7 +14,7 @@ import type {
 import { isDueOn } from "@/lib/habits";
 import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/milestones";
 import { computeMomentum, type Momentum } from "@/lib/momentum";
-import { supabaseAdmin } from "@/lib/supabase";
+import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 
 /** PostgREST caps a response at a thousand rows; history outgrows that. */
 const PAGE = 1000;
@@ -79,7 +79,9 @@ const loadHistory = cache(async function loadHistory() {
     ),
     db
       .from("goals")
-      .select("id, title, created_at, one_off_on, status, tier, completed_at, completion_image_path")
+      .select(
+        "id, title, created_at, one_off_on, status, tier, completed_at, completion_image_path",
+      )
       .neq("tier", "universal"),
     db.from("habits").select("*"),
     allRows<Win>("Loading wins", (from, to) =>
@@ -135,7 +137,9 @@ function stripOf(
   days: string[],
 ): DayDot[] {
   const floor = history.goals
-    .filter((goal) => goal.tier === "atomic" && goal.status === "active" && goal.one_off_on === null)
+    .filter(
+      (goal) => goal.tier === "atomic" && goal.status === "active" && goal.one_off_on === null,
+    )
     .map((goal) => ({ id: goal.id, since: localDateOf(goal.created_at, timeZone) }));
   const liveHabits = history.habits.filter((habit) => habit.archived_at === null);
 
@@ -320,7 +324,9 @@ export async function getWeekReview(timeZone: string): Promise<WeekReview> {
 
   const finished = history.goals.filter(
     (goal) =>
-      goal.status === "done" && goal.completed_at && inWeek(localDateOf(goal.completed_at, timeZone)),
+      goal.status === "done" &&
+      goal.completed_at &&
+      inWeek(localDateOf(goal.completed_at, timeZone)),
   );
   const written = history.wins.filter((win) => inWeek(win.happened_on));
   const targets = new Map(history.habits.map((habit) => [habit.id, habit.target_per_day]));
@@ -351,5 +357,54 @@ export async function getWeekReview(timeZone: string): Promise<WeekReview> {
     review,
     past: reviews.filter((row) => row.week_start !== weekStart),
     due,
+  };
+}
+
+export type Memory = { title: string; on: string; daysAgo: number; imageUrl: string | null };
+
+/**
+ * One win from further back, for the moment it is needed: the day after a
+ * miss, or the day you come back. Chosen by the date, so it holds still for
+ * the whole day instead of changing on every refresh, and a win with a photo
+ * is preferred because a picture reaches further than a title.
+ */
+export async function getMemory(timeZone: string): Promise<Memory | null> {
+  const today = todayIn(timeZone);
+  const history = await loadHistory();
+
+  const candidates = [
+    ...history.wins.map((win) => ({ title: win.title, on: win.happened_on, path: win.image_path })),
+    ...history.goals
+      .filter((goal) => goal.status === "done" && goal.completed_at && goal.tier !== "atomic")
+      .map((goal) => ({
+        title: goal.title,
+        on: localDateOf(goal.completed_at!, timeZone),
+        path: goal.completion_image_path,
+      })),
+  ].filter((entry) => entry.on < today);
+  if (candidates.length === 0) return null;
+
+  const withPhoto = candidates.filter((entry) => entry.path);
+  const pool = (withPhoto.length > 0 ? withPhoto : candidates).sort((a, b) =>
+    a.on.localeCompare(b.on),
+  );
+  let hash = 0;
+  for (const char of today) hash = (hash * 31 + char.charCodeAt(0)) | 0;
+  const pick = pool[Math.abs(hash) % pool.length];
+
+  let imageUrl: string | null = null;
+  if (pick.path) {
+    // The same batch call the rest of the app signs with.
+    const { data } = await supabaseAdmin()
+      .storage.from(IMAGE_BUCKET)
+      .createSignedUrls([pick.path], 3600);
+    imageUrl = data?.[0]?.signedUrl ?? null;
+  }
+
+  return {
+    title: pick.title,
+    on: pick.on,
+    daysAgo: Math.round((Date.parse(today) - Date.parse(pick.on)) / 86_400_000),
+    imageUrl,
   };
 }

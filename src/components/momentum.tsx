@@ -5,13 +5,7 @@ import type { EvidenceEntry } from "@/lib/queries";
  * Breadth, not depth. The bad-day feeling is "I'm failing at everything" —
  * seeing three parts of your life with something in them argues back.
  */
-export function BreadthBar({
-  entries,
-  label,
-}: {
-  entries: EvidenceEntry[];
-  label: string;
-}) {
+export function BreadthBar({ entries, label }: { entries: EvidenceEntry[]; label: string }) {
   const counts = new Map<string, { name: string; slot: number | null; count: number }>();
   for (const entry of entries) {
     const key = entry.categoryName ?? "Uncategorised";

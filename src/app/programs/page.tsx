@@ -4,12 +4,7 @@ import { HeroFigure, TileRow } from "@/components/capacity";
 import { EmptyState, Screen } from "@/components/screen";
 import { deleteProgram, logProgramEngagement } from "@/lib/actions";
 import { daysBetween, formatDay, getTimezone, todayIn } from "@/lib/dates";
-import {
-  getMacroTitles,
-  getPrograms,
-  type ProgramGroup,
-  type ProgramView,
-} from "@/lib/queries";
+import { getMacroTitles, getPrograms, type ProgramGroup, type ProgramView } from "@/lib/queries";
 import {
   CADENCE_LABEL,
   IDLE_AFTER_DAYS,
@@ -237,9 +232,7 @@ function ProgramCard({
       : null;
 
   return (
-    <details
-      className="card group"
-    >
+    <details className="card group">
       {/* Collapsed, the summary still carries the two things worth scanning:
           what it cost and how long since you showed up. */}
       <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 marker:hidden">
@@ -257,7 +250,9 @@ function ProgramCard({
         </svg>
 
         <span className="min-w-0 flex-1">
-          <span className="block text-[17px] font-medium leading-snug text-pretty">{program.name}</span>
+          <span className="block text-[17px] font-medium leading-snug text-pretty">
+            {program.name}
+          </span>
           <span
             className={`mt-0.5 block text-[13px] ${idle || overrun !== null ? "text-gold" : "text-muted"}`}
           >

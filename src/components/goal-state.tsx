@@ -11,8 +11,8 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
     return (
       <p className="rounded-3xl bg-good-soft px-5 py-4 text-[15px] font-medium text-pretty">
         <span className="text-good">Finished</span>
-        {goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}. It
-        is stacked on Wins.
+        {goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}. It is
+        stacked on Wins.
       </p>
     );
   }
@@ -31,7 +31,10 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
           It is off the board and filed under Let go on the dream board.
         </p>
         <form action={undropGoal.bind(null, goal.id)} className="mt-2">
-          <button type="submit" className="pressable min-h-11 rounded-full bg-surface-sunk px-4 text-sm font-medium">
+          <button
+            type="submit"
+            className="pressable min-h-11 rounded-full bg-surface-sunk px-4 text-sm font-medium"
+          >
             Pick it back up
           </button>
         </form>
@@ -47,7 +50,10 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
           dream board.
         </p>
         <form action={promoteToFocus.bind(null, goal.id)} className="mt-2">
-          <button type="submit" className="pressable min-h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg">
+          <button
+            type="submit"
+            className="pressable min-h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg"
+          >
             Put it back in focus
           </button>
         </form>

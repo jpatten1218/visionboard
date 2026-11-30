@@ -68,8 +68,7 @@ export function Rings({
                 // entirely until there is something to show.
                 opacity={fraction === 0 ? 0 : 1}
                 style={{
-                  transition:
-                    "stroke-dashoffset 700ms var(--ease-out-quint), opacity 200ms linear",
+                  transition: "stroke-dashoffset 700ms var(--ease-out-quint), opacity 200ms linear",
                 }}
               />
             </g>

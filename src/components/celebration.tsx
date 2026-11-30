@@ -146,12 +146,23 @@ export function CelebrationLayer() {
         >
           <div className="animate-toast mt-3 flex max-w-sm items-center gap-3 rounded-full bg-foreground py-2.5 pl-3 pr-5 text-(--background) shadow-float">
             <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-fg">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg
+                viewBox="0 0 24 24"
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="M5 12.5l4.500 4.500L19 7.500" />
               </svg>
             </span>
             <span className="min-w-0">
-              <span className="block font-display text-[15px] font-bold leading-tight">{moment.title}</span>
+              <span className="block font-display text-[15px] font-bold leading-tight">
+                {moment.title}
+              </span>
               {moment.detail ? (
                 <span className="block text-[13px] leading-tight opacity-70">{moment.detail}</span>
               ) : null}
@@ -168,8 +179,20 @@ export function CelebrationLayer() {
           className="animate-rise fixed inset-0 z-40 grid place-items-center bg-background/90 px-8 text-center backdrop-blur-md"
         >
           <div>
-            <span className="animate-pop mx-auto grid h-24 w-24 place-items-center rounded-full text-white" style={{ background: "linear-gradient(135deg, var(--flame-a), var(--gold))" }}>
-              <svg viewBox="0 0 24 24" className="h-11 w-11" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <span
+              className="animate-pop mx-auto grid h-24 w-24 place-items-center rounded-full text-white"
+              style={{ background: "linear-gradient(135deg, var(--flame-a), var(--gold))" }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-11 w-11"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
                 <path d="M6 21V4M6 4h11l-2.500 4L17 12H6" />
               </svg>
             </span>
@@ -178,7 +201,9 @@ export function CelebrationLayer() {
               {moment.title}
             </h2>
             {moment.detail ? (
-              <p className="mx-auto mt-2 max-w-xs text-[15px] text-muted text-pretty">{moment.detail}</p>
+              <p className="mx-auto mt-2 max-w-xs text-[15px] text-muted text-pretty">
+                {moment.detail}
+              </p>
             ) : null}
             <button
               type="button"

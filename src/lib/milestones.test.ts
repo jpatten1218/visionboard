@@ -15,7 +15,14 @@ test("levels start at one and step at each threshold", () => {
 });
 
 test("milestones are facts about the record", () => {
-  const all = milestonesFor({ wins: 132, bestRun: 9, daysBanked: 67, goalsFinished: 1, photos: 5, comebacks: 0 });
+  const all = milestonesFor({
+    wins: 132,
+    bestRun: 9,
+    daysBanked: 67,
+    goalsFinished: 1,
+    photos: 5,
+    comebacks: 0,
+  });
   const earned = all.filter((m) => m.earned).map((m) => m.key);
   assert.ok(earned.includes("wins:100"));
   assert.ok(!earned.includes("wins:250"));
@@ -27,10 +34,20 @@ test("milestones are facts about the record", () => {
 });
 
 test("next up offers one rung per ladder, nearest first", () => {
-  const all = milestonesFor({ wins: 132, bestRun: 9, daysBanked: 67, goalsFinished: 1, photos: 5, comebacks: 0 });
+  const all = milestonesFor({
+    wins: 132,
+    bestRun: 9,
+    daysBanked: 67,
+    goalsFinished: 1,
+    photos: 5,
+    comebacks: 0,
+  });
   const next = nextUp(all, 3);
   assert.equal(next.length, 3);
   assert.equal(new Set(next.map((m) => m.kind)).size, 3);
   // 67/100 days and 9/14 run and 132/250 wins lead the rest.
-  assert.deepEqual(next.map((m) => m.key), ["days:100", "run:14", "wins:250"]);
+  assert.deepEqual(
+    next.map((m) => m.key),
+    ["days:100", "run:14", "wins:250"],
+  );
 });

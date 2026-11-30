@@ -5,7 +5,14 @@ import { useOptimistic, useTransition } from "react";
 
 import { celebrate } from "@/components/celebration";
 import { Rings } from "@/components/rings";
-import { stepHabitLog, toggleHabitDay } from "@/lib/actions";
+import {
+  completeGoal,
+  completeGoalOn,
+  reopenGoal,
+  stepHabitLog,
+  toggleHabitDay,
+  unplanGoal,
+} from "@/lib/actions";
 import { haptic } from "@/lib/haptics";
 
 /** One thing that can be ticked today, whatever table it lives in. */
@@ -24,6 +31,17 @@ export type DailyItem = {
   streak: number;
   /** Where its history lives. */
   href: string;
+};
+
+/** A step chosen for the day — one of the Big 3. */
+export type WorkItem = {
+  id: string;
+  title: string;
+  /** Life area and due date, already phrased. */
+  area: string | null;
+  areaColor: string;
+  due: { label: string; overdue: boolean } | null;
+  done: boolean;
 };
 
 const isDone = (item: DailyItem) => item.count >= item.target;
@@ -50,27 +68,83 @@ export function DayPanel({
   items,
   day,
   isToday,
-  work,
+  work: workItems,
+  slots,
+  workFooter,
   runWithToday,
-  middle,
   children,
 }: {
   items: DailyItem[];
   day: string;
   isToday: boolean;
-  /** Today's chosen work: how many are closed, of how many picked. */
-  work: { done: number; total: number };
+  /** Today's chosen work — the Big 3. */
+  work: WorkItem[];
+  /** How many slots the day has. */
+  slots: number;
+  /** Rendered under the chosen work: the picker, and anything carried over. */
+  workFooter?: React.ReactNode;
   /** The run as it will stand once today counts. */
   runWithToday: number;
-  /** Rendered between the floor and the habits: the day's chosen work. */
-  middle?: React.ReactNode;
   /** Rendered at the foot of the list — the quick "log something" form. */
   children?: React.ReactNode;
 }) {
   const [optimistic, step] = useOptimistic(items, (state, key: string) =>
     state.map((item) => (item.key === key ? stepped(item) : item)),
   );
+  // "toggle" flips a step; "drop" takes it off the day.
+  const [optimisticWork, changeWork] = useOptimistic(
+    workItems,
+    (state, change: { id: string; kind: "toggle" | "drop" }) =>
+      change.kind === "drop"
+        ? state.filter((item) => item.id !== change.id)
+        : state.map((item) => (item.id === change.id ? { ...item, done: !item.done } : item)),
+  );
   const [, startTransition] = useTransition();
+
+  const work = {
+    done: optimisticWork.filter((item) => item.done).length,
+    total: optimisticWork.length,
+  };
+
+  function tapWork(item: WorkItem) {
+    haptic();
+    if (!item.done && isToday) {
+      const allDaily = optimistic.every(isDone) && optimistic.length > 0;
+      const lastOne = work.done + 1 === work.total;
+      if (lastOne && allDaily) {
+        celebrate({
+          size: "burst",
+          title: "Every ring closed",
+          detail: `Day ${runWithToday} of the run.`,
+        });
+      } else if (lastOne) {
+        celebrate({
+          size: "burst",
+          title: "Today's work closed",
+          detail: "That moved a goal. It's on the stack.",
+        });
+      } else if (work.done === 0 && optimistic.filter(isDone).length === 0) {
+        celebrate({
+          size: "note",
+          title: runWithToday > 1 ? `Day ${runWithToday}` : "Day 1",
+          detail: runWithToday > 1 ? "You showed up. The run moves on." : "A run starts here.",
+        });
+      }
+    }
+    startTransition(async () => {
+      changeWork({ id: item.id, kind: "toggle" });
+      if (item.done) await reopenGoal(item.id);
+      else if (isToday) await completeGoal(item.id);
+      else await completeGoalOn(item.id, day);
+    });
+  }
+
+  function dropWork(item: WorkItem) {
+    startTransition(async () => {
+      changeWork({ id: item.id, kind: "drop" });
+      await unplanGoal(item.id);
+    });
+  }
 
   /** Says so when a tap earns something — and stays quiet when it doesn't. */
   function mark(item: DailyItem) {
@@ -86,14 +160,17 @@ export function DayPanel({
     const doneAfter = after.filter(isDone).length;
     if (doneAfter <= doneBefore || !isToday) return;
 
-    const everything =
-      doneAfter === after.length && work.done === work.total && after.length > 0;
+    const everything = doneAfter === after.length && work.done === work.total && after.length > 0;
     const days = `Day ${runWithToday} of the run.`;
 
     if (everything) {
       celebrate({ size: "burst", title: "Every ring closed", detail: days });
     } else if (floorAfter === total("floor") && floorBefore < floorAfter) {
-      celebrate({ size: "burst", title: "Floor held", detail: "The day is won. The rest is ceiling." });
+      celebrate({
+        size: "burst",
+        title: "Floor held",
+        detail: "The day is won. The rest is ceiling.",
+      });
     } else if (doneBefore === 0 && work.done === 0) {
       // The first tick is what makes today count, so it is the one small
       // tap that gets a word.
@@ -125,9 +202,24 @@ export function DayPanel({
   const asked = floor.length + habits.length + work.total;
 
   const rings = [
-    { label: "Floor", done: floorDone, total: floor.length, color: "var(--accent)" },
-    { label: "Big 3", done: work.done, total: Math.max(work.total, 1), color: "var(--calm)" },
-    { label: "Habits", done: habitsDone, total: habits.length, color: "var(--good)" },
+    {
+      label: "Floor",
+      done: floorDone,
+      total: floor.length,
+      color: "var(--accent)",
+    },
+    {
+      label: "Big 3",
+      done: work.done,
+      total: Math.max(work.total, 1),
+      color: "var(--calm)",
+    },
+    {
+      label: "Habits",
+      done: habitsDone,
+      total: habits.length,
+      color: "var(--good)",
+    },
   ];
 
   // The first open floor item is the thing to do next, and it is marked so.
@@ -171,7 +263,101 @@ export function DayPanel({
         </Group>
       ) : null}
 
-      {middle}
+      <section className="mt-7">
+        <div className="mb-2.5 flex items-baseline justify-between px-1">
+          <h2 className="font-display text-lg font-semibold tracking-tight">Big 3</h2>
+          {work.total > 0 ? (
+            <span className="font-display text-sm font-medium tabular-nums text-muted">
+              {work.done}/{Math.max(work.total, slots)}
+            </span>
+          ) : null}
+        </div>
+        {optimisticWork.length > 0 ? (
+          <ul className="card divide-y divide-hairline overflow-hidden">
+            {optimisticWork.map((item) => (
+              <li key={item.id} className="flex items-stretch">
+                <button
+                  type="button"
+                  onClick={() => tapWork(item)}
+                  aria-pressed={item.done}
+                  aria-label={`${item.title}${item.done ? ", done" : ""}`}
+                  className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-3 pl-4 pr-2 text-left"
+                >
+                  <span
+                    aria-hidden
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-[0.7rem] border-[2.5px] transition-colors duration-200 ${
+                      item.done ? "border-calm bg-calm" : "border-calm/70"
+                    }`}
+                  >
+                    {item.done ? (
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="animate-pop h-[18px] w-[18px] text-(--background)"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="3.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    ) : null}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className={`block text-[17px] font-medium leading-snug text-pretty ${
+                        item.done ? "text-muted line-through decoration-muted/50" : ""
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                    {item.area || item.due ? (
+                      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                        {item.area ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden
+                              className="h-2 w-2 rounded-full"
+                              style={{ background: item.areaColor }}
+                            />
+                            {item.area}
+                          </span>
+                        ) : null}
+                        {item.due && !item.done ? (
+                          <span className={item.due.overdue ? "font-medium text-danger" : ""}>
+                            {item.due.label}
+                          </span>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </span>
+                </button>
+                {item.done ? null : (
+                  <button
+                    type="button"
+                    onClick={() => dropWork(item)}
+                    aria-label={`Put ${item.title} back`}
+                    className="pressable grid w-11 shrink-0 place-items-center text-muted/60"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      aria-hidden
+                    >
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {workFooter}
+      </section>
 
       {habits.length > 0 ? (
         <Group title="Habits" aside={`${habitsDone}/${habits.length}`}>
@@ -228,7 +414,11 @@ function Legend({
 }) {
   return (
     <li className="flex items-center gap-2 text-sm">
-      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color }} />
+      <span
+        aria-hidden
+        className="h-2.5 w-2.5 shrink-0 rounded-full"
+        style={{ background: color }}
+      />
       <span className="min-w-0 flex-1 text-muted">{label}</span>
       <span className="font-display font-semibold tabular-nums">
         {total === 0 ? "–" : `${done}/${total}`}
@@ -272,7 +462,13 @@ function Row({ item, next, onTap }: { item: DailyItem; next: boolean; onTap: () 
         aria-label={`${item.title}${done ? ", done" : ""}`}
         className="pressable flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-3 pl-4 pr-2 text-left"
       >
-        <Check done={done} partial={partial} next={next} color={KIND_COLOR[item.kind]} item={item} />
+        <Check
+          done={done}
+          partial={partial}
+          next={next}
+          color={KIND_COLOR[item.kind]}
+          item={item}
+        />
         <span className="min-w-0 flex-1">
           <span
             className={`block text-[17px] font-medium leading-snug text-pretty transition-colors ${

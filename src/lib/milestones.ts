@@ -121,9 +121,8 @@ export function nextUp(milestones: Milestone[], count = 3): Milestone[] {
   // One per ladder: the next rung, not three rungs of the same ladder.
   const firstOpen = new Map<MilestoneKind, Milestone>();
   for (const milestone of milestones) {
-    if (!milestone.earned && !firstOpen.has(milestone.kind)) firstOpen.set(milestone.kind, milestone);
+    if (!milestone.earned && !firstOpen.has(milestone.kind))
+      firstOpen.set(milestone.kind, milestone);
   }
-  return [...firstOpen.values()]
-    .sort((a, b) => b.have / b.need - a.have / a.need)
-    .slice(0, count);
+  return [...firstOpen.values()].sort((a, b) => b.have / b.need - a.have / a.need).slice(0, count);
 }

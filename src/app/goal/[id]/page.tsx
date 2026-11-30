@@ -70,7 +70,7 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
   return (
     <main className="flex-1 overflow-y-auto scroll-touch pad-safe-x">
       <div
-        className="mx-auto w-full max-w-2xl px-4 pad-safe-top"
+        className="animate-rise mx-auto w-full max-w-2xl px-4 pad-safe-top"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }}
       >
         <div className="flex items-center justify-between">
@@ -233,7 +233,15 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
                 aria-label="Add step"
                 className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
               >
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
                   <path d="M12 5v14M5 12h14" />
                 </svg>
               </button>
@@ -261,7 +269,8 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
   );
 }
 
-const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "");
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "");
 
 /**
  * Section 07, made into a decision rather than a nag. Nothing has moved in a
@@ -277,7 +286,10 @@ function QuietPrompt({ macro }: { macro: GoalNode }) {
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <form action={recommitGoal.bind(null, macro.id)}>
-          <button type="submit" className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg">
+          <button
+            type="submit"
+            className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
+          >
             Still on
           </button>
         </form>
@@ -344,7 +356,9 @@ function Settings({
             </button>
           </form>
           <details className="mt-2">
-            <summary className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center !text-danger`}>
+            <summary
+              className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center !text-danger`}
+            >
               Drop this goal
             </summary>
             <form action={dropGoal.bind(null, macro.id)} className="mt-3 space-y-3">
@@ -388,7 +402,10 @@ function Settings({
       ) : null}
 
       <form action={deleteGoalAndLeave.bind(null, macro.id)} className="text-center">
-        <button type="submit" className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40">
+        <button
+          type="submit"
+          className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40"
+        >
           Delete permanently, steps included
         </button>
       </form>

@@ -28,7 +28,14 @@ export function GoalCover({
       style={{ background: categoryGradient(slot) }}
     >
       {imageUrl ? (
-        <Image src={imageUrl} alt="" fill sizes={sizes} priority={priority} className="object-cover" />
+        <Image
+          src={imageUrl}
+          alt=""
+          fill
+          sizes={sizes}
+          priority={priority}
+          className="object-cover"
+        />
       ) : (
         <>
           <span
@@ -53,7 +60,15 @@ export function GoalCover({
 }
 
 /** A small ring with the percentage inside, for sitting on a cover. */
-export function ProgressDial({ done, total, size = 48 }: { done: number; total: number; size?: number }) {
+export function ProgressDial({
+  done,
+  total,
+  size = 48,
+}: {
+  done: number;
+  total: number;
+  size?: number;
+}) {
   const stroke = 4.5;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -67,7 +82,15 @@ export function ProgressDial({ done, total, size = 48 }: { done: number; total: 
       aria-label={`${done} of ${total} steps done`}
     >
       <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="white" strokeOpacity={0.25} strokeWidth={stroke} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="white"
+          strokeOpacity={0.25}
+          strokeWidth={stroke}
+        />
         {fraction > 0 ? (
           <circle
             cx={size / 2}
