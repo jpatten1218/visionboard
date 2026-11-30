@@ -75,7 +75,7 @@ export function ReasonTally({ dropped }: { dropped: GoalRow[] }) {
   const [topReason, topCount] = ranked[0];
 
   return (
-    <div className="rounded-2xl border border-border bg-surface px-4 py-3">
+    <div className="card px-4 py-3.5">
       <ul className="space-y-1.5">
         {ranked.map(([reason, count]) => (
           <li key={reason} className="flex items-baseline gap-3 text-sm">
@@ -87,7 +87,7 @@ export function ReasonTally({ dropped }: { dropped: GoalRow[] }) {
       {/* Said plainly rather than left for you to spot. A list of counts is
           data; the sentence is the thing worth reading. */}
       {topCount > 1 ? (
-        <p className="mt-2.5 border-t border-border pt-2.5 text-sm text-pretty">
+        <p className="mt-2.5 border-t border-hairline pt-2.5 text-sm text-pretty">
           {topCount} of {dropped.length} came down to{" "}
           <strong className="font-medium">{topReason.toLowerCase()}</strong>. Worth asking before
           the next one goes on the board.

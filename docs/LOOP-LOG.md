@@ -325,3 +325,25 @@ miss twice", and the teachers' shared cap of about four non-negotiables.
 - **UI — chips, rows, and an honest number.** "11 asked of you every day"
   leads the screen, with advice when the floor has outgrown itself. Rows
   flag what is missing ("Add a when") instead of hiding it. (U2, U9)
+
+### Loop 11 — focus is a trade
+
+Research this loop: Goff's "quit something every Thursday", Acuff's "choose
+what to bomb", 4DX's two wildly important goals, Hyatt's two or three goals a
+quarter, and Dalton & Spiller on why plans stop working when there are too
+many of them at once.
+
+- **Effectiveness — one in, one out.** Focus has three slots. With the
+  board full, bringing a dream into focus opens "Which goal makes room?" and
+  the trade is made in one tap. The override exists — a tool that refuses is
+  a tool you route around — but it is small and says what it is ("Add it
+  anyway and carry 5"). Being over the cap is shown, plainly, with what it
+  costs. (E5)
+- **Simplicity — the dream board loses its dashboard.** A hero number, six
+  capacity tiles, a quote and a closing paragraph are replaced by three slot
+  dots and one sentence. The three checks open in a sheet and report back as
+  "2/3 strong". Parking an idea is one field; the pull rule is one card.
+  (S5, S8)
+- **UI — both screens join the system.** Cards, pill buttons, slot dots, a
+  credit counter on Parked. The unused workbook constants and three retired
+  components are deleted. (U1, S9)

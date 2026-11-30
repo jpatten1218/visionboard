@@ -1,81 +1,103 @@
-import { Field } from "@/components/fields";
-import { EmptyState, Screen } from "@/components/screen";
+import { EmptyState, Screen, Section } from "@/components/screen";
 import { addAvoidanceItem, deleteAvoidanceItem, promoteAvoidanceItem } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";
 import { getAvoidanceBoard } from "@/lib/queries";
-import { AVOIDANCE_RULE, PRIORITY_LABEL, PULL_QUOTES } from "@/lib/workbook";
 
+/**
+ * The avoidance list. Every shiny idea goes here instead of onto the board —
+ * not dead, parked — and one comes off only when a finished goal pays for it.
+ */
 export default async function ParkedPage() {
   const { items, creditsAvailable, macroGoalsFinished } = await getAvoidanceBoard();
   const parked = items.filter((item) => item.promoted_at === null);
   const promoted = items.filter((item) => item.promoted_at !== null);
+  const locked = creditsAvailable < 1;
 
   return (
-    <Screen title="Parked ideas" quote={PULL_QUOTES.avoidance} back={{ href: "/more", label: "More" }}>
-      <div className="rounded-2xl border border-border bg-surface-sunk px-4 py-3">
-        <p className="text-sm text-pretty">{AVOIDANCE_RULE}</p>
-        <p className="mt-2 text-xs text-muted">
-          {macroGoalsFinished === 0
-            ? "No macro goals finished yet, so nothing can come off the list."
-            : `${macroGoalsFinished} macro ${
-                macroGoalsFinished === 1 ? "goal" : "goals"
-              } finished · ${creditsAvailable} ${
-                creditsAvailable === 1 ? "pull" : "pulls"
-              } available`}
-        </p>
-      </div>
+    <Screen title="Parked ideas" back={{ href: "/more", label: "More" }}>
+      <form action={addAvoidanceItem} className="card flex items-center gap-2 p-2.5">
+        <input
+          name="idea"
+          required
+          enterKeyHint="done"
+          autoComplete="off"
+          placeholder="Park an idea before it costs you"
+          aria-label="Park an idea"
+          className="min-h-12 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+        />
+        <button
+          type="submit"
+          aria-label="Park it"
+          className="pressable grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      </form>
 
-      <section className="mt-6 space-y-2">
+      <section className="card mt-3 flex items-center gap-4 px-5 py-4" aria-label="Pulls available">
+        <span
+          className={`grid h-12 w-12 shrink-0 place-items-center rounded-full font-display text-xl font-bold ${
+            locked ? "bg-surface-sunk text-muted" : "bg-good-soft text-good"
+          }`}
+        >
+          {creditsAvailable}
+        </span>
+        <p className="min-w-0 flex-1 text-[15px] leading-snug text-pretty">
+          {locked ? (
+            <>
+              <strong className="font-semibold">Locked.</strong> Finish a goal and one idea can
+              come off the list. That is the trade.
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold">
+                {creditsAvailable} {creditsAvailable === 1 ? "pull" : "pulls"} earned.
+              </strong>{" "}
+              {macroGoalsFinished} {macroGoalsFinished === 1 ? "goal" : "goals"} finished — pick
+              what has waited longest for a reason.
+            </>
+          )}
+        </p>
+      </section>
+
+      <Section title="Parked" aside={parked.length > 0 ? `${parked.length}` : undefined}>
         {parked.length === 0 ? (
           <EmptyState
             title="Nothing parked"
-            body="Every shiny idea goes here. Not dead — just parked. You earn the right to pursue it."
+            body="The next time a new idea shows up mid-week, put it here instead of on the board."
           />
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-2.5">
             {parked.map((item) => (
-              <li
-                key={item.id}
-                className="rounded-2xl border border-border bg-surface px-4 py-3"
-              >
-                <div className="flex items-start gap-3">
-                  <p className="min-w-0 flex-1 leading-snug text-pretty">{item.idea}</p>
-                  <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">
-                    {PRIORITY_LABEL[item.priority]}
-                  </span>
-                </div>
-
-                <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                  {item.revisit_on ? (
-                    <div className="flex gap-1.5">
-                      <dt className="font-medium text-foreground">Revisit</dt>
-                      <dd>{formatDay(item.revisit_on)}</dd>
-                    </div>
-                  ) : null}
-                  {item.replaces ? (
-                    <div className="flex gap-1.5">
-                      <dt className="font-medium text-foreground">Replaces</dt>
-                      <dd>{item.replaces}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-
+              <li key={item.id} className="card px-4 py-3.5">
+                <p className="font-display text-[17px] font-semibold leading-snug text-pretty">
+                  {item.idea}
+                </p>
+                {item.replaces || item.revisit_on ? (
+                  <p className="mt-1 text-[13px] text-muted text-pretty">
+                    {[
+                      item.replaces ? `Would cost: ${item.replaces}` : null,
+                      item.revisit_on ? `Revisit ${formatDay(item.revisit_on)}` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                ) : null}
                 <div className="mt-3 flex gap-2">
                   <form action={promoteAvoidanceItem.bind(null, item.id)} className="flex-1">
                     <button
                       type="submit"
-                      disabled={creditsAvailable < 1}
-                      className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg disabled:bg-surface-sunk disabled:text-muted"
+                      disabled={locked}
+                      className="pressable min-h-11 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg disabled:bg-surface-sunk disabled:text-muted"
                     >
-                      {creditsAvailable < 1 ? "Locked — finish a macro goal" : "Pull onto the board"}
+                      {locked ? "Locked" : "Pull onto the dream board"}
                     </button>
                   </form>
                   <form action={deleteAvoidanceItem.bind(null, item.id)}>
-                    <button
-                      type="submit"
-                      className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
-                    >
-                      Drop
+                    <button type="submit" className="pressable min-h-11 rounded-2xl bg-surface-sunk px-4 text-sm font-medium">
+                      Let it go
                     </button>
                   </form>
                 </div>
@@ -83,68 +105,19 @@ export default async function ParkedPage() {
             ))}
           </ul>
         )}
-      </section>
-
-      <section className="mt-6">
-        <details className="rounded-2xl border border-dashed border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-            + Park an idea
-          </summary>
-          <form action={addAvoidanceItem} className="space-y-2 border-t border-border px-4 py-3">
-            <Field name="idea" label="Idea" required placeholder="Start YouTube" />
-            <label className="block">
-              <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
-                Priority
-              </span>
-              <select
-                name="priority"
-                defaultValue="medium"
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
-                Revisit date
-              </span>
-              <input
-                type="date"
-                name="revisit_on"
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
-              />
-            </label>
-            <Field name="replaces" label="Replace what?" placeholder="What this would cost you" />
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
-            >
-              Park it
-            </button>
-          </form>
-        </details>
-      </section>
+      </Section>
 
       {promoted.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-            Earned and pulled
-          </h2>
-          <ul className="space-y-1.5">
+        <Section title="Earned its place" aside={`${promoted.length}`}>
+          <ul className="card divide-y divide-hairline">
             {promoted.map((item) => (
-              <li key={item.id} className="px-1 text-sm text-muted line-through">
+              <li key={item.id} className="px-4 py-3 text-[15px] text-muted">
                 {item.idea}
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       ) : null}
-
-      <p className="mt-8 px-1 text-sm text-muted text-pretty">
-        Focus wins. Shiny object syndrome doesn&apos;t.
-      </p>
     </Screen>
   );
 }

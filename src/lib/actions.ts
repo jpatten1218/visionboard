@@ -162,6 +162,20 @@ export async function promoteToFocus(id: string) {
   refresh();
 }
 
+/**
+ * One in, one out. Bringing a goal into focus while the board is full means
+ * naming the one that makes room for it — both halves of the trade in one
+ * decision, so focus cannot grow by accident.
+ */
+export async function swapIntoFocus(inId: string, outId: string) {
+  const db = supabaseAdmin();
+  const { error: outError } = await db.from("goals").update({ stage: "shelved" }).eq("id", outId);
+  assertOk("Shelving the goal that makes room", outError);
+  const { error: inError } = await db.from("goals").update({ stage: "focus" }).eq("id", inId);
+  assertOk("Moving the goal into focus", inError);
+  refresh();
+}
+
 export async function shelveGoal(id: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ stage: "shelved" }).eq("id", id);
