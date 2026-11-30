@@ -24,6 +24,16 @@ const localDate = () => new Date().toDateString();
 export function Freshness() {
   const router = useRouter();
 
+  // The worker that stands in when the phone is offline. Registered for
+  // everyone, not only for those who turned reminders on — and only in a
+  // real build, so it never gets between a developer and the dev server.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
+      // No worker is no harm: the app works the same, less the offline page.
+    });
+  }, []);
+
   useEffect(() => {
     let hiddenAt: number | null = null;
     let shownOn = localDate();

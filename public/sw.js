@@ -1,5 +1,39 @@
-// The service worker exists for one job: showing the evening reminder and
-// opening the right screen when it is tapped. It caches nothing.
+// The service worker has two small jobs: showing the evening reminder (and
+// opening the right screen when it is tapped), and standing in with a plain
+// page when the phone is offline. It caches that one page and nothing else —
+// the board itself is always read fresh.
+
+const OFFLINE = "/offline.html";
+const CACHE = "vb-offline-1";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.add(new Request(OFFLINE, { cache: "reload" })))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Only whole-page loads, and only when the network fails: a screen that
+// cannot be fetched becomes the offline page instead of a browser error.
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(
+    fetch(event.request).catch(() =>
+      caches.match(OFFLINE).then((page) => page || Response.error()),
+    ),
+  );
+});
 
 self.addEventListener("push", (event) => {
   if (!event.data) return;

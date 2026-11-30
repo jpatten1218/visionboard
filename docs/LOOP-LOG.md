@@ -1490,3 +1490,28 @@ readily than one that is only a title.
   sessions logged". (U9)
 
 Verified: 156 end-to-end checks on a production build.
+
+### Loop 45 — the reason beside the step, and no dead end offline
+
+Research this loop: WOOP and self-concordance again — the "why" does its
+work at the moment of resistance, not on a settings page; Vincent's daily
+contact with the life being built; and what an installed app owes when
+there is no connection (Apple's guidance: never leave someone on a system
+error they cannot act on).
+
+- **Effectiveness — the why, where it is needed.** When Today puts a quiet
+  goal's next step in front of you, the goal's own "why" is quoted beside
+  it — the sentence written for exactly the moment a step is being put off.
+  (E7)
+- **Simplicity — no dead end offline.** With no connection, opening a
+  screen used to end in the browser's error page. It now lands on a plain
+  page of the app's own — "You're offline. Your board is safe" — with one
+  button to try again. Only that one page is stored; the board itself is
+  always read fresh. (S7)
+- **UI — the strip at the foot of Today says how far along.** "What it's
+  for" leads with the big one, and each cover carries a thin line for its
+  number or its steps, so the vision seen every day also shows movement.
+  (U2, U3)
+
+Verified: 157 end-to-end checks on a production build, including going
+offline and landing on the app's own page.

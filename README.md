@@ -139,6 +139,8 @@ indicator.
 - Sheets are native `<dialog>` elements that drag down to dismiss and lift
   above the keyboard.
 - Check-offs give a haptic tick on iOS 18+ and vibrate on Android.
+- Offline, a screen that cannot be loaded becomes a plain "You're offline"
+  page of the app's own; nothing else is cached, so the board is never stale.
 - Motion respects **Reduce Motion**: the confetti is skipped and the words
   stay.
 

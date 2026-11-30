@@ -513,6 +513,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 <p className="text-xs font-medium text-muted">
                   {quiet.goal.title} · quiet {quiet.goal.stalledDays} days
                 </p>
+                {/* The reason, at the moment it is needed: not on a page
+                    about the goal, but beside the step being put off. */}
+                {quiet.goal.why ? (
+                  <p className="mt-1 text-sm italic leading-snug text-muted text-pretty">
+                    &ldquo;{quiet.goal.why}&rdquo;
+                  </p>
+                ) : null}
                 {quiet.step ? (
                   <div className="mt-1.5 flex items-center gap-3">
                     <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
@@ -851,34 +858,59 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
       {isToday && focus.length > 0 ? (
         <Section title="What it's for">
           <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4">
-            {focus.map((goal) => {
-              const next = goal.children
-                .filter((step) => step.status === "active")
-                .sort((x, y) => (x.target_on ?? "9999").localeCompare(y.target_on ?? "9999"))[0];
-              return (
-                <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
-                  <Link href={`/goal/${goal.id}`} className="pressable block">
-                    <GoalCover
-                      seed={goal.id}
-                      imageUrl={goal.imageUrl}
-                      slot={goal.category?.color_slot}
-                      area={goal.category?.name}
-                      sizes="184px"
-                      className="aspect-[4/3] rounded-3xl"
-                    >
-                      <div className="flex h-full flex-col justify-end p-3.5">
-                        <p className="font-display text-base font-bold leading-tight text-white text-balance">
-                          {goal.title}
-                        </p>
-                        <p className="mt-1 truncate text-xs font-medium text-white/80">
-                          {next ? `Next: ${next.title}` : "Needs a first step"}
-                        </p>
-                      </div>
-                    </GoalCover>
-                  </Link>
-                </li>
-              );
-            })}
+            {/* The big one leads; each cover says how far along it is. */}
+            {[...focus]
+              .sort((x, y) => Number(y.keystone) - Number(x.keystone))
+              .map((goal) => {
+                const next = goal.children
+                  .filter((step) => step.status === "active")
+                  .sort((x, y) => (x.target_on ?? "9999").localeCompare(y.target_on ?? "9999"))[0];
+                const stepsDone = goal.children.filter((step) => step.status === "done").length;
+                const along = goal.measure
+                  ? goal.measure.fraction
+                  : goal.children.length > 0
+                    ? stepsDone / goal.children.length
+                    : null;
+                return (
+                  <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
+                    <Link href={`/goal/${goal.id}`} className="pressable block">
+                      <GoalCover
+                        seed={goal.id}
+                        imageUrl={goal.imageUrl}
+                        slot={goal.category?.color_slot}
+                        area={goal.category?.name}
+                        sizes="184px"
+                        className="aspect-[4/3] rounded-3xl"
+                      >
+                        <div className="flex h-full flex-col justify-end p-3.5">
+                          <p className="font-display text-base font-bold leading-tight text-white text-balance">
+                            {goal.title}
+                          </p>
+                          <p className="mt-1 truncate text-xs font-medium text-white/80">
+                            {next ? `Next: ${next.title}` : "Needs a first step"}
+                          </p>
+                          {along !== null ? (
+                            <span
+                              className="mt-2 block h-1 overflow-hidden rounded-full bg-white/25"
+                              role="img"
+                              aria-label={
+                                goal.measure
+                                  ? `${goal.measure.value} of ${goal.measure.target} ${goal.measure.label}`
+                                  : `${stepsDone} of ${goal.children.length} steps`
+                              }
+                            >
+                              <span
+                                className="block h-full rounded-full bg-white"
+                                style={{ width: `${Math.max(3, along * 100)}%` }}
+                              />
+                            </span>
+                          ) : null}
+                        </div>
+                      </GoalCover>
+                    </Link>
+                  </li>
+                );
+              })}
           </ul>
         </Section>
       ) : null}
