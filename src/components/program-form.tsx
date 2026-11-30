@@ -7,7 +7,7 @@ const CADENCES = Object.keys(CADENCE_LABEL) as ProgramCadence[];
 const STATUSES = Object.keys(STATUS_LABEL) as ProgramStatus[];
 
 const SELECT_CLASS =
-  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-accent";
+  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
 
 /**
  * Cost is asked for twice on purpose: the exact figure when you have it, and

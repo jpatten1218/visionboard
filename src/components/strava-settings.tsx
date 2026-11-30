@@ -28,7 +28,7 @@ export function StravaSettings({
     return (
       <EmptyState
         title="Strava isn't set up on this deployment"
-        body="Not connected on this deployment. It needs two keys from a Strava API application, set on the server — the README lists them."
+        body="Strava is not set up for this app yet, so workouts are ticked by hand for now."
       />
     );
   }

@@ -1405,3 +1405,33 @@ next rung on Today as objects".
   (U6, U8)
 
 Verified: 153 end-to-end checks on a production build.
+
+### Loop 42 — what the app says, held to what the app believes
+
+Research this loop: the reviewer's list of places where the app's words
+contradicted its own rules; the evidence behind those rules (loss-framed
+prompts raise opens and lower how people feel about returning — the reason
+the run has reserve days at all); WCAG's contrast and zoom requirements;
+and the reviewer's "looks unfinished" list.
+
+- **Effectiveness — a small version for the floor that was already there.**
+  The one-time pass that ties items to a moment now also asks each floor
+  item with no bad-day version for one ("on a bad day, just…"). On the real
+  board one floor item of five had one; a floor is only a floor if it
+  survives the worst day. (E3, E7)
+- **Simplicity — the words agree with the rules.** "Every day, no
+  exceptions" (in an app built on reserve days) is "every day, as small as
+  it needs to be". Programs no longer opens with "buying it was the easy
+  part", money is not "parked", and a date that has passed is stated in
+  plain weight rather than painted red. The review's second step is "The
+  win", and it is five minutes everywhere it is mentioned. Nine ember "add a
+  when" chips on Daily setup are a quiet "no moment yet". (S8)
+- **UI — the unfinished edges.** Pinch-to-zoom is allowed again and
+  placeholder text meets contrast. The week strip shows seven whole days
+  with no sliver of an eighth. The heatmap's outlined squares are explained
+  ("reserve"). History screens lose the chip that repeated their heading,
+  hide the "week met" key when no week was, and link to where the item is
+  changed. Vision says "4 · room for 3" when focus is over. The year page
+  no longer shows an all-time figure under a year's heading. (U9, U10)
+
+Verified: 153 end-to-end checks on a production build.

@@ -2,7 +2,7 @@ import type { CategoryRow } from "@/lib/database.types";
 
 /** 48pt tall; the 16px font size set globally is what stops iOS zooming on focus. */
 export const INPUT_CLASS =
-  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:font-normal placeholder:italic placeholder:text-muted/55 focus:ring-2 focus:ring-accent";
+  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:font-normal placeholder:italic placeholder:text-muted focus:ring-2 focus:ring-accent";
 
 export const LABEL_CLASS = "mb-1.5 block px-1 text-xs font-medium text-muted";
 

@@ -126,7 +126,7 @@ export function AddSheet({
               active={daily === "floor"}
               onClick={() => setDaily("floor")}
               title="Floor"
-              note="Every day, no exceptions"
+              note="Every day, as small as it needs to be"
             />
             <Choice
               active={daily === "habit"}

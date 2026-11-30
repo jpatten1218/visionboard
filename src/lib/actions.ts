@@ -1032,6 +1032,19 @@ export async function setCues(formData: FormData) {
             .eq("tier", "atomic");
     assertOk("Saving the moment", error);
   }
+  // A floor item's bad-day version, where one was written.
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("small:")) continue;
+    const id = field.slice("small:".length);
+    const small = text(value);
+    if (!small || !UUID.test(id)) continue;
+    const { error } = await db
+      .from("goals")
+      .update({ floor: small.slice(0, 120) })
+      .eq("id", id)
+      .eq("tier", "atomic");
+    assertOk("Saving the bad-day version", error);
+  }
   // Asked once: whatever was skipped was skipped on purpose.
   await saveJournalEntry(CUED_KEY, todayIn(await getTimezone()));
   refresh();

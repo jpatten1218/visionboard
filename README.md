@@ -33,8 +33,9 @@ goal, a parked idea — from any screen.
 - **A run, not a streak.** Two reserve days a week carry the run through a
   missed day. A third miss ends it, and takes nothing with it: days banked
   and best run only ever grow. (`src/lib/momentum.ts`)
-- **Three in focus, three a day.** Bringing a fourth goal into focus means
-  choosing the one that makes room. Today has three slots for work that moves
+- **Three in focus, three a day.** Bringing a fourth goal into focus asks
+  which one makes room (it can be overridden, and the board says so when it
+  has been). Today has three slots for work that moves
   a goal.
 - **The review produces the week.** Four short steps — the score, the win,
   what got in the way and the plan for it, then up to three commitments, one
@@ -134,6 +135,7 @@ indicator.
 - A dark band the height of the status bar keeps the clock readable on the
   light theme, where iOS draws it in white.
 - Tap targets are at least 44pt; anything tappable has a press state.
+- Pinch-to-zoom is left on, and text is set in six sizes.
 - Sheets are native `<dialog>` elements that drag down to dismiss and lift
   above the keyboard.
 - Check-offs give a haptic tick on iOS 18+ and vibrate on Android.

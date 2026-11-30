@@ -42,7 +42,7 @@ export default async function ProgramsPage() {
     <Screen
       title="Programs"
       back={{ href: "/more", label: "More" }}
-      quote="Buying it was the easy part. This tracks whether you showed up."
+      quote="What you have put money into, and where each one stands."
     >
       {programs.length > 0 ? (
         <section>
@@ -52,7 +52,7 @@ export default async function ProgramsPage() {
             label="invested"
             note={
               parkedInvested > 0
-                ? `${formatMoney(activeInvested)} of it in programs you are running. ${formatMoney(parkedInvested)} is parked.`
+                ? `${formatMoney(activeInvested)} of it in programs you are running. ${formatMoney(parkedInvested)} is in ones not running.`
                 : "All of it is in programs you are running."
             }
           />

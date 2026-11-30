@@ -101,7 +101,7 @@ export default async function DailyPage() {
                       note={[goal.cue, goal.floor ? `Bad day: ${goal.floor}` : null]
                         .filter(Boolean)
                         .join(" · ")}
-                      missing={!goal.cue ? "Add a when" : null}
+                      missing={!goal.cue ? "No moment yet" : null}
                     />
                   }
                 >
@@ -159,7 +159,7 @@ export default async function DailyPage() {
                       ]
                         .filter(Boolean)
                         .join(" · ")}
-                      missing={!habit.cue ? "Add a when" : null}
+                      missing={!habit.cue ? "No moment yet" : null}
                     />
                   }
                 >
@@ -261,7 +261,7 @@ function Row({ title, note, missing }: { title: string; note: string; missing: s
         {note ? <span className="mt-0.5 block truncate text-xs text-muted">{note}</span> : null}
       </span>
       {missing ? (
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent">
+        <span className="shrink-0 rounded-full bg-surface-sunk px-2.5 py-1 text-xs font-medium text-muted">
           {missing}
         </span>
       ) : null}

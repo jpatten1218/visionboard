@@ -33,7 +33,7 @@ const OBSTACLES: { label: string; plan: string }[] = [
   { label: "It went to plan", plan: "" },
 ];
 
-const STEPS = ["The week", "Wins first", "What got in the way", "Next week"];
+const STEPS = ["The week", "The win", "What got in the way", "Next week"];
 
 /**
  * The weekly review as four short steps instead of one long form. About five
@@ -493,7 +493,7 @@ export function ReviewFlow({
                         }
                         aria-label={`A new step for ${goal.title}`}
                         enterKeyHint="done"
-                        className="min-h-11 w-full rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:italic placeholder:text-muted/55 focus:ring-2 focus:ring-accent"
+                        className="min-h-11 w-full rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:italic placeholder:text-muted focus:ring-2 focus:ring-accent"
                       />
                     </div>
                   </li>

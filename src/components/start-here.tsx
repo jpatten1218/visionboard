@@ -182,7 +182,7 @@ export function StartHere({
         <form action={createGoal} className="space-y-3 pb-2">
           <input type="hidden" name="tier" value="atomic" />
           <label className="block">
-            <span className={LABEL_CLASS}>Every day, no exceptions</span>
+            <span className={LABEL_CLASS}>Every day, as small as it needs to be</span>
             <input
               name="title"
               required

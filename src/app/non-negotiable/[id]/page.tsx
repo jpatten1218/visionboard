@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ItemHistory } from "@/components/item-history";
@@ -28,7 +29,11 @@ export default async function NonNegotiablePage({ params }: PageProps<"/non-nego
           </span>
         ) : null}
         <span>{item.one_off_on ? "Just the one day" : "Every day"}</span>
+        {item.cue ? <span>{item.cue}</span> : null}
         <span>Since {formatDay(item.started_on)}</span>
+        <Link href="/daily" className="font-semibold text-accent">
+          Change it
+        </Link>
       </p>
 
       {item.detail || item.floor || item.ceiling ? (

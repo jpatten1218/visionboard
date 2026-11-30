@@ -44,7 +44,7 @@ export function WinsHero({
               {wins === 1 ? "win" : "wins"} stacked
               {climbing ? (
                 <span className="block text-xs font-semibold text-good">
-                  ↑ {last30 - prior30} on last month
+                  {last30 - prior30} more than the month before
                 </span>
               ) : null}
             </span>
@@ -212,6 +212,12 @@ export function Heatmap({ heat }: { heat: { day: string; count: number; reserve:
           weeks
         </span>
         <span className="flex items-center gap-1" aria-hidden>
+          {/* The outlined square: a day nothing was done and the run held. */}
+          <span
+            className="mr-0.5 h-2.5 w-2.5 rounded-[3px]"
+            style={{ boxShadow: "inset 0 0 0 1.5px var(--calm)" }}
+          />
+          <span className="mr-2">reserve</span>
           {[0, 1, 2, 4, 7].map((count) => (
             <span
               key={count}

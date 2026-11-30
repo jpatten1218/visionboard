@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ItemHistory } from "@/components/item-history";
@@ -17,11 +18,7 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
   const today = todayIn(timeZone);
 
   return (
-    <Screen
-      eyebrow={habit.categoryName ?? "Habit"}
-      title={habit.name}
-      back={{ href: "/daily", label: "Daily setup" }}
-    >
+    <Screen eyebrow="Habit" title={habit.name} back={{ href: "/daily", label: "Daily setup" }}>
       <p className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
         {habit.categoryName ? (
           <span className="inline-flex items-center gap-1.5">
@@ -36,7 +33,11 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
         <span>{describeRepeat(habit)}</span>
         {habit.target_per_day > 1 ? <span>{habit.target_per_day}× a day</span> : null}
         {habit.slot !== "anytime" ? <span>{SLOT_LABEL[habit.slot]}</span> : null}
+        {habit.cue ? <span>{habit.cue}</span> : null}
         <span>Since {formatDay(habit.started_on)}</span>
+        <Link href="/daily" className="font-semibold text-accent">
+          Change it
+        </Link>
       </p>
 
       <ItemHistory

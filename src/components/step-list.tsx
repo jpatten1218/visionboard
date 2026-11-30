@@ -77,7 +77,7 @@ export function StepList({ steps }: { steps: Step[] }) {
                 {!step.done && (step.due || step.detail) ? (
                   <span className="mt-0.5 block truncate text-xs text-muted">
                     {step.due ? (
-                      <span className={step.due.overdue ? "font-medium text-danger" : ""}>
+                      <span className={step.due.overdue ? "font-semibold text-foreground" : ""}>
                         {step.due.label}
                       </span>
                     ) : null}

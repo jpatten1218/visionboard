@@ -46,7 +46,16 @@ export default async function VisionPage() {
         />
       ) : null}
 
-      <Section title="In focus" aside={macros.length > 0 ? `${macros.length}` : undefined}>
+      <Section
+        title="In focus"
+        aside={
+          macros.length > 3
+            ? `${macros.length} · room for 3`
+            : macros.length > 0
+              ? `${macros.length}`
+              : undefined
+        }
+      >
         {macros.length === 0 ? (
           <EmptyState
             title="Nothing in focus yet"
@@ -259,7 +268,7 @@ function GoalCard({
         {lead ? (
           <span className="flex shrink-0 flex-col items-end gap-1 text-xs">
             {due ? (
-              <span className={due.overdue ? "font-medium text-danger" : "text-muted"}>
+              <span className={due.overdue ? "font-semibold text-foreground" : "text-muted"}>
                 {due.label}
               </span>
             ) : null}

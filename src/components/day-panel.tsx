@@ -534,7 +534,7 @@ export function DayPanel({
                           </span>
                         ) : null}
                         {item.due && !item.done ? (
-                          <span className={item.due.overdue ? "font-medium text-danger" : ""}>
+                          <span className={item.due.overdue ? "font-semibold text-foreground" : ""}>
                             {item.due.label}
                           </span>
                         ) : null}

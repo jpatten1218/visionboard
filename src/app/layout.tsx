@@ -61,9 +61,8 @@ export const dynamic = "force-dynamic";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  // Locking scale is what keeps the board from drifting when a field takes focus.
-  maximumScale: 1,
-  userScalable: false,
+  // Pinch to zoom is left on: someone who needs larger text can have it.
+  // Fields are 16px, which is what stops the page zooming on focus.
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f2f1f6" },

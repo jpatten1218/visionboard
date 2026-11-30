@@ -238,11 +238,23 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     ? []
     : [
         ...atomic
-          .filter((goal) => !goal.cue)
-          .map((goal) => ({ kind: "floor" as const, id: goal.id, title: goal.title })),
+          .filter((goal) => !goal.cue || !goal.floor)
+          .map((goal) => ({
+            kind: "floor" as const,
+            id: goal.id,
+            title: goal.title,
+            needsCue: !goal.cue,
+            needsSmall: !goal.floor,
+          })),
         ...habits
           .filter((habit) => !habit.cue)
-          .map((habit) => ({ kind: "habit" as const, id: habit.id, title: habit.name })),
+          .map((habit) => ({
+            kind: "habit" as const,
+            id: habit.id,
+            title: habit.name,
+            needsCue: true,
+            needsSmall: false,
+          })),
       ];
 
   // The goal in focus that has gone longest without anything finished under

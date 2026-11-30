@@ -6,7 +6,6 @@ import { areaIcon } from "@/lib/area-icon";
 import { categoryColor } from "@/lib/category-color";
 import { formatMonth, getTimezone, todayIn } from "@/lib/dates";
 import { getEvidence, type EvidenceEntry } from "@/lib/queries";
-import { getScoreboard } from "@/lib/scoreboard";
 
 const dayOfMonth = (isoDate: string) => Number(isoDate.slice(8));
 
@@ -25,10 +24,7 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
       ? params.y
       : thisYear;
 
-  const [entries, board] = await Promise.all([
-    getEvidence(timeZone, 0, { highlightsOnly: true }),
-    getScoreboard(timeZone),
-  ]);
+  const entries = await getEvidence(timeZone, 0, { highlightsOnly: true });
 
   const inYear = entries.filter((entry) => entry.on.startsWith(year));
   // Already only what was finished or written down, for the whole record.
@@ -48,10 +44,7 @@ export default async function YearPage({ searchParams }: PageProps<"/wins/year">
       <section className="card grid grid-cols-3 divide-x divide-hairline text-center">
         <Stat value={highlights.length} label="things to remember" />
         <Stat value={goals} label={goals === 1 ? "goal finished" : "goals finished"} />
-        <Stat
-          value={year === thisYear ? board.momentum.daysBanked : photos}
-          label={year === thisYear ? "days shown up, all time" : "with a photo"}
-        />
+        <Stat value={photos} label="with a photo" />
       </section>
 
       {byMonth.size === 0 ? (

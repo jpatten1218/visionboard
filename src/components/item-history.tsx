@@ -141,10 +141,12 @@ function WeekBars({ weeks }: { weeks: ItemRecord["weeks"] }) {
           <strong className="font-semibold text-foreground">{total}</strong>{" "}
           {total === 1 ? "day" : "days"} in twelve weeks
         </span>
-        <span className="flex items-center gap-1.5">
-          <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-good" />
-          week met
-        </span>
+        {weeks.some((week) => week.target > 0 && week.done >= week.target) ? (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-2.5 rounded-[3px] bg-good" />
+            week met
+          </span>
+        ) : null}
       </figcaption>
     </figure>
   );
