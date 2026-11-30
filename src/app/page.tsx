@@ -27,6 +27,7 @@ import {
   dueLabel,
   formatDay,
   getTimezone,
+  nextDay,
   recentDays,
   todayIn,
   weekStartOf,
@@ -80,7 +81,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   const isToday = on === actualToday;
 
   const [
-    { today, atomic, oneOffs, committed, closed, carried, picker, weekOpen, weekPlan },
+    { today, atomic, oneOffs, committed, closed, carried, picker, weekOpen, weekPlan, tomorrow },
     habits,
     momentum,
     week,
@@ -268,6 +269,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         step: picker.find((entry) => entry.id === quietGoal.id)?.steps[0] ?? null,
       }
     : null;
+
+  // What tomorrow could start with: a commitment still open, the quiet
+  // goal's next step, or failing those the first step on offer.
+  const forTomorrow =
+    weekOpen[0] ?? quiet?.step ?? picker.flatMap((entry) => entry.steps)[0] ?? null;
 
   const showLog = closing || !isToday || wins.length > 0;
 
@@ -519,6 +525,42 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                     Write its next step
                   </Link>
                 )}
+              </div>
+            ) : null}
+            {/* Closing the day includes opening the next: one thing lined up
+                tonight is a decision tomorrow morning does not have to make. */}
+            {closing && (tomorrow.length > 0 || forTomorrow) ? (
+              <div className="mb-3 rounded-2xl bg-calm/10 px-4 py-3">
+                <p className="eyebrow !text-calm">Tomorrow starts with</p>
+                {tomorrow.length > 0 ? (
+                  <div className="mt-1 flex items-center gap-3">
+                    <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
+                      {tomorrow.map((goal) => goal.title).join(" · ")}
+                    </p>
+                    <form action={unplanGoal.bind(null, tomorrow[0].id)}>
+                      <button
+                        type="submit"
+                        className="pressable min-h-11 shrink-0 px-2 text-xs font-semibold text-muted"
+                      >
+                        Change
+                      </button>
+                    </form>
+                  </div>
+                ) : forTomorrow ? (
+                  <div className="mt-1 flex items-center gap-3">
+                    <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
+                      {forTomorrow.title}
+                    </p>
+                    <form action={planForDay.bind(null, forTomorrow.id, nextDay(actualToday))}>
+                      <button
+                        type="submit"
+                        className="pressable min-h-11 shrink-0 rounded-full bg-calm px-4 text-sm font-semibold text-white"
+                      >
+                        Line it up
+                      </button>
+                    </form>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             {isToday && carried.length > 0 ? (

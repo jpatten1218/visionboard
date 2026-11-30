@@ -27,6 +27,29 @@ export function WinsHero({
     { label: "Days banked", value: momentum.daysBanked, lit: false },
   ];
 
+  // Nothing yet is said as an invitation, never as a row of zeros.
+  if (wins === 0 && momentum.daysBanked === 0) {
+    return (
+      <section className="card relative overflow-hidden p-5" aria-label="Wins, level and run">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-gold/20 blur-3xl"
+        />
+        <div className="relative flex items-center gap-4">
+          <LevelEmblem level={1} />
+          <p className="min-w-0 flex-1">
+            <span className="block font-display text-2xl font-bold leading-tight tracking-tight">
+              Your first win goes here
+            </span>
+            <span className="mt-1 block text-sm text-muted text-pretty">
+              Finish a step, or write down something that went right. Three takes you to Level 2.
+            </span>
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="card relative overflow-hidden" aria-label="Wins, level and run">
       <span

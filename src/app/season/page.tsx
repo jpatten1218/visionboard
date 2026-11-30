@@ -24,11 +24,15 @@ export default async function SeasonPage() {
   if (!report) redirect("/vision");
 
   const { season, standing } = report;
+  // Only what there is something to say about: a figure at zero is left out.
   const figures = [
-    { label: "wins", value: report.wins },
+    { label: report.wins === 1 ? "win" : "wins", value: report.wins },
     { label: "days shown up", value: report.daysShownUp },
-    { label: "reviews closed", value: report.reviewsClosed },
-  ];
+    {
+      label: report.reviewsClosed === 1 ? "week closed" : "weeks closed",
+      value: report.reviewsClosed,
+    },
+  ].filter((figure) => figure.value > 0);
 
   return (
     <Screen
@@ -47,9 +51,9 @@ export default async function SeasonPage() {
             : `${standing.daysLeft} ${standing.daysLeft === 1 ? "day" : "days"} left. Closing a week stamps it.`}
           {standing.midway ? " Halfway: still the right three?" : ""}
         </p>
-        <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+        <dl className="mt-4 flex gap-2 text-center empty:hidden">
           {figures.map((figure) => (
-            <div key={figure.label} className="rounded-2xl bg-surface-sunk px-2 py-2.5">
+            <div key={figure.label} className="flex-1 rounded-2xl bg-surface-sunk px-2 py-2.5">
               <dd className="font-display text-xl font-bold tabular-nums">{figure.value}</dd>
               <dt className="mt-0.5 text-2xs font-medium text-muted">{figure.label}</dt>
             </div>
@@ -96,7 +100,7 @@ export default async function SeasonPage() {
       <Section title={standing.over ? "Choose again" : "In focus this season"}>
         {standing.over ? (
           <p className="mb-2.5 px-1 text-sm text-muted text-pretty">
-            For each one: keep it, make it smaller, or set it down. Open a goal to decide.
+            For each one: keep it, make it smaller, or set it aside. Open a goal to decide.
           </p>
         ) : null}
         {focus.length === 0 ? (

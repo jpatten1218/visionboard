@@ -2,7 +2,15 @@ import "server-only";
 
 import { cache } from "react";
 
-import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf, weekStartOf } from "@/lib/dates";
+import {
+  daysBetween,
+  localDateOf,
+  nextDay,
+  recentDays,
+  todayIn,
+  weekEndOf,
+  weekStartOf,
+} from "@/lib/dates";
 import {
   flexTarget,
   isDueOn,
@@ -437,6 +445,8 @@ export type TodayBoard = {
   weekOpen: Labelled[];
   /** How the week's commitments stand: done, and how many were made. */
   weekPlan: { done: number; total: number };
+  /** What is already lined up for the day after the real today. */
+  tomorrow: Labelled[];
   /**
    * The picker: every goal in focus with its open next steps. A goal with no
    * steps is still listed — an empty list is the prompt to write the first.
@@ -657,6 +667,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     carried,
     weekOpen,
     weekPlan,
+    tomorrow: workable.filter((goal) => goal.planned_on === nextDay(actualToday)),
     picker,
   };
 }

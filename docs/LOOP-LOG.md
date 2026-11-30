@@ -1435,3 +1435,33 @@ and the reviewer's "looks unfinished" list.
   no longer shows an all-time figure under a year's heading. (U9, U10)
 
 Verified: 153 end-to-end checks on a production build.
+
+### Loop 43 — tomorrow, lined up tonight; and the states nobody visits
+
+Research this loop: implementation intentions again — a decision made the
+night before is one the morning does not have to make (Gollwitzer; the
+weekly-planning field experiment's "steps with a cue"); Martell's and
+Hyatt's planning the next day before ending this one; the peak-end rule
+already behind the evening close; and a pass through the states the tests
+do not normally reach: a brand-new empty board, twelve days away, and a
+season that has ended.
+
+- **Effectiveness — tomorrow starts with one thing.** In the evening, when
+  Today asks what went right, it also offers the one thing tomorrow could
+  start with — a commitment still open, else the quiet goal's next step —
+  and one button lines it up. Tomorrow's Big 3 opens with it already there.
+  (E1, E5)
+- **Simplicity — nothing at zero, in the places it had crept back.** An
+  empty Wins screen showed "0 wins stacked" over three more zeros; it now
+  says "Your first win goes here" and what makes one. A finished season
+  with no reviews showed twelve tiles reading "Not closed" — twelve small
+  failures; a week gone by now says what it held ("5 days") or nothing, and
+  figures at zero are left out. (S7)
+- **UI — found in the state pass.** The weekly review's step heading drew a
+  focus ring on arrival; it is focused only on a change of step, and never
+  ringed. "Set it down" on the season page is "set it aside", like
+  everywhere else. (U9)
+
+Verified: 155 end-to-end checks on a production build, including the
+evening state, tested in whichever time zone it is evening in when the
+checks run.

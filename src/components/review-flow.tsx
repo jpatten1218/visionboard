@@ -94,14 +94,14 @@ export function ReviewFlow({
   const [written, setWritten] = useState<Record<string, string>>({});
 
   const heading = useRef<HTMLHeadingElement>(null);
-  const first = useRef(true);
+  const shown = useRef(0);
   // Moving to another step is moving to another screen: it opens at its
   // top, and its name is what a screen reader lands on.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    // Only on a real change of step — not on arrival, and not when an
+    // effect is simply run again.
+    if (shown.current === step) return;
+    shown.current = step;
     heading.current?.closest("main")?.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }, [step]);
@@ -187,7 +187,10 @@ export function ReviewFlow({
       <h2
         ref={heading}
         tabIndex={-1}
-        className="mb-3 px-1 font-display text-xl font-semibold tracking-tight outline-none"
+        // Focused so a screen reader lands on it; it is not a control, so it
+        // draws no ring.
+        style={{ outline: "none" }}
+        className="mb-3 px-1 font-display text-xl font-semibold tracking-tight"
       >
         <span className="text-muted">{step + 1} · </span>
         {last && underway ? "This week" : STEPS[step]}

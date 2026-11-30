@@ -117,7 +117,11 @@ export function SeasonTrack({
               </>
             ) : (
               <span className="mt-0.5 text-xs font-medium text-muted">
-                {now ? "This week" : past ? "Not closed" : ""}
+                {now
+                  ? "This week"
+                  : past && week.daysShownUp > 0
+                    ? `${week.daysShownUp} ${week.daysShownUp === 1 ? "day" : "days"}`
+                    : ""}
               </span>
             )}
           </li>

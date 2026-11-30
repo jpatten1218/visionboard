@@ -378,6 +378,8 @@ export type SeasonWeek = {
   score: number | null;
   commitmentsKept: number;
   commitmentsMade: number;
+  /** Days in it on which anything was done. */
+  daysShownUp: number;
 };
 
 export type SeasonReport = {
@@ -427,6 +429,7 @@ export async function getSeasonReport(timeZone: string): Promise<SeasonReport | 
   ]);
   fail("Loading the season's reviews", reviews.error);
 
+  const active = activeDaysOf(history, timeZone);
   const committed = history.goals.filter(
     (goal) =>
       goal.committed_week !== null &&
@@ -439,7 +442,7 @@ export async function getSeasonReport(timeZone: string): Promise<SeasonReport | 
     season,
     standing,
     wins: winsIn(history, timeZone, within).count,
-    daysShownUp: [...activeDaysOf(history, timeZone)].filter(within).length,
+    daysShownUp: [...active].filter(within).length,
     reviewsClosed: (reviews.data ?? []).length,
     commitmentsKept: committed.filter((goal) => goal.status === "done").length,
     commitmentsMade: committed.length,
@@ -451,8 +454,12 @@ export async function getSeasonReport(timeZone: string): Promise<SeasonReport | 
         (reviews.data ?? []) as Pick<WeeklyReviewRow, "week_start" | "consistency_pct">[]
       ).find((row) => row.week_start === start);
       const made = committed.filter((goal) => goal.committed_week === start);
+      const last = new Date(date);
+      last.setUTCDate(last.getUTCDate() + 6);
+      const end = last.toISOString().slice(0, 10);
       return {
         start,
+        daysShownUp: [...active].filter((day) => day >= start && day <= end).length,
         reviewed: review !== undefined,
         score: review?.consistency_pct ?? null,
         commitmentsKept: made.filter((goal) => goal.status === "done").length,
