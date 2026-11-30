@@ -81,6 +81,9 @@ const TABS: Tab[] = [
 
 export function TabBar({ add }: { add?: React.ReactNode }) {
   const pathname = usePathname();
+  // The weekly review is one thing done start to finish; the way out is the
+  // bar at its top, not four tabs and a plus floating over its last button.
+  if (pathname === "/review") return null;
 
   return (
     // The wrapper ignores touches so the page scrolls behind the gaps either

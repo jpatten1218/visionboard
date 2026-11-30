@@ -1329,3 +1329,29 @@ the same two acts.
   more opaque, so text no longer ghosts through them. (U6, U10)
 
 Verified: 47 unit tests; 150 end-to-end checks on a production build.
+
+### Loop 39 — a week you close, and a season you fill in
+
+Research this loop: the reviewer's finding that at week five of a season no
+review had been closed and nothing anchored one; Uhlig et al. 2023 on a
+weekly plan working when it has a fixed slot; the 12 Week Year's score being
+commitments kept rather than items ticked; and the suggestion to "make the
+week the level you play".
+
+- **Effectiveness — the review has a slot, and leads with what was
+  chosen.** On Sunday and Monday evenings a review that is waiting is what
+  the reminder is about, whether or not the day is counted; on Today it
+  comes ahead of the one-time passes. Inside, the first thing shown is the
+  commitments — "2/3 commitments done", each named — and the daily score
+  follows. (E6)
+- **Simplicity — the review is one thing, start to finish.** No tab bar or
+  plus floats over it; the way out is the bar at the top. Back and Next sit
+  at the foot of the screen however long a step is, and each step opens at
+  its top. (S2, S5)
+- **UI — a season you fill in.** The season is now a board of twelve weeks.
+  Closing a week's review stamps it — solid, with the score it closed on
+  and a pip for each commitment, kept or not. A week gone by without one
+  stays plain. On Vision the season's bar fills the same way: by weeks
+  closed, not by time passing. (U6, U7)
+
+Verified: 48 unit tests; 152 end-to-end checks on a production build.

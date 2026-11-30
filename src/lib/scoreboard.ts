@@ -19,6 +19,7 @@ import { PAUSES_KEY, activePause, parsePauses, restDaysOf, type Pause } from "@/
 import {
   PAST_SEASONS_KEY,
   SEASON_KEY,
+  SEASON_WEEKS,
   parsePastSeasons,
   parseSeason,
   seasonStanding,
@@ -368,6 +369,17 @@ function winsIn(history: History, timeZone: string, within: (day: string) => boo
   };
 }
 
+/** One week of a season. A closed review is what stamps it. */
+export type SeasonWeek = {
+  start: string;
+  /** Its review was closed. */
+  reviewed: boolean;
+  /** The score it was closed on. */
+  score: number | null;
+  commitmentsKept: number;
+  commitmentsMade: number;
+};
+
 export type SeasonReport = {
   season: Season;
   standing: SeasonStanding;
@@ -379,6 +391,8 @@ export type SeasonReport = {
   commitmentsMade: number;
   /** Goals finished inside it. */
   finished: string[];
+  /** The twelve weeks, in order: what each one has stamped on the season. */
+  weeks: SeasonWeek[];
   /** Seasons already closed, newest first. */
   past: PastSeason[];
 };
@@ -407,7 +421,7 @@ export async function getSeasonReport(timeZone: string): Promise<SeasonReport | 
     loadHistory(),
     db
       .from("weekly_reviews")
-      .select("week_start")
+      .select("week_start, consistency_pct")
       .gte("week_start", season.start)
       .lte("week_start", standing.end),
   ]);
@@ -429,6 +443,22 @@ export async function getSeasonReport(timeZone: string): Promise<SeasonReport | 
     reviewsClosed: (reviews.data ?? []).length,
     commitmentsKept: committed.filter((goal) => goal.status === "done").length,
     commitmentsMade: committed.length,
+    weeks: Array.from({ length: SEASON_WEEKS }, (_, index) => {
+      const date = new Date(`${season.start}T00:00:00Z`);
+      date.setUTCDate(date.getUTCDate() + index * 7);
+      const start = date.toISOString().slice(0, 10);
+      const review = (
+        (reviews.data ?? []) as Pick<WeeklyReviewRow, "week_start" | "consistency_pct">[]
+      ).find((row) => row.week_start === start);
+      const made = committed.filter((goal) => goal.committed_week === start);
+      return {
+        start,
+        reviewed: review !== undefined,
+        score: review?.consistency_pct ?? null,
+        commitmentsKept: made.filter((goal) => goal.status === "done").length,
+        commitmentsMade: made.length,
+      };
+    }),
     finished: history.goals
       .filter(
         (goal) =>

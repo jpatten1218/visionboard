@@ -65,3 +65,10 @@ test("…and one goes on the next Monday, asking for less", () => {
 test("a counted day with a review waiting points at the review", () => {
   assert.equal(chooseReminder({ ...base, doneToday: true, reviewDue: true })?.url, "/review");
 });
+
+test("on Sunday and Monday a waiting review leads, counted day or not", () => {
+  // 2026-12-06 is a Sunday, 2026-12-07 a Monday, 2026-12-08 a Tuesday.
+  assert.equal(chooseReminder({ ...base, today: "2026-12-06", reviewDue: true })?.url, "/review");
+  assert.equal(chooseReminder({ ...base, today: "2026-12-07", reviewDue: true })?.url, "/review");
+  assert.equal(chooseReminder({ ...base, today: "2026-12-08", reviewDue: true })?.url, "/");
+});

@@ -257,10 +257,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         ? "paused"
         : returning || memory
           ? "back"
-          : oversized.length > 3
-            ? "rightsize"
-            : week.due
-              ? "review"
+          : week.due
+            ? "review"
+            : oversized.length > 3
+              ? "rightsize"
               : uncued.length >= 3
                 ? "moments"
                 : null;

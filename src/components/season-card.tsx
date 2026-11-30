@@ -3,10 +3,22 @@ import Link from "next/link";
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
 import { Sheet } from "@/components/sheet";
 import { startSeason } from "@/lib/actions";
+import type { SeasonWeek } from "@/lib/scoreboard";
 import { SEASON_WEEKS, type Season, type SeasonStanding } from "@/lib/season";
 
-/** Twelve marks, one a week: the ones behind you filled, this one lit. */
-export function SeasonBar({ standing }: { standing: SeasonStanding }) {
+/**
+ * Twelve marks, one a week. A week whose review was closed is solid — it has
+ * been stamped; a week gone by without one is faint; this week is lit. The
+ * bar fills by closing weeks, not by time passing.
+ */
+export function SeasonBar({
+  standing,
+  reviewed = [],
+}: {
+  standing: SeasonStanding;
+  /** Whether each of the twelve weeks has a closed review, in order. */
+  reviewed?: boolean[];
+}) {
   return (
     <ol
       className="flex gap-1"
@@ -20,14 +32,95 @@ export function SeasonBar({ standing }: { standing: SeasonStanding }) {
         const week = index + 1;
         const past = standing.over || week < standing.week;
         const now = !standing.over && week === standing.week;
+        const stamped = reviewed[index] ?? false;
         return (
           <li
             key={week}
             aria-hidden
             className={`h-2 flex-1 rounded-full ${
-              past ? "bg-calm" : now ? "bg-calm/45 ring-2 ring-calm/60" : "bg-surface-sunk"
+              stamped
+                ? "bg-calm"
+                : now
+                  ? "bg-calm/45 ring-2 ring-calm/60"
+                  : past
+                    ? "bg-calm/30"
+                    : "bg-surface-sunk"
             }`}
           />
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * The season as a board of twelve weeks. Each closed review stamps its week
+ * with the score it was closed on and the commitments kept — so the season
+ * is something you fill in, week by week, rather than a clock running down.
+ */
+export function SeasonTrack({
+  standing,
+  weeks,
+}: {
+  standing: SeasonStanding;
+  weeks: SeasonWeek[];
+}) {
+  return (
+    <ol className="grid grid-cols-4 gap-2" aria-label="The twelve weeks">
+      {weeks.map((week, index) => {
+        const number = index + 1;
+        const now = !standing.over && number === standing.week;
+        const past = standing.over || number < standing.week;
+        return (
+          <li
+            key={week.start}
+            className={`flex aspect-square flex-col items-center justify-center rounded-2xl text-center ${
+              week.reviewed
+                ? "bg-calm text-white"
+                : now
+                  ? "bg-calm/12 ring-2 ring-calm/60"
+                  : past
+                    ? "bg-surface-sunk"
+                    : "border border-dashed border-hairline"
+            }`}
+          >
+            <span
+              className={`text-[11px] font-semibold uppercase tracking-wide ${
+                week.reviewed ? "text-white/80" : "text-muted"
+              }`}
+            >
+              Wk {number}
+            </span>
+            {week.reviewed ? (
+              <>
+                <span className="font-display text-xl font-bold leading-tight tabular-nums">
+                  {week.score !== null ? `${week.score}%` : "✓"}
+                </span>
+                {week.commitmentsMade > 0 ? (
+                  <span className="flex gap-0.5" aria-hidden>
+                    {Array.from({ length: week.commitmentsMade }, (_, pip) => (
+                      <span
+                        key={pip}
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          pip < week.commitmentsKept ? "bg-white" : "bg-white/35"
+                        }`}
+                      />
+                    ))}
+                  </span>
+                ) : null}
+                <span className="sr-only">
+                  reviewed
+                  {week.commitmentsMade > 0
+                    ? `, ${week.commitmentsKept} of ${week.commitmentsMade} commitments kept`
+                    : ""}
+                </span>
+              </>
+            ) : (
+              <span className="mt-0.5 text-[13px] font-medium text-muted">
+                {now ? "This week" : past ? "Not closed" : ""}
+              </span>
+            )}
+          </li>
         );
       })}
     </ol>
@@ -65,9 +158,11 @@ export function StartSeasonForm({ again = false }: { again?: boolean }) {
 export function SeasonCard({
   season,
   standing,
+  reviewed,
 }: {
   season: Season | null;
   standing: SeasonStanding | null;
+  reviewed?: boolean[];
 }) {
   if (!season || !standing) {
     return (
@@ -105,7 +200,7 @@ export function SeasonCard({
         </span>
       </span>
       <span className="mt-2.5 block">
-        <SeasonBar standing={standing} />
+        <SeasonBar standing={standing} reviewed={reviewed} />
       </span>
     </Link>
   );

@@ -46,9 +46,14 @@ export function chooseReminder(input: ReminderInput): Reminder | null {
   const turn = dayNumber(input.today);
   const smallest = input.floor ? `“${input.floor}”` : "one thing you did today";
 
-  if (input.doneToday) {
+  // Sunday and Monday evenings belong to the week: a review that is waiting
+  // leads then, whether or not today is counted. A weekly habit needs a slot
+  // of its own, and "when today is already done" was not one.
+  const weekday = weekdayOf(input.today);
+  const reviewNight = input.reviewDue && (weekday === 6 || weekday === 0);
+  if (input.doneToday || reviewNight) {
     if (!input.reviewDue) return null;
-    // Today is counted; the week is waiting.
+    // The week is waiting.
     const variants: Reminder[] = [
       { title: "Close out the week", body: "Five minutes, wins first.", url: "/review" },
       {

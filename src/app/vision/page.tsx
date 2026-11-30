@@ -13,6 +13,7 @@ import {
   getPyramid,
   type GoalNode,
 } from "@/lib/queries";
+import { getSeasonReport } from "@/lib/scoreboard";
 import { SEASON_KEY, parseSeason, seasonStanding } from "@/lib/season";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
 
@@ -25,6 +26,8 @@ export default async function VisionPage() {
     getFinishedGoals(timeZone),
   ]);
   const season = parseSeason(journal.get(SEASON_KEY));
+  // Only read when a season is running: which of its weeks have been closed.
+  const seasonReport = season ? await getSeasonReport(timeZone) : null;
   const today = todayIn(timeZone);
   // The goal that would define the year leads, wherever it sits in the order.
   const board = [...macros].sort((a, b) => Number(b.keystone) - Number(a.keystone));
@@ -39,6 +42,7 @@ export default async function VisionPage() {
         <SeasonCard
           season={season}
           standing={season ? seasonStanding(season, todayIn(timeZone)) : null}
+          reviewed={seasonReport?.weeks.map((week) => week.reviewed)}
         />
       ) : null}
 

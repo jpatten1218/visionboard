@@ -6,6 +6,7 @@ export function Screen({
   quote,
   back,
   action,
+  bare = false,
   children,
 }: {
   title: string;
@@ -13,6 +14,8 @@ export function Screen({
   quote?: string;
   /** Where the back chevron goes. Only sub-screens have one. */
   back?: { href: string; label: string };
+  /** No tab bar on this screen, so no room is left for one at its foot. */
+  bare?: boolean;
   /** A control that sits opposite the title — at most one. */
   action?: React.ReactNode;
   children: React.ReactNode;
@@ -26,7 +29,11 @@ export function Screen({
         // action re-renders in place without remounting, so this plays on
         // arrival and never on a tick.
         className="animate-rise mx-auto w-full max-w-2xl px-4 pad-safe-top"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }}
+        style={{
+          paddingBottom: bare
+            ? "calc(env(safe-area-inset-bottom) + 1.25rem)"
+            : "calc(env(safe-area-inset-bottom) + 7.5rem)",
+        }}
       >
         {back ? <NavBar back={back} title={title} /> : null}
         <header className={`flex items-end gap-3 pb-5 ${back ? "pt-1" : "pt-5"}`}>

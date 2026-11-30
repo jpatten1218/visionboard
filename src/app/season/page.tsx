@@ -5,7 +5,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { QUIET_BUTTON } from "@/components/fields";
 import { MeasureBadge, GoalCover } from "@/components/goal-cover";
 import { Screen, Section } from "@/components/screen";
-import { SeasonBar, StartSeasonForm } from "@/components/season-card";
+import { SeasonTrack, StartSeasonForm } from "@/components/season-card";
 import { Sheet } from "@/components/sheet";
 import { startSeason } from "@/lib/actions";
 import { formatDay, getTimezone } from "@/lib/dates";
@@ -40,11 +40,11 @@ export default async function SeasonPage() {
         {season.name ? (
           <p className="mb-3 font-display text-lg font-semibold text-pretty">{season.name}</p>
         ) : null}
-        <SeasonBar standing={standing} />
-        <p className="mt-2.5 text-[13px] text-muted">
+        <SeasonTrack standing={standing} weeks={report.weeks} />
+        <p className="mt-3 text-[13px] text-muted">
           {standing.over
             ? "Twelve weeks, done. Whatever they held is yours to keep."
-            : `${standing.daysLeft} ${standing.daysLeft === 1 ? "day" : "days"} left.`}
+            : `${standing.daysLeft} ${standing.daysLeft === 1 ? "day" : "days"} left. Closing a week stamps it.`}
           {standing.midway ? " Halfway: still the right three?" : ""}
         </p>
         <dl className="mt-4 grid grid-cols-3 gap-2 text-center">

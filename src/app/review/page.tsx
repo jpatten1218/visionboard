@@ -119,6 +119,7 @@ export default async function ReviewPage({ searchParams }: PageProps<"/review">)
 
   return (
     <Screen
+      bare
       title="Weekly review"
       eyebrow={`${short(week.weekStart)} – ${short(week.weekEnd)}`}
       back={{ href: "/more", label: "More" }}

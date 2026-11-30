@@ -195,13 +195,19 @@ export function ReviewFlow({
 
       {step === 0 ? (
         <div className="space-y-3">
-          {children}
+          {/* What was committed to leads: it is the part of the week that
+              was chosen, and the part that moves a goal. The daily score
+              follows it. */}
           {kept.length > 0 ? (
-            <section className="card px-4 py-3.5" aria-label="What you committed to">
-              <p className="font-semibold">
-                {kept.filter((entry) => entry.done).length} of {kept.length} commitments done
+            <section className="card p-5" aria-label="What you committed to">
+              <p className="flex items-baseline gap-2">
+                <span className="font-display text-[3.5rem] font-bold leading-none tracking-tight tabular-nums">
+                  {kept.filter((entry) => entry.done).length}
+                  <span className="text-muted">/{kept.length}</span>
+                </span>
+                <span className="text-[15px] font-medium text-muted">commitments done</span>
               </p>
-              <ul className="mt-2 space-y-1.5">
+              <ul className="mt-3.5 space-y-2">
                 {kept.map((entry) => (
                   <li key={entry.id} className="flex items-start gap-2.5 text-[15px]">
                     <Mark done={entry.done} />
@@ -215,6 +221,7 @@ export function ReviewFlow({
               </ul>
             </section>
           ) : null}
+          {children}
         </div>
       ) : null}
 
@@ -497,7 +504,12 @@ export function ReviewFlow({
         </div>
       ) : null}
 
-      <div className="mt-6 flex gap-2.5">
+      {/* Always in reach: the way on stays at the foot of the screen however
+          long the step is. */}
+      <div
+        className="nav-foot sticky bottom-0 z-10 -mx-4 mt-6 flex gap-2.5 px-4 pt-3"
+        style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}
+      >
         {step > 0 ? (
           <button
             type="button"
