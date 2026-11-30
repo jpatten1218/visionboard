@@ -159,3 +159,14 @@ export function formatDay(isoDate: string): string {
     day: "numeric",
   }).format(new Date(`${isoDate}T12:00:00Z`));
 }
+
+/** A countdown as a phrase that stands on its own: "Due in 31 days". */
+export function dueLabel(targetOn: string, today: string): { label: string; overdue: boolean } {
+  const clock = countdown(targetOn, today);
+  const lower = clock.label.toLowerCase();
+  const bare = lower === "today" || lower === "tomorrow" || lower === "yesterday";
+  return {
+    overdue: clock.overdue,
+    label: clock.overdue || bare ? `Due ${lower}` : `Due in ${lower}`,
+  };
+}

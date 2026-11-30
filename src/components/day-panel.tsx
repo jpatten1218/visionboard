@@ -47,6 +47,7 @@ export function DayPanel({
   day,
   isToday,
   work,
+  middle,
   children,
 }: {
   items: DailyItem[];
@@ -54,6 +55,8 @@ export function DayPanel({
   isToday: boolean;
   /** Today's chosen work: how many are closed, of how many picked. */
   work: { done: number; total: number };
+  /** Rendered between the floor and the habits: the day's chosen work. */
+  middle?: React.ReactNode;
   /** Rendered at the foot of the list — the quick "log something" form. */
   children?: React.ReactNode;
 }) {
@@ -81,8 +84,8 @@ export function DayPanel({
 
   const rings = [
     { label: "Floor", done: floorDone, total: floor.length, color: "var(--accent)" },
-    { label: "Habits", done: habitsDone, total: habits.length, color: "var(--good)" },
     { label: "Big 3", done: work.done, total: Math.max(work.total, 1), color: "var(--calm)" },
+    { label: "Habits", done: habitsDone, total: habits.length, color: "var(--good)" },
   ];
 
   // The first open floor item is the thing to do next, and it is marked so.
@@ -103,8 +106,8 @@ export function DayPanel({
         <div className="min-w-0 flex-1">
           <ul className="space-y-2">
             <Legend color="var(--accent)" label="Floor" done={floorDone} total={floor.length} />
-            <Legend color="var(--good)" label="Habits" done={habitsDone} total={habits.length} />
             <Legend color="var(--calm)" label="Big 3" done={work.done} total={work.total} />
+            <Legend color="var(--good)" label="Habits" done={habitsDone} total={habits.length} />
           </ul>
           <p className="mt-3 text-sm font-medium leading-snug text-pretty">
             {statusLine({
@@ -125,6 +128,8 @@ export function DayPanel({
           ))}
         </Group>
       ) : null}
+
+      {middle}
 
       {habits.length > 0 ? (
         <Group title="Habits" aside={`${habitsDone}/${habits.length}`}>
@@ -200,8 +205,8 @@ function Group({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-6">
-      <div className="mb-2 flex items-baseline justify-between px-1">
+    <section className="mt-7">
+      <div className="mb-2.5 flex items-baseline justify-between px-1">
         <h2 className="font-display text-lg font-semibold tracking-tight">{title}</h2>
         {aside ? (
           <span className="font-display text-sm font-medium tabular-nums text-muted">{aside}</span>

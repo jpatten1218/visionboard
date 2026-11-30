@@ -165,3 +165,24 @@ a missed day.
 - **UI — the flame and the strip.** A run chip sits opposite the title, lit
   when there is a run and quiet (not red) when there is not. Reserve days are
   drawn dashed in blue: held, not earned. (U6, U7)
+
+### Loop 4 — three things that move a goal
+
+Research this loop: Hyatt's Daily Big 3, 4DX's rule of at most two wildly
+important goals, Shah on goal shielding, and Oettingen/Gollwitzer on why a
+goal without a named next action stays a wish.
+
+- **Effectiveness — a Big 3, capped, fed by each goal's next step.** Today
+  has three numbered slots and no fourth. The picker lists every goal in
+  focus with its open steps; a goal with none asks "What's the first step?"
+  right there, and the step you write arrives already picked — so "no micro
+  goals yet" stops being a dead end. Steps under a goal you dropped or
+  shelved are no longer offered as today's work. (E4, E5)
+- **Simplicity — choosing happens in a sheet.** The picker was a fold-out
+  that pushed the page around and listed steps by due-date bucket. It is one
+  bottom sheet, grouped by goal, that closes itself when the third slot
+  fills. (S5, S7)
+- **UI — the sheet.** A native-feeling bottom sheet built on `<dialog>`:
+  slides up on a spring, drags down to dismiss, traps focus, and lifts above
+  the keyboard. It is the one sheet every later form will use. The page now
+  reads in priority order — Floor, Big 3, Habits. (U4, U5)

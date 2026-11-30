@@ -89,12 +89,18 @@ export async function createGoal(formData: FormData) {
     oneOffOn = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
   }
 
+  // A step written from Today is written because it is today's work, so it
+  // can arrive already picked.
+  const plannedRaw = text(formData.get("planned_on"));
+  const plannedOn = plannedRaw && /^\d{4}-\d{2}-\d{2}$/.test(plannedRaw) ? plannedRaw : null;
+
   const { data: created, error } = await db
     .from("goals")
     .insert({
       tier,
       title,
       parent_id: parentId,
+      planned_on: tier === "micro" || tier === "mini" ? plannedOn : null,
       category_id: text(formData.get("category_id")),
       target_on: targetOn,
       // A new macro goal is a dream until it has been evaluated. Capturing must

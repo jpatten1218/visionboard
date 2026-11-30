@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { Screen, Section } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
 import { StravaStrip } from "@/components/strava-strip";
 import { RunChip, WeekStrip } from "@/components/week-strip";
 import {
@@ -15,7 +16,7 @@ import {
 import { categoryColor } from "@/lib/category-color";
 import {
   BACKFILL_DAYS,
-  countdown,
+  dueLabel,
   formatDay,
   getTimezone,
   recentDays,
@@ -35,11 +36,16 @@ import {
 const BIG = 3;
 
 /** The day the screen is showing, kept inside the window you can fill in. */
-function dayOnScreen(requested: string | undefined, actualToday: string): string {
+function dayOnScreen(
+  requested: string | undefined,
+  actualToday: string,
+): string {
   if (!requested || !/^\d{4}-\d{2}-\d{2}$/.test(requested)) return actualToday;
   // No filling in the future, and no wandering back through months of days
   // you were never going to remember anyway.
-  return recentDays(actualToday, BACKFILL_DAYS).includes(requested) ? requested : actualToday;
+  return recentDays(actualToday, BACKFILL_DAYS).includes(requested)
+    ? requested
+    : actualToday;
 }
 
 const weekday = (isoDate: string) =>
@@ -48,19 +54,24 @@ const weekday = (isoDate: string) =>
   );
 
 const monthDay = (isoDate: string) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long", day: "numeric" }).format(
-    new Date(`${isoDate}T12:00:00Z`),
-  );
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
 
 export default async function TodayPage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
   const actualToday = todayIn(timeZone);
-  const on = dayOnScreen(typeof params.on === "string" ? params.on : undefined, actualToday);
+  const on = dayOnScreen(
+    typeof params.on === "string" ? params.on : undefined,
+    actualToday,
+  );
   const isToday = on === actualToday;
 
   const [
-    { today, atomic, oneOffs, committed, closed, carried, candidates },
+    { today, atomic, oneOffs, committed, closed, carried, picker },
     habits,
     momentum,
     strava,
@@ -144,7 +155,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           <p className="min-w-0 flex-1 text-sm font-medium text-pretty">
             Filling in {formatDay(today)}. Ticks land on this day.
           </p>
-          <Link href="/" className="pressable shrink-0 text-sm font-semibold text-accent">
+          <Link
+            href="/"
+            className="pressable shrink-0 text-sm font-semibold text-accent"
+          >
             Back to today
           </Link>
         </div>
@@ -155,8 +169,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           <p className="font-display text-lg font-semibold">Welcome back.</p>
           <p className="mt-1 text-sm text-muted text-pretty">
             {momentum.daysBanked} days banked and none of them went anywhere
-            {momentum.bestRun > 1 ? ` — best run ${momentum.bestRun}` : ""}. Skip the catch-up.
-            One tick on the floor starts the next run.
+            {momentum.bestRun > 1 ? ` — best run ${momentum.bestRun}` : ""}.
+            Skip the catch-up. One tick on the floor starts the next run.
           </p>
         </div>
       ) : null}
@@ -166,6 +180,231 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         day={today}
         isToday={isToday}
         work={{ done: closed.length, total: chosen }}
+        middle={
+          <Section
+            title="Big 3"
+            aside={chosen === 0 ? undefined : `${closed.length}/${chosen}`}
+          >
+            {chosen > 0 ? (
+              <ul className="card divide-y divide-hairline overflow-hidden">
+                {committed.map((goal) => (
+                  <WorkRow
+                    key={goal.id}
+                    goal={goal}
+                    today={actualToday}
+                    on={today}
+                    isToday={isToday}
+                  />
+                ))}
+                {closed.map((goal) => (
+                  <WorkRow
+                    key={goal.id}
+                    goal={goal}
+                    today={actualToday}
+                    on={today}
+                    isToday={isToday}
+                    done
+                  />
+                ))}
+              </ul>
+            ) : null}
+
+            {isToday && carried.length > 0 ? (
+              <div className="card mt-3 px-4 py-3.5">
+                <p className="text-sm font-medium text-pretty">
+                  {carried.length} picked earlier, still open. Decide again.
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {carried.map((goal) => (
+                    <li key={goal.id} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 text-sm text-pretty">
+                        {goal.title}
+                      </span>
+                      <form action={planForDay.bind(null, goal.id, today)}>
+                        <button
+                          type="submit"
+                          className="pressable min-h-9 shrink-0 rounded-full bg-accent-soft px-3.5 text-xs font-semibold text-accent"
+                        >
+                          Today
+                        </button>
+                      </form>
+                      <form action={unplanGoal.bind(null, goal.id)}>
+                        <button
+                          type="submit"
+                          className="pressable min-h-9 shrink-0 px-2 text-xs text-muted"
+                        >
+                          Drop
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {chosen < BIG || !isToday ? (
+              <Sheet
+                title={
+                  isToday
+                    ? "Pick today's work"
+                    : `Finished on ${formatDay(today)}`
+                }
+                triggerClassName={`pressable block w-full text-left ${chosen > 0 ? "mt-3" : ""}`}
+                triggerLabel={
+                  isToday
+                    ? "Pick today's work"
+                    : "Mark something finished that day"
+                }
+                trigger={
+                  isToday ? (
+                    // The empty slots are the button: three is the shape of the
+                    // day, and what is not yet chosen is visibly missing.
+                    <span className="block space-y-2">
+                      {Array.from({ length: BIG - chosen }, (_, index) => (
+                        <span
+                          key={index}
+                          className="flex min-h-14 items-center gap-3.5 rounded-3xl border border-dashed border-border px-4 text-muted"
+                        >
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[0.7rem] border-[2.5px] border-dashed border-calm/50 font-display text-sm font-bold text-calm">
+                            {chosen + index + 1}
+                          </span>
+                          <span className="text-[15px] font-medium">
+                            {index === 0
+                              ? "Pick what moves a goal today"
+                              : "Open"}
+                          </span>
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="flex min-h-13 items-center justify-center rounded-3xl border border-dashed border-border text-sm font-medium text-muted">
+                      Mark something you finished that day
+                    </span>
+                  )
+                }
+              >
+                {picker.length === 0 ? (
+                  <p className="pb-4 text-sm text-muted text-pretty">
+                    Nothing is in focus yet. Put a goal on Vision and its next
+                    step shows up here.
+                  </p>
+                ) : (
+                  <ul className="space-y-5 pb-2">
+                    {picker.map((goal) => (
+                      <li key={goal.id}>
+                        <p className="mb-1.5 flex items-center gap-2 px-1 text-[13px] font-semibold text-muted">
+                          <span
+                            aria-hidden
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{
+                              background: categoryColor(goal.categorySlot),
+                            }}
+                          />
+                          <span className="min-w-0 truncate">{goal.title}</span>
+                        </p>
+                        <div className="divide-y divide-hairline overflow-hidden rounded-3xl bg-surface">
+                          {goal.steps.map((step) => {
+                            const clock = step.target_on
+                              ? dueLabel(step.target_on, actualToday)
+                              : null;
+                            return (
+                              <form
+                                key={step.id}
+                                // On today this is a commitment; on a day already
+                                // gone it can only be a record of what happened,
+                                // so it finishes the step dated to that day.
+                                action={
+                                  isToday
+                                    ? planForDay.bind(null, step.id, today)
+                                    : completeGoalOn.bind(null, step.id, today)
+                                }
+                              >
+                                <button
+                                  type="submit"
+                                  data-sheet-close={
+                                    chosen + 1 >= BIG && isToday
+                                      ? ""
+                                      : undefined
+                                  }
+                                  className="pressable flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left"
+                                >
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block text-[16px] font-medium leading-snug text-pretty">
+                                      {step.title}
+                                    </span>
+                                    {clock ? (
+                                      <span
+                                        className={`mt-0.5 block text-[13px] ${clock.overdue ? "text-danger" : "text-muted"}`}
+                                      >
+                                        {clock.label}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                  <span className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg">
+                                    {isToday ? "Pick" : "Did it"}
+                                  </span>
+                                </button>
+                              </form>
+                            );
+                          })}
+                          {isToday ? (
+                            // A goal with nothing to pick is asked for its next
+                            // step right here, and that step arrives picked.
+                            <form
+                              action={createGoal}
+                              className="flex items-center gap-2 p-2"
+                            >
+                              <input type="hidden" name="tier" value="micro" />
+                              <input
+                                type="hidden"
+                                name="parent_id"
+                                value={goal.id}
+                              />
+                              <input
+                                type="hidden"
+                                name="planned_on"
+                                value={today}
+                              />
+                              <input
+                                name="title"
+                                required
+                                enterKeyHint="done"
+                                placeholder={
+                                  goal.steps.length === 0
+                                    ? "What's the first step?"
+                                    : "Or write a new step"
+                                }
+                                aria-label={`New step for ${goal.title}`}
+                                className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+                              />
+                              <button
+                                type="submit"
+                                aria-label="Add and pick"
+                                className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  className="h-5 w-5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.6"
+                                  strokeLinecap="round"
+                                  aria-hidden
+                                >
+                                  <path d="M12 5v14M5 12h14" />
+                                </svg>
+                              </button>
+                            </form>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Sheet>
+            ) : null}
+          </Section>
+        }
       >
         <form action={createGoal} className="flex items-center gap-2 p-2.5">
           <input type="hidden" name="tier" value="atomic" />
@@ -175,7 +414,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             name="title"
             required
             enterKeyHint="done"
-            placeholder={isToday ? "Did something else? Log it" : "Log something from that day"}
+            placeholder={
+              isToday
+                ? "Did something else? Log it"
+                : "Log something from that day"
+            }
             aria-label="Log something you did"
             className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />
@@ -184,117 +427,20 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             aria-label="Log it"
             className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.6"
+              strokeLinecap="round"
+              aria-hidden
+            >
               <path d="M12 5v14M5 12h14" />
             </svg>
           </button>
         </form>
       </DayPanel>
-
-      <Section
-        title="Big 3"
-        aside={chosen === 0 ? undefined : `${closed.length}/${chosen}`}
-      >
-        {chosen > 0 ? (
-          <ul className="card divide-y divide-hairline overflow-hidden">
-            {committed.map((goal) => (
-              <WorkRow key={goal.id} goal={goal} today={actualToday} on={today} isToday={isToday} />
-            ))}
-            {closed.map((goal) => (
-              <WorkRow key={goal.id} goal={goal} today={actualToday} on={today} isToday={isToday} done />
-            ))}
-          </ul>
-        ) : null}
-
-        {isToday && carried.length > 0 ? (
-          <div className="card mt-3 px-4 py-3.5">
-            <p className="text-sm font-medium text-pretty">
-              {carried.length} picked earlier, still open. Decide again.
-            </p>
-            <ul className="mt-2 space-y-1.5">
-              {carried.map((goal) => (
-                <li key={goal.id} className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 text-sm text-pretty">{goal.title}</span>
-                  <form action={planForDay.bind(null, goal.id, today)}>
-                    <button type="submit" className="pressable min-h-9 shrink-0 rounded-full bg-accent-soft px-3.5 text-xs font-semibold text-accent">
-                      Today
-                    </button>
-                  </form>
-                  <form action={unplanGoal.bind(null, goal.id)}>
-                    <button type="submit" className="pressable min-h-9 shrink-0 px-2 text-xs text-muted">
-                      Drop
-                    </button>
-                  </form>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-
-        {chosen < BIG || !isToday ? (
-          <details open={chosen === 0 && isToday} className="group mt-3">
-            <summary className="pressable flex min-h-13 cursor-pointer list-none items-center justify-center gap-2 rounded-3xl border border-dashed border-border text-sm font-medium text-muted">
-              <svg viewBox="0 0 24 24" className="h-4 w-4 transition-transform group-open:rotate-45" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-                <path d="M12 5v14M5 12h14" />
-              </svg>
-              {isToday
-                ? chosen === 0
-                  ? "Pick what moves a goal today"
-                  : `Pick ${BIG - chosen} more`
-                : "Mark something you finished that day"}
-            </summary>
-            <div className="mt-3 space-y-4">
-              {candidates.length === 0 ? (
-                <p className="px-1 text-sm text-muted text-pretty">
-                  Nothing to pick yet. Give a goal on Vision its next step and it shows up here.
-                </p>
-              ) : (
-                candidates.map((group) => (
-                  <div key={group.key}>
-                    <h3 className={`eyebrow mb-1.5 px-1 ${group.key === "overdue" ? "!text-danger" : ""}`}>
-                      {group.label}
-                    </h3>
-                    <ul className="card divide-y divide-hairline overflow-hidden">
-                      {group.goals.map((goal) => (
-                        <li key={goal.id} className="flex items-center gap-3 px-4 py-2.5">
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-medium leading-snug text-pretty">
-                              {goal.title}
-                            </span>
-                            <Meta goal={goal} today={actualToday} />
-                          </span>
-                          {/* On today this is a commitment; on a day already
-                              gone it can only be a record of what happened,
-                              so it finishes the goal dated to that day. */}
-                          <form
-                            action={
-                              isToday
-                                ? planForDay.bind(null, goal.id, today)
-                                : completeGoalOn.bind(null, goal.id, today)
-                            }
-                          >
-                            <button
-                              type="submit"
-                              aria-label={
-                                isToday
-                                  ? `Pick ${goal.title} for today`
-                                  : `Mark ${goal.title} finished on ${formatDay(today)}`
-                              }
-                              className="pressable min-h-9 shrink-0 rounded-full bg-accent px-4 text-xs font-semibold text-accent-fg"
-                            >
-                              {isToday ? "Pick" : "Did it"}
-                            </button>
-                          </form>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))
-              )}
-            </div>
-          </details>
-        ) : null}
-      </Section>
 
       {strava.connectedOn ? (
         <StravaStrip
@@ -343,13 +489,23 @@ function WorkRow({
             }`}
           >
             {done ? (
-              <svg viewBox="0 0 24 24" className="animate-pop h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round">
+              <svg
+                viewBox="0 0 24 24"
+                className="animate-pop h-[18px] w-[18px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
                 <path d="M5 12.5l4.5 4.5L19 7.5" />
               </svg>
             ) : null}
           </span>
           <span className="min-w-0 flex-1">
-            <span className={`block text-[17px] font-medium leading-snug text-pretty ${done ? "text-muted line-through" : ""}`}>
+            <span
+              className={`block text-[17px] font-medium leading-snug text-pretty ${done ? "text-muted line-through" : ""}`}
+            >
               {goal.title}
             </span>
             <Meta goal={goal} today={today} />
@@ -363,7 +519,15 @@ function WorkRow({
             aria-label={`Put ${goal.title} back`}
             className="pressable grid w-11 shrink-0 place-items-center text-muted/60"
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden
+            >
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>
@@ -374,7 +538,7 @@ function WorkRow({
 }
 
 function Meta({ goal, today }: { goal: Labelled; today: string }) {
-  const clock = goal.target_on ? countdown(goal.target_on, today) : null;
+  const clock = goal.target_on ? dueLabel(goal.target_on, today) : null;
   if (!goal.categoryName && !clock) return null;
 
   return (
@@ -389,7 +553,11 @@ function Meta({ goal, today }: { goal: Labelled; today: string }) {
           {goal.categoryName}
         </span>
       ) : null}
-      {clock ? <span className={clock.overdue ? "text-danger" : ""}>{clock.label}</span> : null}
+      {clock ? (
+        <span className={clock.overdue ? "text-danger" : ""}>
+          {clock.label}
+        </span>
+      ) : null}
     </span>
   );
 }

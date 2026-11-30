@@ -320,6 +320,14 @@ export type Labelled = GoalRow & { categoryName: string | null; categorySlot: nu
 
 export type Horizon = { key: string; label: string; goals: Labelled[] };
 
+export type PickerGoal = {
+  id: string;
+  title: string;
+  categoryName: string | null;
+  categorySlot: number | null;
+  steps: Labelled[];
+};
+
 export type TodayBoard = {
   /** The day on screen — today unless you have stepped back to fill one in. */
   today: string;
@@ -340,6 +348,11 @@ export type TodayBoard = {
   carried: Labelled[];
   /** Candidates to pull onto today, grouped by why they are worth considering. */
   candidates: Horizon[];
+  /**
+   * The picker: every goal in focus with its open next steps. A goal with no
+   * steps is still listed — an empty list is the prompt to write the first.
+   */
+  picker: PickerGoal[];
   /** Step three: what actually moved today, habits included. */
   movedToday: { id: string; title: string; kind: "goal" | "habit" }[];
 };
@@ -420,12 +433,30 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
   const atomic = atomicAll.filter((goal) => goal.one_off_on === null);
   const oneOffs = atomicAll.filter((goal) => goal.one_off_on === today);
 
+  /** The macro goal a step ladders up to, if it can be found. */
+  function rootOf(goal: GoalRow): GoalRow | undefined {
+    let cursor: GoalRow | undefined = goal;
+    for (let depth = 0; cursor && depth < 8; depth++) {
+      if (cursor.tier === "macro") return cursor;
+      cursor = cursor.parent_id ? byId.get(cursor.parent_id) : undefined;
+    }
+    return undefined;
+  }
+
   // Only micro and mini goals are day-sized. A macro goal is the thing they
   // ladder up to, so it is never something you "do today".
+  //
+  // A step is only offered while its goal is in focus. Archived macros are
+  // not loaded at all, so a step whose root cannot be found belongs to a goal
+  // that was dropped — and dropping a goal should stop it asking for work.
   const workable = goals
     .filter(
       (goal) => goal.status === "active" && (goal.tier === "micro" || goal.tier === "mini"),
     )
+    .filter((goal) => {
+      const root = rootOf(goal);
+      return root !== undefined && root.status === "active" && root.stage === "focus";
+    })
     .map(label);
 
   const committed = workable.filter((goal) => goal.planned_on === today).sort(byTargetDate);
@@ -476,6 +507,34 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     },
   ].filter((group) => group.goals.length > 0);
 
+  const stepsByGoal = new Map<string, Labelled[]>();
+  for (const step of [...overdue, ...dueThisWeek, ...nextActions]) {
+    const root = rootOf(step);
+    if (!root) continue;
+    const list = stepsByGoal.get(root.id) ?? [];
+    if (!list.some((entry) => entry.id === step.id)) list.push(step);
+    stepsByGoal.set(root.id, list);
+  }
+  const picker: PickerGoal[] = goals
+    .filter((goal) => goal.tier === "macro" && goal.status === "active" && goal.stage === "focus")
+    .map((goal) => {
+      const labelled = label(goal);
+      return {
+        id: goal.id,
+        title: goal.title,
+        categoryName: labelled.categoryName,
+        categorySlot: labelled.categorySlot,
+        steps: (stepsByGoal.get(goal.id) ?? []).sort(byTargetDate),
+      };
+    })
+    // Goals with something due lead; goals with nothing to pick trail, since
+    // those need writing rather than choosing.
+    .sort(
+      (a, b) =>
+        Number(b.steps.length > 0) - Number(a.steps.length > 0) ||
+        (a.steps[0]?.target_on ?? "9999").localeCompare(b.steps[0]?.target_on ?? "9999"),
+    );
+
   const finishedToday = goals
     .filter((goal) => goal.completed_at && localDateOf(goal.completed_at, timeZone) === today)
     .map((goal) => ({ id: goal.id, title: goal.title, kind: "goal" as const }));
@@ -496,6 +555,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
     closed,
     carried,
     candidates,
+    picker,
     movedToday: [...finishedToday, ...loggedToday],
   };
 }
