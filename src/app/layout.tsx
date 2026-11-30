@@ -23,7 +23,7 @@ const display = Outfit({
 
 export const metadata: Metadata = {
   title: "Vision Board",
-  description: "A functional vision board — outcomes, evidence, and the next action.",
+  description: "Your vision, the next step toward it, and the floor that holds on a bad day.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

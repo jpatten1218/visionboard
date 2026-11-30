@@ -438,3 +438,24 @@ Pham & Taylor again on what a vision image is for, and the UI report's
   colour was measured: the dark theme already passed; five light-theme
   colours were below 4.5:1 and are darkened so all of them clear AA. Light
   mode was reviewed screen by screen. (U8, U10)
+
+### Loop 16 — smaller goals, fewer round trips, a home-screen app
+
+Research this loop: Acuff's Finish ("cut the goal in half, or double the
+timeline" — his own survey found halved goals were finished far more often),
+the iOS notes on installed web apps (white status-bar glyphs with
+`black-translucent`; the manifest as the app's identity), and the request
+path of the Today screen.
+
+- **Effectiveness — "Or make it smaller."** A quiet goal had two answers:
+  still on, or shelve. The third is often the true one — the goal is right
+  and too big — so the prompt now offers to rewrite it at half the size or
+  with a new date, in one sheet. (E4)
+- **Simplicity — the same read, once.** Life areas, the board, the journal
+  and goal titles were each fetched several times per screen by different
+  components. They are cached for the length of a request, which takes Today
+  from roughly two dozen round trips to about fifteen. (S10)
+- **UI — it looks like an app on the home screen.** A new icon — the three
+  rings — with regenerated PNGs; manifest shortcuts to Today, Vision, Wins
+  and the weekly review; and a dark band the height of the status bar so the
+  clock and battery stay readable on the light theme. (U4, U9)

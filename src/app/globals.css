@@ -160,6 +160,20 @@ body {
   font-feature-settings: "cv11", "ss01";
 }
 
+/* Installed to the home screen, iOS draws the clock and battery in white over
+   the page. On the dark theme that is fine; on the light one they vanish. A
+   band the height of the status bar — zero in a browser tab, where there is
+   no inset — keeps them on a dark ground in both. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+  background: #09090d;
+  z-index: 60;
+  pointer-events: none;
+}
+
 /* iOS zooms the viewport when a focused field is under 16px. */
 input,
 textarea,

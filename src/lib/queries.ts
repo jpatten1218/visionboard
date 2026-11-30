@@ -1,13 +1,8 @@
 import "server-only";
 
-import {
-  daysBetween,
-  localDateOf,
-  recentDays,
-  todayIn,
-  weekEndOf,
-  weekStartOf,
-} from "@/lib/dates";
+import { cache } from "react";
+
+import { daysBetween, localDateOf, recentDays, todayIn, weekEndOf, weekStartOf } from "@/lib/dates";
 import { isDueOn, type Schedule, type Trackable } from "@/lib/habits";
 import { getStravaAccount, stravaConfigured } from "@/lib/strava";
 import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS, STATUS_ORDER } from "@/lib/programs";
@@ -75,16 +70,17 @@ async function signImages(paths: string[]): Promise<Map<string, string>> {
   return new Map(pairs);
 }
 
-export async function getCategories(): Promise<CategoryRow[]> {
+/**
+ * Read by the layout, by most screens, and by several other queries on the
+ * same screen — so it is cached for the length of one request and fetched
+ * once however many callers there are.
+ */
+export const getCategories = cache(async function getCategories(): Promise<CategoryRow[]> {
   const db = supabaseAdmin();
-  const { data, error } = await db
-    .from("categories")
-    .select("*")
-    .order("sort_order")
-    .order("name");
+  const { data, error } = await db.from("categories").select("*").order("sort_order").order("name");
   fail("Loading categories", error);
   return (data ?? []) as CategoryRow[];
-}
+});
 
 function fail(context: string, error: { message: string } | null): never | void {
   if (error) throw new Error(`${context}: ${error.message}`);
@@ -107,7 +103,7 @@ function byTargetDate<T extends Pick<GoalRow, "target_on" | "sort_order" | "crea
 }
 
 /** Macro goals with their micro and mini goals nested underneath. */
-export async function getPyramid(timeZone: string): Promise<GoalNode[]> {
+export const getPyramid = cache(async function getPyramid(timeZone: string): Promise<GoalNode[]> {
   const db = supabaseAdmin();
   const [goalsResult, categories] = await Promise.all([
     db
@@ -126,7 +122,11 @@ export async function getPyramid(timeZone: string): Promise<GoalNode[]> {
   const byId = new Map<string, GoalNode>(
     rows.map((row) => [
       row.id,
-      { ...row, children: [], category: row.category_id ? categoryById.get(row.category_id) ?? null : null },
+      {
+        ...row,
+        children: [],
+        category: row.category_id ? (categoryById.get(row.category_id) ?? null) : null,
+      },
     ]),
   );
   const roots: GoalNode[] = [];
@@ -152,9 +152,7 @@ export async function getPyramid(timeZone: string): Promise<GoalNode[]> {
   for (const macro of roots) {
     // Movement means something under the goal actually got finished. Falling
     // back to when it was written stops a brand-new goal reading as stalled.
-    const finishes = [
-      ...macro.children.flatMap((micro) => [micro, ...micro.children]),
-    ]
+    const finishes = [...macro.children.flatMap((micro) => [micro, ...micro.children])]
       .map((child) => child.completed_at)
       .filter((value): value is string => Boolean(value))
       .map((value) => localDateOf(value, timeZone));
@@ -169,19 +167,19 @@ export async function getPyramid(timeZone: string): Promise<GoalNode[]> {
 
     macro.lastMovedOn = lastMovedOn;
     macro.stalledDays = idleDays > STALLED_AFTER_DAYS ? idleDays : null;
-    macro.imageUrl = macro.image_path ? signed.get(macro.image_path) ?? null : null;
-    macro.blockedByTitle = macro.blocked_by ? titleById.get(macro.blocked_by) ?? null : null;
+    macro.imageUrl = macro.image_path ? (signed.get(macro.image_path) ?? null) : null;
+    macro.blockedByTitle = macro.blocked_by ? (titleById.get(macro.blocked_by) ?? null) : null;
   }
 
   // Grouped by category so swiping across the board moves through one area of
   // life at a time. Uncategorised macros trail the end.
   const rank = new Map(categories.map((category, index) => [category.id, index]));
   return roots.sort((a, b) => {
-    const aRank = a.category_id ? rank.get(a.category_id) ?? Infinity : Infinity;
-    const bRank = b.category_id ? rank.get(b.category_id) ?? Infinity : Infinity;
+    const aRank = a.category_id ? (rank.get(a.category_id) ?? Infinity) : Infinity;
+    const bRank = b.category_id ? (rank.get(b.category_id) ?? Infinity) : Infinity;
     return aRank - bRank || a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at);
   });
-}
+});
 
 /**
  * Macro goals that aren't on the board: waiting to be triaged, shelved, or
@@ -218,7 +216,9 @@ export async function getMacroStages(): Promise<Omit<MacroStages, "focus">> {
 }
 
 /** Every macro goal that could be named as a prerequisite for another. */
-export async function getMacroTitles(): Promise<Pick<GoalRow, "id" | "title" | "stage">[]> {
+export const getMacroTitles = cache(async function getMacroTitles(): Promise<
+  Pick<GoalRow, "id" | "title" | "stage">[]
+> {
   const db = supabaseAdmin();
   const { data, error } = await db
     .from("goals")
@@ -228,7 +228,7 @@ export async function getMacroTitles(): Promise<Pick<GoalRow, "id" | "title" | "
     .order("title");
   fail("Loading goal titles", error);
   return (data ?? []) as Pick<GoalRow, "id" | "title" | "stage">[];
-}
+});
 
 /** One macro goal with its micro goals and their minis, for the detail screen. */
 export async function getMacroGoal(id: string, timeZone: string): Promise<GoalNode | null> {
@@ -259,7 +259,10 @@ export async function getMacroGoal(id: string, timeZone: string): Promise<GoalNo
     ? await db
         .from("goals")
         .select("*")
-        .in("parent_id", micros.map((micro) => micro.id))
+        .in(
+          "parent_id",
+          micros.map((micro) => micro.id),
+        )
         .neq("status", "archived")
         .order("sort_order")
         .order("created_at")
@@ -267,7 +270,7 @@ export async function getMacroGoal(id: string, timeZone: string): Promise<GoalNo
   fail("Loading mini goals", miniError);
 
   const category = macro.category_id
-    ? categories.find((entry) => entry.id === macro.category_id) ?? null
+    ? (categories.find((entry) => entry.id === macro.category_id) ?? null)
     : null;
   const signed = await signImages([macro.image_path ?? ""]);
 
@@ -289,7 +292,7 @@ export async function getMacroGoal(id: string, timeZone: string): Promise<GoalNo
     ...macro,
     category,
     blockedByTitle: blocker?.title ?? null,
-    imageUrl: macro.image_path ? signed.get(macro.image_path) ?? null : null,
+    imageUrl: macro.image_path ? (signed.get(macro.image_path) ?? null) : null,
     lastMovedOn,
     stalledDays: idleDays > STALLED_AFTER_DAYS ? idleDays : null,
     children: micros.map((micro) => ({
@@ -426,8 +429,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
         doneToday: done.has(today),
         streak: streakEndingAt(done, actualToday),
         // Only a miss if it existed to be missed.
-        missedYesterday:
-          localDateOf(goal.created_at, timeZone) < yesterday && !done.has(yesterday),
+        missedYesterday: localDateOf(goal.created_at, timeZone) < yesterday && !done.has(yesterday),
       };
     });
   // A one-off belongs to the day it was written and no other. Yesterday's is
@@ -453,9 +455,7 @@ export async function getToday(timeZone: string, on?: string): Promise<TodayBoar
   // not loaded at all, so a step whose root cannot be found belongs to a goal
   // that was dropped — and dropping a goal should stop it asking for work.
   const workable = goals
-    .filter(
-      (goal) => goal.status === "active" && (goal.tier === "micro" || goal.tier === "mini"),
-    )
+    .filter((goal) => goal.status === "active" && (goal.tier === "micro" || goal.tier === "mini"))
     .filter((goal) => {
       const root = rootOf(goal);
       return root !== undefined && root.status === "active" && root.stage === "focus";
@@ -621,11 +621,7 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
       .select("*, goals(title, tier)")
       .order("completed_on", { ascending: false })
       .limit(limit),
-    db
-      .from("evidence_entries")
-      .select("*")
-      .order("happened_on", { ascending: false })
-      .limit(limit),
+    db.from("evidence_entries").select("*").order("happened_on", { ascending: false }).limit(limit),
     // Just enough of every goal to walk a micro or mini up to the macro that
     // carries the category.
     db.from("goals").select("id, parent_id, category_id"),
@@ -642,11 +638,11 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
 
   const byCategoryId = new Map(categories.map((category) => [category.id, category]));
   type GraphRow = { id: string; parent_id: string | null; category_id: string | null };
-  const graph = new Map(
-    ((allGoalsResult.data ?? []) as GraphRow[]).map((row) => [row.id, row]),
-  );
+  const graph = new Map(((allGoalsResult.data ?? []) as GraphRow[]).map((row) => [row.id, row]));
 
-  function labelFor(categoryId: string | null): Pick<EvidenceEntry, "categoryName" | "categorySlot"> {
+  function labelFor(
+    categoryId: string | null,
+  ): Pick<EvidenceEntry, "categoryName" | "categorySlot"> {
     const category = categoryId ? byCategoryId.get(categoryId) : undefined;
     return {
       categoryName: category?.name ?? null,
@@ -681,7 +677,7 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     note: goal.detail,
     ...categoryOfGoal(goal.id),
     kind: "finished",
-    imageUrl: goal.completion_image_path ? signed.get(goal.completion_image_path) ?? null : null,
+    imageUrl: goal.completion_image_path ? (signed.get(goal.completion_image_path) ?? null) : null,
     photoTarget: { target: "goal", id: goal.id },
   }));
 
@@ -712,7 +708,7 @@ export async function getEvidence(timeZone: string, limit = 200): Promise<Eviden
     note: entry.note,
     ...labelFor(entry.category_id),
     kind: "added",
-    imageUrl: entry.image_path ? signed.get(entry.image_path) ?? null : null,
+    imageUrl: entry.image_path ? (signed.get(entry.image_path) ?? null) : null,
     photoTarget: { target: "entry", id: entry.id },
   }));
 
@@ -802,7 +798,11 @@ export async function getWeek(timeZone: string): Promise<WeekSummary> {
       // add opportunities the week never actually asked for.
       .is("one_off_on", null)
       .order("sort_order"),
-    db.from("goal_completions").select("*").gte("completed_on", weekStart).lte("completed_on", today),
+    db
+      .from("goal_completions")
+      .select("*")
+      .gte("completed_on", weekStart)
+      .lte("completed_on", today),
     db.from("weekly_reviews").select("*").eq("week_start", weekStart).maybeSingle(),
   ]);
   fail("Loading weekly goals", goalsResult.error);
@@ -893,7 +893,7 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
     const lastEngagedOn = mine[0]?.engaged_on ?? null;
     return {
       ...program,
-      goalTitle: program.goal_id ? goalTitles.get(program.goal_id) ?? null : null,
+      goalTitle: program.goal_id ? (goalTitles.get(program.goal_id) ?? null) : null,
       lastEngagedOn,
       idleDays: lastEngagedOn ? daysBetween(lastEngagedOn, today) : null,
       engagements: mine.length,
@@ -903,7 +903,8 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
   const live = programs.filter((program) => program.status === "active");
   // Never-engaged counts as idle: it is the worst case, not an exception.
   const isIdle = (program: ProgramView) =>
-    program.status === "active" && (program.idleDays === null || program.idleDays >= IDLE_AFTER_DAYS);
+    program.status === "active" &&
+    (program.idleDays === null || program.idleDays >= IDLE_AFTER_DAYS);
 
   const soon = programs.filter(
     (program) =>
@@ -935,10 +936,7 @@ export async function getPrograms(timeZone: string): Promise<ProgramBoard> {
     idleInvested: cost(programs.filter(isIdle)),
     activeCount: live.length,
     idleCount: programs.filter(isIdle).length,
-    monthlyCommitments: live.reduce(
-      (sum, program) => sum + CADENCE_PER_MONTH[program.cadence],
-      0,
-    ),
+    monthlyCommitments: live.reduce((sum, program) => sum + CADENCE_PER_MONTH[program.cadence], 0),
     endingSoon: soon.sort((a, b) => (a.ends_on ?? "").localeCompare(b.ends_on ?? "")),
   };
 }
@@ -1098,7 +1096,7 @@ export async function getHabits(
       ...habit,
       categoryName: category?.name ?? null,
       categorySlot: category?.color_slot ?? null,
-      goalTitle: habit.goal_id ? goalTitles.get(habit.goal_id) ?? null : null,
+      goalTitle: habit.goal_id ? (goalTitles.get(habit.goal_id) ?? null) : null,
       todayCount: todayLog?.count ?? 0,
       doneToday: (todayLog?.count ?? 0) >= habit.target_per_day,
       dueToday: isDueOn(habit, today),
@@ -1257,14 +1255,9 @@ export function summariseEvidence(entries: EvidenceEntry[], today: string): Evid
     reel,
     // Deterministic per day rather than random per render, so it does not
     // shuffle under you every time the page revalidates.
-    resurfaced:
-      pool.length === 0
-        ? null
-        : pool[Math.abs(hashOf(today)) % pool.length],
+    resurfaced: pool.length === 0 ? null : pool[Math.abs(hashOf(today)) % pool.length],
     ribbon: days.map((day) => ({ day, count: perDay.get(day) ?? 0 })),
-    withPhotos: entries
-      .filter((entry) => entry.imageUrl)
-      .sort((a, b) => b.on.localeCompare(a.on)),
+    withPhotos: entries.filter((entry) => entry.imageUrl).sort((a, b) => b.on.localeCompare(a.on)),
   };
 }
 
@@ -1332,14 +1325,14 @@ export async function getStravaDay(day: string): Promise<StravaActivityRow[]> {
   return (data ?? []) as StravaActivityRow[];
 }
 
-export async function getJournal(): Promise<Map<string, string>> {
+export const getJournal = cache(async function getJournal(): Promise<Map<string, string>> {
   const db = supabaseAdmin();
   const { data, error } = await db.from("journal_entries").select("*");
   fail("Loading journal entries", error);
   return new Map(
     ((data ?? []) as JournalEntryRow[]).map((row) => [row.prompt_key, row.response ?? ""]),
   );
-}
+});
 
 export async function getReadingList(): Promise<ReadingListRow[]> {
   const db = supabaseAdmin();

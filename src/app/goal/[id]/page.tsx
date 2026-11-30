@@ -307,6 +307,28 @@ function QuietPrompt({ macro }: { macro: GoalNode }) {
           </button>
         </form>
       </div>
+      {/* The third answer, and often the right one: the goal is fine, it is
+          just too big. Halve it or give it twice the time. */}
+      <Sheet
+        title="Make it smaller"
+        triggerClassName="pressable mt-2 min-h-11 w-full text-[15px] font-medium text-accent"
+        trigger="Or make it smaller"
+      >
+        <p className="mb-4 text-[15px] text-muted text-pretty">
+          A goal cut in half and finished beats a goal left whole and abandoned. Rewrite it at half
+          the size, or give it twice the time.
+        </p>
+        <form action={updateGoal} className="space-y-3 pb-2">
+          <input type="hidden" name="id" value={macro.id} />
+          <input type="hidden" name="category_id" value={macro.category_id ?? ""} />
+          <input type="hidden" name="detail" value={macro.detail ?? ""} />
+          <Field name="title" label="The smaller version" defaultValue={macro.title} required />
+          <DateField name="target_on" label="New target" defaultValue={macro.target_on ?? ""} />
+          <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+            Save the smaller goal
+          </button>
+        </form>
+      </Sheet>
     </section>
   );
 }

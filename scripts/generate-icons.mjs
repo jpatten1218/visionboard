@@ -17,7 +17,7 @@ const source = await readFile(join(publicDir, "icon.svg"));
 // inset to the 80% safe zone and the background is extended to the edges.
 const maskable = Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-     <rect width="512" height="512" fill="#0c0b0a"/>
+     <rect width="512" height="512" fill="#09090d"/>
      <g transform="translate(51.2 51.2) scale(0.8)">
        ${source.toString().replace(/<\?xml.*?\?>/, "").replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "")}
      </g>
@@ -36,7 +36,7 @@ await mkdir(publicDir, { recursive: true });
 for (const { name, size, input } of targets) {
   const png = await sharp(input, { density: 512 })
     .resize(size, size)
-    .flatten({ background: "#0c0b0a" })
+    .flatten({ background: "#09090d" })
     .png()
     .toBuffer();
   await writeFile(join(publicDir, name), png);

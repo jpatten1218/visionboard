@@ -1,22 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Vision Board">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1b1815" />
-      <stop offset="1" stop-color="#0c0b0a" />
-    </linearGradient>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f0a06a" />
-      <stop offset="1" stop-color="#b4552d" />
+      <stop offset="0" stop-color="#1d1d27" />
+      <stop offset="1" stop-color="#09090d" />
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)" />
-  <g fill="none" stroke="url(#mark)" stroke-width="20" stroke-linejoin="round">
-    <rect x="104" y="120" width="130" height="130" rx="18" />
-    <rect x="278" y="120" width="130" height="130" rx="18" />
-    <rect x="104" y="294" width="130" height="130" rx="18" />
+  <!-- The day's three rings: floor, Big 3, habits. -->
+  <g fill="none" stroke-width="34">
+    <circle cx="256" cy="256" r="150" stroke="#ff6b35" stroke-opacity="0.18" />
+    <circle cx="256" cy="256" r="150" stroke="#ff6b35" stroke-linecap="round" stroke-dasharray="735.1 942.5" transform="rotate(-90 256 256)" />
+    <circle cx="256" cy="256" r="106" stroke="#6ea2ff" stroke-opacity="0.18" />
+    <circle cx="256" cy="256" r="106" stroke="#6ea2ff" stroke-linecap="round" stroke-dasharray="412.9 666.0" transform="rotate(-90 256 256)" />
+    <circle cx="256" cy="256" r="62" stroke="#34d67b" stroke-opacity="0.18" />
+    <circle cx="256" cy="256" r="62" stroke="#34d67b" stroke-linecap="round" stroke-dasharray="350.6 389.6" transform="rotate(-90 256 256)" />
   </g>
-  <path
-    d="M343 294c6 34 29 57 63 63-34 6-57 29-63 63-6-34-29-57-63-63 34-6 57-29 63-63z"
-    fill="url(#mark)"
-  />
 </svg>
