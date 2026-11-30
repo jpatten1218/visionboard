@@ -58,6 +58,8 @@ export type WorkItem = {
   title: string;
   /** The goal this step moves — the reason it is on the list. */
   goal?: string | null;
+  /** Steps still open under that goal once this one is done. */
+  goalLeft?: number;
   /** Life area and due date, already phrased. */
   area: string | null;
   areaColor: string;
@@ -174,6 +176,14 @@ export function DayPanel({
       const asked = optimistic.filter((entry) => !entry.optional);
       const allDaily = asked.every(isDone) && asked.length > 0;
       const lastOne = work.done + 1 === work.total + (item.offer ? 1 : 0);
+      // A step finished is a win, and the win is the goal moving: say how
+      // far it has to go, by name.
+      const moved =
+        item.goal && item.goalLeft !== undefined
+          ? item.goalLeft === 0
+            ? `${item.goal}: that was its last step.`
+            : `${item.goal}: ${item.goalLeft} ${item.goalLeft === 1 ? "step" : "steps"} to go.`
+          : "That moved a goal. It's on the stack.";
       if (lastOne && allDaily) {
         celebrate({
           size: "burst",
@@ -184,7 +194,7 @@ export function DayPanel({
         celebrate({
           size: "burst",
           title: "Today's work closed",
-          detail: "That moved a goal. It's on the stack.",
+          detail: moved,
         });
       } else if (work.done === 0 && optimistic.filter(isDone).length === 0) {
         celebrate({
@@ -192,6 +202,8 @@ export function DayPanel({
           title: runWithToday > 1 ? `Day ${runWithToday}` : "Day 1",
           detail: runWithToday > 1 ? "You showed up. The run moves on." : "A run starts here.",
         });
+      } else {
+        celebrate({ size: "note", title: "Win stacked", detail: moved });
       }
     }
     startTransition(async () => {

@@ -250,10 +250,14 @@ function ScoreCard({ week }: { week: WeekReview }) {
         })}
       </ul>
 
-      <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
+      <dl className="mt-4 flex gap-2 text-center">
         <Stat value={`${week.shownUp}/${week.days.length}`} label="days shown up" />
         <Stat value={`${week.closed}/${week.asked}`} label="daily items" />
-        <Stat value={String(week.winCount)} label="wins" />
+        {/* A zero is left out rather than shown: the row carries what there
+            is something to say about. */}
+        {week.winCount > 0 ? (
+          <Stat value={String(week.winCount)} label={week.winCount === 1 ? "win" : "wins"} />
+        ) : null}
       </dl>
     </section>
   );
@@ -438,7 +442,7 @@ function Answer({ label, value }: { label: string; value: string | null }) {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="rounded-2xl bg-surface-sunk px-2 py-2.5">
+    <div className="flex-1 rounded-2xl bg-surface-sunk px-2 py-2.5">
       <dd className="font-display text-xl font-bold tabular-nums">{value}</dd>
       <dt className="mt-0.5 text-2xs font-medium text-muted">{label}</dt>
     </div>

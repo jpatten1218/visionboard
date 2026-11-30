@@ -277,11 +277,12 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
 
   // Which goal each step belongs to, so a row can say what it is for.
   const goalOf = new Map(
-    focus.flatMap((goal) =>
-      goal.children
-        .flatMap((step) => [step, ...step.children])
-        .map((step) => [step.id, goal.title] as const),
-    ),
+    focus.flatMap((goal) => {
+      const steps = goal.children.flatMap((step) => [step, ...step.children]);
+      // Open steps under the goal: what is left once one more is done.
+      const open = goal.children.filter((step) => step.status === "active").length;
+      return steps.map((step) => [step.id, { title: goal.title, open }] as const);
+    }),
   );
 
   const showLog = closing || !isToday || wins.length > 0;
@@ -480,7 +481,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         ].map(({ goal, offer }) => ({
           id: goal.id,
           title: goal.title,
-          goal: goalOf.get(goal.id) ?? null,
+          goal: goalOf.get(goal.id)?.title ?? null,
+          goalLeft: Math.max(
+            0,
+            (goalOf.get(goal.id)?.open ?? 1) - (goal.status === "done" ? 0 : 1),
+          ),
           area: goal.categoryName,
           areaColor: categoryColor(goal.categorySlot),
           due: goal.target_on ? dueLabel(goal.target_on, actualToday) : null,

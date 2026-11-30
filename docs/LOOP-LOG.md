@@ -1515,3 +1515,25 @@ error they cannot act on).
 
 Verified: 157 end-to-end checks on a production build, including going
 offline and landing on the app's own page.
+
+### Loop 46 — a finished step says what it moved
+
+Research this loop: goal-gradient again — the pull rises when what is left
+is visible ("2 steps to go" does more than "done"); the progress principle
+(Amabile and Kramer: the most motivating event in a working day is visible
+progress on something that matters); and a visual pass over every screen
+in both themes after twenty loops of change.
+
+- **Effectiveness — a finished step names its goal and what is left.**
+  Ticking a Big 3 step now says "Win stacked — Plan the trips: 2 steps to
+  go", or "that was its last step" when it was. Finishing a step used to
+  say nothing unless it was the first or last tick of the day; it is the
+  one tap that moves a goal, and it now says how far. (E4, E8)
+- **Simplicity — a week's figures without the zero.** With wins now
+  meaning things finished, a quiet week showed "0 wins" in its summary. A
+  figure at zero is left out, here as everywhere else. (S7, S8)
+- **UI — a visual pass.** Every main screen was looked at again in both
+  themes after the changes since the last checkpoint; what it found is
+  fixed in this loop and the two before it. (U9)
+
+Verified: 158 end-to-end checks on a production build.
