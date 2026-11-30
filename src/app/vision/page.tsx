@@ -4,7 +4,12 @@ import { GoalCover, ProgressDial } from "@/components/goal-cover";
 import { NorthStar } from "@/components/north-star";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { dueLabel, getTimezone, todayIn } from "@/lib/dates";
-import { getJournal, getMacroStages, getPyramid, type GoalNode } from "@/lib/queries";
+import {
+  getJournal,
+  getMacroStages,
+  getPyramid,
+  type GoalNode,
+} from "@/lib/queries";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
 
 export default async function VisionPage() {
@@ -17,23 +22,13 @@ export default async function VisionPage() {
   const today = todayIn(timeZone);
 
   return (
-    <Screen
-      title="Vision"
-      action={
-        <Link
-          href="/dreams"
-          aria-label="New goal"
-          className="pressable grid h-11 w-11 place-items-center rounded-full bg-accent text-accent-fg"
-        >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </Link>
-      }
-    >
+    <Screen title="Vision">
       <NorthStar initial={journal.get(NORTH_STAR_KEY) ?? ""} />
 
-      <Section title="In focus" aside={macros.length > 0 ? `${macros.length}` : undefined}>
+      <Section
+        title="In focus"
+        aside={macros.length > 0 ? `${macros.length}` : undefined}
+      >
         {macros.length === 0 ? (
           <EmptyState
             title="Nothing in focus yet"
@@ -64,9 +59,16 @@ export default async function VisionPage() {
         <span
           aria-hidden
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
-          style={{ background: "linear-gradient(135deg, var(--cat-7), var(--cat-7-b))" }}
+          style={{
+            background: "linear-gradient(135deg, var(--cat-7), var(--cat-7-b))",
+          }}
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="currentColor"
+            aria-hidden
+          >
             <path d="M12 2c.5 4.500 2.900 7 7.500 8-4.600 1-7 3.500-7.500 8-.500-4.500-2.900-7-7.500-8 4.600-1 7-3.500 7.500-8z" />
           </svg>
         </span>
@@ -77,13 +79,24 @@ export default async function VisionPage() {
               ? "Capture what else you want"
               : [
                   dreams.length > 0 ? `${dreams.length} to weigh` : null,
-                  shelved.length > 0 ? `${shelved.length} waiting their turn` : null,
+                  shelved.length > 0
+                    ? `${shelved.length} waiting their turn`
+                    : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
           </span>
         </span>
-        <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-muted" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4 shrink-0 text-muted"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
           <path d="M9 5l7 7-7 7" />
         </svg>
       </Link>
@@ -91,17 +104,30 @@ export default async function VisionPage() {
   );
 }
 
-function GoalCard({ macro, today, priority }: { macro: GoalNode; today: string; priority: boolean }) {
+function GoalCard({
+  macro,
+  today,
+  priority,
+}: {
+  macro: GoalNode;
+  today: string;
+  priority: boolean;
+}) {
   const total = macro.children.length;
   const done = macro.children.filter((step) => step.status === "done").length;
   // Soonest target first, so "next" is the step the calendar says is next.
   const next = macro.children
     .filter((step) => step.status === "active")
-    .sort((a, b) => (a.target_on ?? "9999").localeCompare(b.target_on ?? "9999"))[0];
+    .sort((a, b) =>
+      (a.target_on ?? "9999").localeCompare(b.target_on ?? "9999"),
+    )[0];
   const due = macro.target_on ? dueLabel(macro.target_on, today) : null;
 
   return (
-    <Link href={`/goal/${macro.id}`} className="card pressable block overflow-hidden">
+    <Link
+      href={`/goal/${macro.id}`}
+      className="card pressable block overflow-hidden"
+    >
       <GoalCover
         imageUrl={macro.imageUrl}
         slot={macro.category?.color_slot}
@@ -131,21 +157,33 @@ function GoalCard({ macro, today, priority }: { macro: GoalNode; today: string; 
           {next ? (
             <>
               <span className="eyebrow block">Next</span>
-              <span className="mt-0.5 block truncate text-[15px] font-medium">{next.title}</span>
+              <span className="mt-0.5 block truncate text-[15px] font-medium">
+                {next.title}
+              </span>
             </>
           ) : total > 0 ? (
-            <span className="text-[15px] font-medium text-good">Every step done — finish it or add one</span>
+            <span className="text-[15px] font-medium text-good">
+              Every step done — finish it or add one
+            </span>
           ) : (
             // Not a warning. A goal with no step is one sentence away from moving.
-            <span className="text-[15px] font-medium text-accent">Write the first step</span>
+            <span className="text-[15px] font-medium text-accent">
+              Write the first step
+            </span>
           )}
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1 text-[13px]">
           {due ? (
-            <span className={due.overdue ? "font-medium text-danger" : "text-muted"}>{due.label}</span>
+            <span
+              className={due.overdue ? "font-medium text-danger" : "text-muted"}
+            >
+              {due.label}
+            </span>
           ) : null}
           {macro.blockedByTitle ? (
-            <span className="max-w-36 truncate text-muted">After {macro.blockedByTitle}</span>
+            <span className="max-w-36 truncate text-muted">
+              After {macro.blockedByTitle}
+            </span>
           ) : macro.stalledDays ? (
             // Quiet, not "stalled": the goal page turns this into a decision
             // — recommit, shelve or drop — rather than a red mark to live with.

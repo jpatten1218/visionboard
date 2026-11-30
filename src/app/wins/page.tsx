@@ -1,16 +1,29 @@
-import { AddEvidenceForm } from "@/components/add-evidence-form";
 import { BreadthBar } from "@/components/momentum";
 import { PhotoView } from "@/components/photo-view";
 import { PhotoStrip } from "@/components/proof";
 import { ProofPhotoButton } from "@/components/proof-photo";
-import { Heatmap, LevelCard, Milestones, RunTiles } from "@/components/scoreboard";
+import {
+  Heatmap,
+  LevelCard,
+  Milestones,
+  RunTiles,
+} from "@/components/scoreboard";
 import { EmptyState, Screen, Section } from "@/components/screen";
-import { Sheet } from "@/components/sheet";
 import { deleteEvidenceEntry } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import { daysBetween, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
+import {
+  daysBetween,
+  formatDay,
+  getTimezone,
+  recentDays,
+  todayIn,
+} from "@/lib/dates";
 import { nextUp } from "@/lib/milestones";
-import { getCategories, getEvidence, summariseEvidence, type EvidenceEntry } from "@/lib/queries";
+import {
+  getEvidence,
+  summariseEvidence,
+  type EvidenceEntry,
+} from "@/lib/queries";
 import { getScoreboard } from "@/lib/scoreboard";
 
 /** How many recent wins are listed. The counts above are never capped. */
@@ -19,16 +32,17 @@ const LISTED = 40;
 export default async function WinsPage() {
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
-  const [entries, categories, board] = await Promise.all([
+  const [entries, board] = await Promise.all([
     getEvidence(timeZone, 400),
-    getCategories(),
     getScoreboard(timeZone),
   ]);
   const stats = summariseEvidence(entries, today);
 
   const last30 = new Set(recentDays(today, 30));
   const recent30 = entries.filter((entry) => last30.has(entry.on));
-  const areas = new Set(recent30.map((entry) => entry.categoryName ?? "Uncategorised")).size;
+  const areas = new Set(
+    recent30.map((entry) => entry.categoryName ?? "Uncategorised"),
+  ).size;
 
   // Newest first, bucketed by the day they happened.
   const byDay = new Map<string, EvidenceEntry[]>();
@@ -36,27 +50,18 @@ export default async function WinsPage() {
     byDay.set(entry.on, [...(byDay.get(entry.on) ?? []), entry]);
   }
 
-  const earned = board.milestones.filter((milestone) => milestone.earned).reverse();
+  const earned = board.milestones
+    .filter((milestone) => milestone.earned)
+    .reverse();
 
   return (
-    <Screen
-      title="Wins"
-      action={
-        <Sheet
-          title="Add a win"
-          triggerLabel="Add a win"
-          triggerClassName="pressable grid h-11 w-11 place-items-center rounded-full bg-accent text-accent-fg"
-          trigger={
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          }
-        >
-          <AddEvidenceForm categories={categories} today={today} />
-        </Sheet>
-      }
-    >
-      <LevelCard wins={board.wins} level={board.level} last30={board.last30} prior30={board.prior30} />
+    <Screen title="Wins">
+      <LevelCard
+        wins={board.wins}
+        level={board.level}
+        last30={board.last30}
+        prior30={board.prior30}
+      />
       <RunTiles momentum={board.momentum} />
 
       <Section title="Last 17 weeks">
@@ -101,7 +106,9 @@ export default async function WinsPage() {
           <div className="space-y-4">
             {[...byDay.entries()].map(([day, list]) => (
               <div key={day}>
-                <h3 className="eyebrow mb-1.5 px-1">{relativeDay(day, today)}</h3>
+                <h3 className="eyebrow mb-1.5 px-1">
+                  {relativeDay(day, today)}
+                </h3>
                 <ul className="card divide-y divide-hairline overflow-hidden">
                   {list.map((entry) => (
                     <WinRow key={entry.id} entry={entry} />
@@ -146,17 +153,31 @@ function WinRow({ entry }: { entry: EvidenceEntry }) {
         <span
           aria-hidden
           className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl"
-          style={{ background: `color-mix(in srgb, ${categoryColor(entry.categorySlot)} 18%, transparent)` }}
+          style={{
+            background: `color-mix(in srgb, ${categoryColor(entry.categorySlot)} 18%, transparent)`,
+          }}
         >
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke={categoryColor(entry.categorySlot)} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke={categoryColor(entry.categorySlot)}
+            strokeWidth="2.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] font-medium leading-snug text-pretty">{entry.title}</span>
+        <span className="block text-[16px] font-medium leading-snug text-pretty">
+          {entry.title}
+        </span>
         <span className="mt-0.5 block truncate text-[13px] text-muted">
-          {[KIND_LABEL[entry.kind], entry.categoryName, entry.note].filter(Boolean).join(" · ")}
+          {[KIND_LABEL[entry.kind], entry.categoryName, entry.note]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
       </span>
       {entry.photoTarget && !entry.imageUrl ? (
@@ -168,13 +189,26 @@ function WinRow({ entry }: { entry: EvidenceEntry }) {
         />
       ) : null}
       {entry.kind === "added" ? (
-        <form action={deleteEvidenceEntry.bind(null, entry.id.replace("added:", ""))}>
+        <form
+          action={deleteEvidenceEntry.bind(
+            null,
+            entry.id.replace("added:", ""),
+          )}
+        >
           <button
             type="submit"
             aria-label={`Remove ${entry.title}`}
             className="pressable -mr-2 grid h-11 w-9 place-items-center text-muted/60"
           >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+            <svg
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              aria-hidden
+            >
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
           </button>

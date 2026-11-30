@@ -26,6 +26,7 @@ import {
 import { getAvoidanceBoard } from "@/lib/queries";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
+import { NORTH_STAR_KEY } from "@/lib/workbook";
 
 const A_YEAR = 60 * 60 * 24 * 365;
 
@@ -105,8 +106,9 @@ export async function createGoal(formData: FormData) {
       category_id: text(formData.get("category_id")),
       target_on: targetOn,
       // A new macro goal is a dream until it has been evaluated. Capturing must
-      // be frictionless; committing must not be.
-      stage: tier === "macro" ? "dream" : "focus",
+      // be frictionless; committing must not be. The one exception is the
+      // very first goal, set up from the start-here guide, which says so.
+      stage: tier === "macro" && formData.get("stage") !== "focus" ? "dream" : "focus",
       detail: text(formData.get("detail")),
       floor: text(formData.get("floor")),
       ceiling: text(formData.get("ceiling")),
@@ -1048,6 +1050,11 @@ export async function saveJournalEntry(promptKey: string, response: string) {
     .upsert({ prompt_key: promptKey, response: response.trim() || null }, { onConflict: "owner_id,prompt_key" });
   assertOk("Saving the journal entry", error);
   refresh();
+}
+
+/** The identity statement, saved from a form rather than on blur. */
+export async function saveNorthStar(formData: FormData) {
+  await saveJournalEntry(NORTH_STAR_KEY, String(formData.get("north_star") ?? ""));
 }
 
 export async function saveWeeklyReview(formData: FormData) {

@@ -4,6 +4,7 @@ import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { GoalCover } from "@/components/goal-cover";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
+import { StartHere, setupDone, type Setup } from "@/components/start-here";
 import { StravaStrip } from "@/components/strava-strip";
 import { RunChip, WeekStrip } from "@/components/week-strip";
 import {
@@ -27,6 +28,7 @@ import { SLOT_LABEL } from "@/lib/habits";
 import { getMomentum, getWeekReview } from "@/lib/scoreboard";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
 import {
+  getCategories,
   getHabits,
   getJournal,
   getPyramid,
@@ -81,6 +83,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     week,
     journal,
     focus,
+    categories,
     strava,
     stravaDay,
   ] = await Promise.all([
@@ -90,6 +93,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     getWeekReview(timeZone),
     getJournal(),
     getPyramid(timeZone),
+    getCategories(),
     getStravaBoard(),
     getStravaDay(on),
   ]);
@@ -162,6 +166,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   ];
 
   const chosen = committed.length + closed.length;
+  // What a working board needs, each ticked by the thing itself existing.
+  const setup: Setup = {
+    northStar: Boolean(journal.get(NORTH_STAR_KEY)),
+    firstWin: momentum.daysBanked > 0,
+    goalInFocus: focus.length > 0,
+    firstStep: focus.some((goal) => goal.children.length > 0),
+    floor: atomic.length > 0,
+  };
+
   return (
     <Screen
       eyebrow={monthDay(today)}
@@ -171,6 +184,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
       action={<RunChip run={momentum.run} doneToday={momentum.doneToday} />}
     >
       <WeekStrip strip={momentum.strip} on={today} today={actualToday} />
+
+      {isToday && !setupDone(setup) ? (
+        <StartHere
+          setup={setup}
+          categories={categories}
+          focus={focus.map((goal) => ({ id: goal.id, title: goal.title }))}
+          today={actualToday}
+        />
+      ) : null}
 
       {/* An unmistakable marker that ticking things here does not touch
           today. Without it a checked box is ambiguous at a glance. */}

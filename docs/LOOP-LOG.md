@@ -368,3 +368,26 @@ Apple's guidance on one visual language across an app.
   They now use the same cards, type, buttons and colours as the rest, and
   alarms are amber rather than red. Four chart and list components no longer
   used are removed. (U1, S9)
+
+### Loop 13 — the first five minutes
+
+Research this loop: Acuff's Best Moments List and Hardy's Gap and the Gain
+(start from what already happened), Nunes & Drèze on endowed progress (real
+set-up steps count as the first progress — fake pre-filled progress does
+not), Goff's three questions, and how Duolingo and Finch get to a first win
+inside the first session.
+
+- **Effectiveness — "Start here": five asks, in order.** An empty board
+  opens on a guide instead of a blank page: name who you're becoming, stack a
+  win you already have, put one goal in focus, give it a first step, set a
+  floor with its cue and bad-day version. It starts in the past so the record
+  is never empty. Each step is ticked by the thing it creates existing —
+  nothing about the guide is stored — and the card is gone when all five are.
+  (E1, E8)
+- **Simplicity — no dead ends, one plus.** Every screen was checked against
+  an empty database; each empty state now says what to do first. The second
+  plus in the Vision and Wins headers is removed: the add button beside the
+  tab bar is the only one. (S3, S7)
+- **UI — a guide that looks like progress.** A progress bar, numbered steps
+  that turn green, one "Do it" at a time, and a locked step that waits for
+  the one before it. (U9)
