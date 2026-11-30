@@ -14,7 +14,7 @@ judged by, and what every improvement loop changed — is in
 | --- | --- |
 | **Today** | The daily loop. Three rings — Floor, Big 3, Habits — a strip of the last fourteen days, and one list to tick. Opens on a five-step guide when the board is empty, on "Welcome back" after time away, and on the weekly review when one is due. |
 | **Vision** | The board. The North Star, then the goals in focus as covers — photo or life-area gradient — each with its progress and next step. |
-| **Wins** | The record. Every win counted, the level that count has reached, the run, a 17-week heatmap, milestones, photos, and the recent list. |
+| **Wins** | The record, in four parts: wins, level and run; a 17-week heatmap; milestones as badges; and the record itself — photos, the year, and the list. |
 | **More** | The slow-moving parts: the evening reminder, weekly review, daily setup, compass, dream board, parked ideas, programs. |
 
 The plus beside the tab bar adds anything — a win, a step, a daily item, a
@@ -94,7 +94,9 @@ npm test
 
 One notification in the evening, and only when it would help: it is sent if
 today has not been counted yet or a weekly review is waiting, and not
-otherwise. To turn it on:
+otherwise. It names the smallest thing that would count, the words change
+from night to night, and after three quiet days it stops — one message goes
+on the following Monday, asking for less. To turn it on:
 
 1. Generate a key pair and set the two values as
    `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`:

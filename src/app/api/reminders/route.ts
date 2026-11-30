@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isValidTimezone } from "@/lib/dates";
+import { isValidTimezone, todayIn } from "@/lib/dates";
 import { pushConfigured, sendPush } from "@/lib/push";
 import { chooseReminder } from "@/lib/reminders";
 import { getMomentum, getWeekReview } from "@/lib/scoreboard";
@@ -26,6 +26,21 @@ export async function GET(request: NextRequest) {
   const { data, error } = await db.from("push_subscriptions").select("*");
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+  // The smallest thing that would count: the first floor item, in its
+  // bad-day version when it has one. A reminder that names it is an ask; one
+  // that doesn't is a nag.
+  const { data: first } = await db
+    .from("goals")
+    .select("title, floor")
+    .eq("tier", "atomic")
+    .eq("status", "active")
+    .is("one_off_on", null)
+    .order("sort_order")
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  const floor = first ? (first.floor ?? first.title) : null;
+
   let sent = 0;
   let quiet = 0;
   let removed = 0;
@@ -42,9 +57,11 @@ export async function GET(request: NextRequest) {
     }
 
     const reminder = chooseReminder({
+      today: todayIn(timeZone),
       doneToday: momentum.doneToday,
       run: momentum.run,
-      floorCount: momentum.strip[0]?.asked ?? 0,
+      awayDays: momentum.awayDays,
+      floor,
       reviewDue: week.due,
     });
     if (!reminder) {

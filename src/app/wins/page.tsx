@@ -1,4 +1,3 @@
-import { BreadthBar } from "@/components/momentum";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -14,14 +13,13 @@ import { MilestoneWatcher } from "@/components/milestone-watcher";
 import { PhotoView } from "@/components/photo-view";
 import { PhotoStrip } from "@/components/proof";
 import { ProofPhotoButton } from "@/components/proof-photo";
-import { Heatmap, LevelCard, Milestones, RunTiles } from "@/components/scoreboard";
+import { Badges, Heatmap, WinsHero } from "@/components/scoreboard";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { deleteEvidenceEntry, updateEvidenceEntry } from "@/lib/actions";
 import { areaIcon } from "@/lib/area-icon";
 import { categoryColor } from "@/lib/category-color";
-import { daysBetween, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
-import { nextUp } from "@/lib/milestones";
+import { daysBetween, formatDay, getTimezone, todayIn } from "@/lib/dates";
 import type { CategoryRow } from "@/lib/database.types";
 import { getCategories, getEvidence, summariseEvidence, type EvidenceEntry } from "@/lib/queries";
 import { getScoreboard } from "@/lib/scoreboard";
@@ -53,10 +51,6 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
   // one is never out of reach because of how many ticks came after it.
   const stats = summariseEvidence(highlights, today);
 
-  const last30 = new Set(recentDays(today, 30));
-  const recent30 = entries.filter((entry) => last30.has(entry.on));
-  const areas = new Set(recent30.map((entry) => entry.categoryName ?? "Uncategorised")).size;
-
   // Newest first, bucketed by the day they happened.
   const byDay = new Map<string, EvidenceEntry[]>();
   const pool = everything ? entries : highlights;
@@ -71,26 +65,26 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
     return text ? `/wins?${text}` : "/wins";
   };
 
-  const earned = board.milestones.filter((milestone) => milestone.earned).reverse();
+  const earned = board.milestones.filter((milestone) => milestone.earned);
 
   return (
     <Screen title="Wins">
-      <LevelCard
+      {/* Four things and no more: what has been stacked, the shape of the
+          last four months, what has been earned, and the record itself. */}
+      <WinsHero
         wins={board.wins}
         level={board.level}
         last30={board.last30}
         prior30={board.prior30}
+        momentum={board.momentum}
       />
-      <RunTiles momentum={board.momentum} />
       <MilestoneWatcher
         level={board.level.level}
-        earned={board.milestones
-          .filter((milestone) => milestone.earned)
-          .map((milestone) => ({
-            key: milestone.key,
-            title: milestone.title,
-            detail: milestone.detail,
-          }))}
+        earned={earned.map((milestone) => ({
+          key: milestone.key,
+          title: milestone.title,
+          detail: milestone.detail,
+        }))}
       />
 
       <Section title="Last 17 weeks">
@@ -98,63 +92,41 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
       </Section>
 
       <Section title="Milestones" aside={`${earned.length} of ${board.milestones.length}`}>
-        <Milestones earned={earned} next={nextUp(board.milestones)} />
+        <Badges milestones={board.milestones} />
       </Section>
 
-      <PhotoStrip entries={stats.withPhotos} />
-
-      {/* The long view: the same record, read as a year. */}
-      <Link
-        href="/wins/year"
-        className="card pressable mt-4 flex min-h-16 items-center gap-3.5 px-4 py-3"
-      >
-        <span
-          aria-hidden
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-sm font-bold text-white"
-          style={{ background: "linear-gradient(135deg, var(--cat-5), var(--cat-5-b))" }}
-        >
-          {today.slice(2, 4)}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-medium leading-tight">The year so far</span>
-          <span className="mt-0.5 block text-sm text-muted">
-            What {today.slice(0, 4)} has been made of, month by month
-          </span>
-        </span>
-        <svg
-          viewBox="0 0 24 24"
-          className="h-4 w-4 shrink-0 text-muted"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
-      </Link>
-
-      {/* One thing from further back, handed to you rather than waiting to
-          be scrolled to. */}
-      {stats.resurfaced ? (
-        <Section title="Remember this">
-          <Resurfaced entry={stats.resurfaced} today={today} />
-        </Section>
-      ) : null}
-
-      {recent30.length > 0 ? (
-        <Section title="Where it came from" aside="30 days">
-          <div className="card p-4">
-            <BreadthBar
-              entries={recent30}
-              label={`${recent30.length} wins across ${areas} ${areas === 1 ? "part" : "parts"} of your life.`}
-            />
-          </div>
-        </Section>
-      ) : null}
-
       <Section title="The record">
+        <PhotoStrip entries={stats.withPhotos} />
+
+        {/* The long view: the same record, read as a year. */}
+        <Link
+          href="/wins/year"
+          className="card pressable mb-3 flex min-h-14 items-center gap-3.5 px-4 py-2.5"
+        >
+          <span
+            aria-hidden
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-sm font-bold text-white"
+            style={{ background: "linear-gradient(135deg, var(--cat-5), var(--cat-5-b))" }}
+          >
+            {today.slice(2, 4)}
+          </span>
+          <span className="min-w-0 flex-1 font-medium leading-tight">
+            The year so far, month by month
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4 shrink-0 text-muted"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
+
         {entries.length > 0 ? (
           <nav
             aria-label="What to list"
@@ -376,38 +348,5 @@ function WinRow({
         </div>
       </Sheet>
     </li>
-  );
-}
-
-function Resurfaced({ entry, today }: { entry: EvidenceEntry; today: string }) {
-  const ago = daysBetween(entry.on, today);
-  return (
-    <div className="card overflow-hidden">
-      {entry.imageUrl ? (
-        <PhotoView
-          src={entry.imageUrl}
-          title={entry.title}
-          width={900}
-          height={600}
-          sizes="(max-width: 42rem) 100vw, 42rem"
-          className="aspect-[3/2] w-full"
-        />
-      ) : null}
-      <div className="flex items-center gap-3 px-4 py-3.5">
-        <span
-          aria-hidden
-          className="h-9 w-1.5 shrink-0 rounded-full"
-          style={{ background: categoryColor(entry.categorySlot) }}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block font-display text-lg font-semibold leading-tight text-pretty">
-            {entry.title}
-          </span>
-          <span className="mt-0.5 block text-[13px] text-muted">
-            {ago} days ago{entry.categoryName ? ` · ${entry.categoryName}` : ""}
-          </span>
-        </span>
-      </div>
-    </div>
   );
 }

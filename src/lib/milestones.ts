@@ -36,7 +36,7 @@ export function levelFor(wins: number): Level {
   };
 }
 
-export type MilestoneKind = "wins" | "run" | "days" | "goals" | "proof" | "return";
+export type MilestoneKind = "run" | "days" | "goals" | "proof" | "return";
 
 export type Milestone = {
   key: string;
@@ -76,15 +76,8 @@ const ladder = (
 
 export function milestonesFor(record: Record): Milestone[] {
   return [
-    ...ladder("wins", record.wins, [
-      [1, "First win", "One thing, written down"],
-      [10, "Ten", "10 wins stacked"],
-      [50, "Fifty", "50 wins stacked"],
-      [100, "Century", "100 wins stacked"],
-      [250, "250", "250 wins stacked"],
-      [500, "500", "500 wins stacked"],
-      [1000, "Thousand", "1,000 wins stacked"],
-    ]),
+    // No ladder for the count of wins: the level already is one, and two
+    // ladders up the same number is one thing said twice.
     ...ladder("run", record.bestRun, [
       [3, "Three in a row", "A 3-day run"],
       [7, "Full week", "A 7-day run"],
@@ -114,15 +107,4 @@ export function milestonesFor(record: Record): Milestone[] {
     // starting again is the skill.
     ...ladder("return", record.comebacks, [[1, "Came back", "Returned after a week away"]]),
   ];
-}
-
-/** The unearned milestones closest to done, nearest first. */
-export function nextUp(milestones: Milestone[], count = 3): Milestone[] {
-  // One per ladder: the next rung, not three rungs of the same ladder.
-  const firstOpen = new Map<MilestoneKind, Milestone>();
-  for (const milestone of milestones) {
-    if (!milestone.earned && !firstOpen.has(milestone.kind))
-      firstOpen.set(milestone.kind, milestone);
-  }
-  return [...firstOpen.values()].sort((a, b) => b.have / b.need - a.have / a.need).slice(0, count);
 }

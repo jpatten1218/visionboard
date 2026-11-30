@@ -14,8 +14,7 @@ export function PhotoStrip({ entries }: { entries: EvidenceEntry[] }) {
   if (entries.length < 2) return null;
 
   return (
-    <section className="mt-7">
-      <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">Proof</h2>
+    <section className="mb-3" aria-label="Photos">
       <div className="no-scrollbar -mx-4 overflow-x-auto scroll-touch px-4">
         <ul className="flex w-max gap-2">
           {entries.map((entry) => (

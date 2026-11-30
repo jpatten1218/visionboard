@@ -952,3 +952,39 @@ Checkpoint 1 note that Today stacked up to four cards above the first row.
 Verified: 35 unit tests (four new, for the measure); 123 end-to-end checks
 on a production build, including giving a goal a number, counting it by tap
 and by habit, and the board showing it.
+
+### Loop 29 — the way back, and a Wins screen in four parts
+
+Research this loop: the micro-randomised trial in which an evening
+notification made an open 3.5 times more likely but did nothing for how
+long people stayed (Bell et al. 2023); Duolingo's finding that a template
+loses effect the more recently it was used (Yancey and Settles 2020); the
+interview work showing reminders create dependency rather than habit
+(Renfree et al. 2016); Attig and Franke on abandonment usually not being
+final; and, for the screen, the Checkpoint 1 critique of the game layer as
+"told rather than drawn".
+
+- **Effectiveness — a reminder that reads the room.** It names the smallest
+  thing that would count (the first floor item, in its bad-day version).
+  Four wordings rotate so no two nights are the same. After three quiet
+  days it stops — a nightly message into silence is noise, then guilt — and
+  one message goes on the next Monday: "New week. One thing. Everything you
+  banked is still there." None of it is framed as a loss, and a test holds
+  that. (E3, E8)
+- **Simplicity — Wins in four parts.** Nine sections became four: what has
+  been stacked, the last seventeen weeks, what has been earned, and the
+  record. The level card and three run tiles are one card; photos and the
+  year sit inside the record; "Remember this" and "Where it came from" are
+  gone from here (the first already appears on Today when it is needed).
+  The ladder of milestones for the count of wins is removed — the level
+  already is that ladder. (S6, S8)
+- **UI — a game layer that is drawn.** The level is a gold shield with its
+  number. Every milestone is on one shelf as a badge: a hexagon for runs, a
+  shield for finished goals, a tile for days, a lens for photos, each with
+  the number it took; those not yet earned are the same shapes embossed with
+  how far along they are. The heatmap is green, names its months, and
+  outlines today. (U6, U7)
+
+Verified: 38 unit tests (the reminder rule's eight among them); 123
+end-to-end checks on a production build. Still not verifiable here: that a
+notification actually arrives on an iPhone.

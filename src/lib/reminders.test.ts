@@ -1,25 +1,67 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { chooseReminder } from "./reminders";
+import { chooseReminder, type ReminderInput } from "./reminders";
+
+// 2026-11-30 is a Monday.
+const base: ReminderInput = {
+  today: "2026-12-02",
+  doneToday: false,
+  run: 9,
+  awayDays: 1,
+  floor: "Read one page",
+  reviewDue: false,
+};
 
 test("nothing is sent when today is counted and no review is waiting", () => {
-  assert.equal(chooseReminder({ doneToday: true, run: 4, floorCount: 3, reviewDue: false }), null);
+  assert.equal(chooseReminder({ ...base, doneToday: true }), null);
 });
 
-test("an open day gets the smallest ask, named by the run", () => {
-  const reminder = chooseReminder({ doneToday: false, run: 9, floorCount: 3, reviewDue: false });
-  assert.equal(reminder?.title, "Day 10 is one tick away");
-  assert.equal(reminder?.url, "/");
+test("an open day gets the smallest ask, and names it", () => {
+  const reminder = chooseReminder(base)!;
+  assert.equal(reminder.url, "/");
+  assert.match(`${reminder.title} ${reminder.body}`, /Read one page/);
 });
 
-test("with no run there is nothing to lose, so nothing is implied", () => {
-  const reminder = chooseReminder({ doneToday: false, run: 0, floorCount: 0, reviewDue: true });
-  assert.equal(reminder?.title, "Two minutes keeps today");
-  assert.match(reminder!.body, /Log one thing/);
+test("the words change from one night to the next", () => {
+  const nights = ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"].map(
+    (today) => chooseReminder({ ...base, today })!.title,
+  );
+  for (let index = 1; index < nights.length; index++) {
+    assert.notEqual(nights[index], nights[index - 1]);
+  }
+});
+
+test("with no floor there is still something small to ask for", () => {
+  for (const today of ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]) {
+    const reminder = chooseReminder({ ...base, today, floor: null, run: 0 })!;
+    assert.doesNotMatch(`${reminder.title} ${reminder.body}`, /null|undefined|“”/);
+  }
+});
+
+test("nothing is ever framed as a loss", () => {
+  for (const today of ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07"]) {
+    for (const awayDays of [1, 2, 3, 9]) {
+      const reminder = chooseReminder({ ...base, today, awayDays });
+      if (reminder)
+        assert.doesNotMatch(`${reminder.title} ${reminder.body}`, /lose|losing|streak/i);
+    }
+  }
+});
+
+test("after three quiet days the nightly message stops", () => {
+  assert.notEqual(chooseReminder({ ...base, awayDays: 3 }), null);
+  // A Wednesday, four days quiet.
+  assert.equal(chooseReminder({ ...base, awayDays: 4 }), null);
+});
+
+test("…and one goes on the next Monday, asking for less", () => {
+  const monday = chooseReminder({ ...base, today: "2026-12-07", awayDays: 8 })!;
+  assert.equal(monday.title, "New week. One thing.");
+  assert.match(monday.body, /still there/);
+  assert.match(monday.body, /Read one page/);
 });
 
 test("a counted day with a review waiting points at the review", () => {
-  const reminder = chooseReminder({ doneToday: true, run: 4, floorCount: 3, reviewDue: true });
-  assert.equal(reminder?.url, "/review");
+  assert.equal(chooseReminder({ ...base, doneToday: true, reviewDue: true })?.url, "/review");
 });
