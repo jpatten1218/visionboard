@@ -28,8 +28,12 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       for (const client of windows) {
         if ("focus" in client) {
-          client.navigate(url);
-          return client.focus();
+          // A window this worker does not control cannot be navigated; open
+          // the screen in a new one rather than leave the tap doing nothing.
+          return client
+            .navigate(url)
+            .then((moved) => (moved || client).focus())
+            .catch(() => self.clients.openWindow(url));
         }
       }
       return self.clients.openWindow(url);

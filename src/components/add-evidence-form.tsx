@@ -46,6 +46,9 @@ export function AddEvidenceForm({
 
         await addEvidenceEntry(data);
         element.reset();
+        // Closed here, once the win is saved — not on submit, where a failure
+        // would be reported inside a sheet that had already gone.
+        element.closest("dialog")?.dispatchEvent(new Event("cancel", { cancelable: true }));
         setPreview((old) => {
           if (old) URL.revokeObjectURL(old);
           return null;
@@ -129,7 +132,6 @@ export function AddEvidenceForm({
       <button
         type="submit"
         disabled={pending}
-        data-sheet-close
         className="pressable min-h-13 w-full rounded-2xl bg-accent text-base font-semibold text-accent-fg disabled:opacity-60"
       >
         {pending ? "Stacking…" : "Stack it"}

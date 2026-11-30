@@ -1,9 +1,11 @@
 import Link from "next/link";
 
+import { PauseSetting } from "@/components/pause-setting";
 import { ReminderSetting } from "@/components/reminder-setting";
 import { Screen } from "@/components/screen";
 import { getTimezone } from "@/lib/dates";
 import { getAvoidanceBoard, getHabits, getMacroStages, getPrograms, getToday } from "@/lib/queries";
+import { getMomentum } from "@/lib/scoreboard";
 
 /**
  * Everything that is not the daily loop. These are real parts of the system,
@@ -12,12 +14,13 @@ import { getAvoidanceBoard, getHabits, getMacroStages, getPrograms, getToday } f
  */
 export default async function MorePage() {
   const timeZone = await getTimezone();
-  const [{ atomic }, habits, stages, parked, programs] = await Promise.all([
+  const [{ atomic }, habits, stages, parked, programs, momentum] = await Promise.all([
     getToday(timeZone),
     getHabits(timeZone),
     getMacroStages(),
     getAvoidanceBoard(),
     getPrograms(timeZone),
+    getMomentum(timeZone, 1),
   ]);
 
   const waiting = parked.items.filter((item) => item.promoted_at === null).length;
@@ -71,6 +74,9 @@ export default async function MorePage() {
     <Screen title="More">
       <div className="mb-3">
         <ReminderSetting publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null} />
+      </div>
+      <div className="mb-3">
+        <PauseSetting pause={momentum.pause} />
       </div>
       <ul className="card divide-y divide-hairline overflow-hidden">
         {rows.map((row) => (

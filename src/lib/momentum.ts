@@ -33,11 +33,18 @@ export type Momentum = {
   awayDays: number;
   /** Past days the run was carried through by a reserve. */
   reserveDays: Set<string>;
-  /** Times activity resumed after a week or more of nothing. */
-  comebacks: number;
 };
 
-export function computeMomentum(activeDays: Set<string>, today: string): Momentum {
+/**
+ * @param restDays Days deliberately taken off — sick, travelling, resting.
+ *   A rest day with nothing logged neither spends a reserve nor ends the
+ *   run; it is simply not asked for. Anything done on one still counts.
+ */
+export function computeMomentum(
+  activeDays: Set<string>,
+  today: string,
+  restDays: Set<string> = new Set(),
+): Momentum {
   const past = [...activeDays].filter((day) => day <= today).sort();
   const first = past[0];
   const lastActiveOn = past.at(-1) ?? null;
@@ -67,6 +74,9 @@ export function computeMomentum(activeDays: Set<string>, today: string): Momentu
         pending = [];
       } else if (day === today) {
         // Not a miss yet — the day isn't over.
+      } else if (restDays.has(day)) {
+        // Taken off on purpose. The run waits; nothing is spent.
+        if (run > 0) pending.push(day);
       } else if (run > 0 && spent < RESERVES_PER_WEEK) {
         spent += 1;
         pending.push(day);
@@ -79,12 +89,6 @@ export function computeMomentum(activeDays: Set<string>, today: string): Momentu
 
   // A run still standing on trailing reserves has earned them being shown.
   if (run > 0) for (const held of pending) reserveDays.add(held);
-
-  let comebacks = 0;
-  for (let index = 1; index < past.length; index++) {
-    const gap = (Date.parse(past[index]) - Date.parse(past[index - 1])) / 86_400_000;
-    if (gap > COMEBACK_AFTER_DAYS) comebacks += 1;
-  }
 
   const awayDays = lastActiveOn
     ? Math.max(0, Math.round((Date.parse(today) - Date.parse(lastActiveOn)) / 86_400_000))
@@ -99,6 +103,21 @@ export function computeMomentum(activeDays: Set<string>, today: string): Momentu
     lastActiveOn,
     awayDays,
     reserveDays,
-    comebacks,
   };
+}
+
+/**
+ * How many times ticking resumed after more than a week of none. Counted
+ * from the days something was actually ticked — not from wins written down
+ * afterwards with an earlier date, which would make a first day look like a
+ * return.
+ */
+export function countComebacks(tickDays: Iterable<string>, today: string): number {
+  const days = [...new Set(tickDays)].filter((day) => day <= today).sort();
+  let comebacks = 0;
+  for (let index = 1; index < days.length; index++) {
+    const gap = (Date.parse(days[index]) - Date.parse(days[index - 1])) / 86_400_000;
+    if (gap > COMEBACK_AFTER_DAYS) comebacks += 1;
+  }
+  return comebacks;
 }

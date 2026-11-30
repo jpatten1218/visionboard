@@ -180,11 +180,19 @@ export function DayPanel({
     const doneAfter = after.filter(isDone).length;
     if (doneAfter <= doneBefore || !isToday) return;
 
-    const everything = doneAfter === after.length && work.done === work.total && after.length > 0;
+    const dailyDone = doneAfter === after.length && after.length > 0;
+    // An empty Big 3 ring is not a closed one.
+    const everything = dailyDone && work.total > 0 && work.done === work.total;
     const days = `Day ${runWithToday} of the run.`;
 
     if (everything) {
       celebrate({ size: "burst", title: "Every ring closed", detail: days });
+    } else if (dailyDone && work.total === 0) {
+      celebrate({
+        size: "burst",
+        title: "Floor and habits closed",
+        detail: "One ring left: pick something that moves a goal.",
+      });
     } else if (floorAfter === total("floor") && floorBefore < floorAfter) {
       celebrate({
         size: "burst",
@@ -277,6 +285,7 @@ export function DayPanel({
               floorTotal: floor.length,
               habitsLeft: habits.length - habitsDone,
               workLeft: work.total - work.done,
+              workTotal: work.total,
               isToday,
             })}
           </p>
@@ -422,12 +431,14 @@ function statusLine({
   floorTotal,
   habitsLeft,
   workLeft,
+  workTotal,
   isToday,
 }: {
   floorDone: number;
   floorTotal: number;
   habitsLeft: number;
   workLeft: number;
+  workTotal: number;
   isToday: boolean;
 }): string {
   if (!isToday) return "Filling in a day that's gone. It counts where it happened.";
@@ -438,6 +449,7 @@ function statusLine({
     return `${left} to go on the floor. Keep it small.`;
   }
   if (habitsLeft > 0 || workLeft > 0) return "Floor held. Everything from here is ceiling.";
+  if (workTotal === 0) return "Floor and habits closed. Pick one thing that moves a goal.";
   return "Every ring closed. That's the day.";
 }
 

@@ -13,7 +13,8 @@ import type {
 } from "@/lib/database.types";
 import { isDueOn } from "@/lib/habits";
 import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/milestones";
-import { computeMomentum, type Momentum } from "@/lib/momentum";
+import { computeMomentum, countComebacks, type Momentum } from "@/lib/momentum";
+import { PAUSES_KEY, activePause, parsePauses, restDaysOf, type Pause } from "@/lib/pause";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 
 /** PostgREST caps a response at a thousand rows; history outgrows that. */
@@ -66,16 +67,22 @@ type GoalBit = Pick<
  */
 const loadHistory = cache(async function loadHistory() {
   const db = supabaseAdmin();
-  const [completions, logs, goalsResult, habitsResult, wins] = await Promise.all([
+  const [completions, logs, goalsResult, habitsResult, wins, pausesResult] = await Promise.all([
     allRows<Completion>("Loading logged days", (from, to) =>
       db
         .from("goal_completions")
         .select("goal_id, completed_on")
         .order("completed_on")
+        .order("id")
         .range(from, to),
     ),
     allRows<Log>("Loading habit logs", (from, to) =>
-      db.from("habit_logs").select("habit_id, logged_on, count").order("logged_on").range(from, to),
+      db
+        .from("habit_logs")
+        .select("habit_id, logged_on, count")
+        .order("logged_on")
+        .order("id")
+        .range(from, to),
     ),
     db
       .from("goals")
@@ -89,11 +96,14 @@ const loadHistory = cache(async function loadHistory() {
         .from("evidence_entries")
         .select("title, happened_on, image_path")
         .order("happened_on")
+        .order("id")
         .range(from, to),
     ),
+    db.from("journal_entries").select("response").eq("prompt_key", PAUSES_KEY).maybeSingle(),
   ]);
   fail("Loading goals", goalsResult.error);
   fail("Loading habits", habitsResult.error);
+  fail("Loading pauses", pausesResult.error);
 
   return {
     completions,
@@ -101,6 +111,7 @@ const loadHistory = cache(async function loadHistory() {
     wins,
     goals: (goalsResult.data ?? []) as GoalBit[],
     habits: (habitsResult.data ?? []) as HabitRow[],
+    pauses: parsePauses(pausesResult.data?.response),
   };
 });
 
@@ -166,6 +177,8 @@ function stripOf(
 export type MomentumBoard = Momentum & {
   /** The last `stripDays` days, oldest first, ending today. */
   strip: DayDot[];
+  /** The pause covering today, if one is running. */
+  pause: Pause | null;
 };
 
 /**
@@ -176,10 +189,11 @@ export async function getMomentum(timeZone: string, stripDays = 14): Promise<Mom
   const today = todayIn(timeZone);
   const history = await loadHistory();
   const activeDays = activeDaysOf(history, timeZone);
-  const momentum = computeMomentum(activeDays, today);
+  const momentum = computeMomentum(activeDays, today, restDaysOf(history.pauses));
   return {
     ...momentum,
     strip: stripOf(history, momentum, activeDays, timeZone, recentDays(today, stripDays)),
+    pause: activePause(history.pauses, today),
   };
 }
 
@@ -209,7 +223,7 @@ export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
   const today = todayIn(timeZone);
   const history = await loadHistory();
   const activeDays = activeDaysOf(history, timeZone);
-  const momentum = computeMomentum(activeDays, today);
+  const momentum = computeMomentum(activeDays, today, restDaysOf(history.pauses));
 
   const targets = new Map(history.habits.map((habit) => [habit.id, habit.target_per_day]));
   const perDay = new Map<string, number>();
@@ -245,7 +259,13 @@ export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
       daysBanked: momentum.daysBanked,
       goalsFinished,
       photos,
-      comebacks: momentum.comebacks,
+      comebacks: countComebacks(
+        [
+          ...history.completions.map((row) => row.completed_on),
+          ...history.logs.filter((row) => row.count > 0).map((row) => row.logged_on),
+        ],
+        today,
+      ),
     }),
     heat: recentDays(today, HEAT_DAYS).map((day) => ({
       day,
@@ -306,7 +326,12 @@ export async function getWeekReview(timeZone: string): Promise<WeekReview> {
   const reviews = (reviewsResult.data ?? []) as WeeklyReviewRow[];
   const reviewed = (week: string) => reviews.find((row) => row.week_start === week) ?? null;
 
-  const lookBack = weekday <= 2 && !reviewed(lastWeek);
+  const activeDays = activeDaysOf(history, timeZone);
+  const lastWeekEnd = recentDays(thisWeek, 2)[0];
+  const lastWeekActive = [...activeDays].some((day) => day >= lastWeek && day <= lastWeekEnd);
+  // Early in the week, an unreviewed last week is still the one to close —
+  // but only if something happened in it. An empty week is not owed a review.
+  const lookBack = weekday <= 2 && !reviewed(lastWeek) && lastWeekActive;
   const weekStart = lookBack ? lastWeek : thisWeek;
 
   const allDays: string[] = [];
@@ -314,8 +339,7 @@ export async function getWeekReview(timeZone: string): Promise<WeekReview> {
   const weekDays = allDays.filter((day) => day <= today);
   const weekEnd = allDays[6];
 
-  const activeDays = activeDaysOf(history, timeZone);
-  const momentum = computeMomentum(activeDays, today);
+  const momentum = computeMomentum(activeDays, today, restDaysOf(history.pauses));
   const days = stripOf(history, momentum, activeDays, timeZone, weekDays);
 
   const asked = days.reduce((sum, day) => sum + day.asked, 0);

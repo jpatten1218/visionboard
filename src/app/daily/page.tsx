@@ -19,12 +19,14 @@ const FLOOR_CAP = 4;
  */
 export default async function DailyPage() {
   const timeZone = await getTimezone();
-  const [{ atomic }, habits, categories, goals] = await Promise.all([
+  const [{ atomic }, everyHabit, categories, goals] = await Promise.all([
     getToday(timeZone),
-    getHabits(timeZone),
+    getHabits(timeZone, true),
     getCategories(),
     getMacroTitles(),
   ]);
+  const habits = everyHabit.filter((habit) => habit.archived_at === null);
+  const archived = everyHabit.filter((habit) => habit.archived_at !== null);
 
   const everyDay = habits.filter((habit) => habit.repeat_kind === "daily").length;
   const perDay = atomic.length + everyDay;
@@ -177,6 +179,34 @@ export default async function DailyPage() {
           </ul>
         )}
       </Section>
+
+      {/* Archiving is only safe if it can be undone from where it was done. */}
+      {archived.length > 0 ? (
+        <Section title="Archived" aside={`${archived.length}`}>
+          <ul className="card divide-y divide-hairline overflow-hidden">
+            {archived.map((habit) => (
+              <li key={habit.id} className="flex items-center gap-3 px-4 py-2.5">
+                <Link href={`/habits/${habit.id}`} className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-medium text-muted">
+                    {habit.name}
+                  </span>
+                  <span className="mt-0.5 block text-[13px] text-muted">
+                    {habit.loggedDates.length} days logged, kept
+                  </span>
+                </Link>
+                <form action={archiveHabit.bind(null, habit.id, false)}>
+                  <button
+                    type="submit"
+                    className="pressable min-h-9 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold"
+                  >
+                    Bring back
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
     </Screen>
   );
 }
@@ -227,12 +257,12 @@ function Mover({
   return (
     <div className="mt-3 flex gap-2">
       <form action={moveDailyItem.bind(null, kind, id, -1)} className="flex flex-1">
-        <button type="submit" disabled={first} className={button}>
+        <button type="submit" disabled={first} data-sheet-close className={button}>
           Move earlier
         </button>
       </form>
       <form action={moveDailyItem.bind(null, kind, id, 1)} className="flex flex-1">
-        <button type="submit" disabled={last} className={button}>
+        <button type="submit" disabled={last} data-sheet-close className={button}>
           Move later
         </button>
       </form>

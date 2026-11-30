@@ -2,10 +2,12 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Outfit } from "next/font/google";
 
 import { CelebrationLayer } from "@/components/celebration";
+import { Freshness } from "@/components/freshness";
 import { AddSheet } from "@/components/add-sheet";
 import { TabBar } from "@/components/tab-bar";
 import { TimezoneSync } from "@/components/timezone-sync";
 import { getTimezone, todayIn } from "@/lib/dates";
+import { isUnlocked } from "@/lib/gate-server";
 import { getCategories, getMacroTitles } from "@/lib/queries";
 import "./globals.css";
 
@@ -68,31 +70,39 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const timeZone = await getTimezone();
+  // The unlock screen shares this layout, so nothing about the board is
+  // loaded — and the add sheet is not rendered — until the request is let in.
+  const unlocked = await isUnlocked();
   // What the add sheet needs to offer. If the database cannot be reached the
   // shell still renders — the page itself will say what went wrong.
-  const [categories, macros] = await Promise.all([getCategories(), getMacroTitles()]).catch(
-    () =>
-      [[], []] as [
-        Awaited<ReturnType<typeof getCategories>>,
-        Awaited<ReturnType<typeof getMacroTitles>>,
-      ],
-  );
+  const [categories, macros] = unlocked
+    ? await Promise.all([getCategories(), getMacroTitles()]).catch(
+        () =>
+          [[], []] as [
+            Awaited<ReturnType<typeof getCategories>>,
+            Awaited<ReturnType<typeof getMacroTitles>>,
+          ],
+      )
+    : [[], []];
 
   return (
     <html lang="en" className={`${sans.variable} ${display.variable} h-full antialiased`}>
       {/* h-dvh, not h-screen: Safari's toolbars change the visible height. */}
       <body className="flex h-dvh flex-col overflow-hidden">
         {children}
-        <TabBar
-          add={
-            <AddSheet
-              categories={categories}
-              goals={macros.filter((goal) => goal.stage === "focus")}
-              today={todayIn(timeZone)}
-            />
-          }
-        />
+        {unlocked ? (
+          <TabBar
+            add={
+              <AddSheet
+                categories={categories}
+                goals={macros.filter((goal) => goal.stage === "focus")}
+                today={todayIn(timeZone)}
+              />
+            }
+          />
+        ) : null}
         <CelebrationLayer />
+        <Freshness />
         <TimezoneSync current={timeZone} />
       </body>
     </html>

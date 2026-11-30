@@ -14,6 +14,7 @@ import {
   completeGoalOn,
   createGoal,
   deleteEvidenceEntry,
+  endPause,
   planForDay,
   unplanGoal,
 } from "@/lib/actions";
@@ -91,17 +92,18 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   ]);
 
   // Coming back after time away is the moment the app either helps or shames.
-  const returning = isToday && !momentum.doneToday && momentum.awayDays >= 3;
+  const paused = isToday && momentum.pause !== null;
+  const returning = isToday && !paused && !momentum.doneToday && momentum.awayDays >= 3;
   // Yesterday was missed entirely. Hand over one thing that is already true
   // before asking for anything new.
-  const missedADay = isToday && !momentum.doneToday && momentum.awayDays >= 2;
+  const missedADay = isToday && !paused && !momentum.doneToday && momentum.awayDays >= 2;
   const [memory, board] = await Promise.all([
     missedADay ? getMemory(timeZone) : null,
     getScoreboard(timeZone),
   ]);
   // "Never miss twice" only means something while there is a rhythm to
   // protect. After a long gap every row would carry it, which is noise.
-  const nudging = isToday && !returning;
+  const nudging = isToday && !returning && !paused;
   const secondAsk = (missed: boolean, floor: string | null) =>
     nudging && missed
       ? floor
@@ -260,6 +262,33 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             <path d="M9 5l7 7-7 7" />
           </svg>
         </Link>
+      ) : null}
+
+      {paused && momentum.pause ? (
+        <div className="card mb-4 flex items-center gap-3.5 px-4 py-3.5">
+          <span
+            aria-hidden
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
+            style={{ background: "linear-gradient(135deg, var(--cat-1), var(--cat-1-b))" }}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.5" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1.5" />
+            </svg>
+          </span>
+          <p className="min-w-0 flex-1 text-[15px] leading-snug text-pretty">
+            <strong className="font-semibold">Paused until {formatDay(momentum.pause.to)}.</strong>{" "}
+            <span className="text-muted">The run is waiting. Anything you tick still counts.</span>
+          </p>
+          <form action={endPause}>
+            <button
+              type="submit"
+              className="pressable min-h-9 shrink-0 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold"
+            >
+              Resume
+            </button>
+          </form>
+        </div>
       ) : null}
 
       {/* Coming back, or the morning after a miss: what is already true comes

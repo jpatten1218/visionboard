@@ -620,3 +620,50 @@ résumé, and how Strava and Day One treat an entry as something you return to.
   one tap away, and "Show earlier" reaches the whole record. (S5, S8)
 - **UI — highlights first.** The recent list had become eleven daily ticks a
   day; the things worth reading back were buried under them. (U2)
+
+### Independent review (between loops 23 and 24)
+
+The whole diff since the loops began was handed to a separate reviewer with
+no stake in it, asked for correctness defects only. It returned fifteen, all
+of which are fixed:
+
+| # | Defect | Fix |
+| --- | --- | --- |
+| 1 | **The passcode gate was bypassed by the shared layout.** The add sheet lives in the layout the unlock screen also uses, so life areas and goal titles were in the unlock page's payload and four write actions were callable there without the passcode. Introduced in loop 8. | The layout loads and renders nothing about the board until the request is let in, and **every server action now checks the gate itself** before doing anything. Verified with a passcode set: the unlock page carries no board data and an anonymous action call is refused. |
+| 2 | The add-win sheet closed on submit, so a failed save was reported inside a closed sheet; a failed photo could lead to a duplicate win on retry. | The sheet closes after the save lands; a photo failure no longer fails the win. |
+| 3 | "Move later" re-inserted the open row, stranding its sheet so the row could not be reopened. | Reordering closes the sheet; a sheet left open but no longer modal resets itself. |
+| 4 | A tall sheet was lifted by the keyboard but not shortened, pushing its header off-screen. *(Needs a device to confirm.)* | The sheet's height now subtracts the keyboard. |
+| 5 | A screen left open past midnight wrote to — and could un-tick — yesterday. | The app re-reads the current screen whenever it returns after a minute away (loop 24). |
+| 6 | History paging had no unique tiebreaker; totals could wobble past 1,000 rows. | Paged queries order by date, then id. |
+| 7 | A week with nothing asked was stored as 0%. | Stored as no score. |
+| 8 | "Came back" was awarded for a win back-dated during set-up. | Comebacks are counted from days something was ticked. |
+| 9 | One failing push subscription aborted the whole reminder run. | Each device is tried on its own. |
+| 10 | "Every ring closed" fired with the Big 3 ring empty. | It needs all three; otherwise it says one ring is left. |
+| 11 | A step marked done on a past day left no trace on that day. | It is filed under the day it happened. |
+| 12 | Early-week review looked back at a week with nothing in it. | It looks back only at a week that had activity. |
+| 13 | The Big 3 cap could be exceeded from two other screens. | The cap is enforced where steps are picked, on the server. |
+| 14 | The reminder switch could read "On" with nothing saved on the server. | The subscription is re-saved on every visit. |
+| 15 | Archiving a habit from Daily setup could not be undone from there. | Archived habits are listed with "Bring back". |
+
+Also fixed from its notes: a habit added in the evening started "tomorrow"
+because the database's date is UTC; and a tapped notification now opens the
+right screen even when it cannot steer an existing window.
+
+### Loop 24 — rest on purpose, and always current
+
+Research this loop: Sharif & Shu on planned slack, Gentler Streak's rest
+days and Duolingo's streak freeze for illness and travel, Breines & Chen on
+self-compassion and re-engagement, and the UI report's note that an installed
+web app is resumed, not reopened.
+
+- **Effectiveness — Pause.** Sick, travelling, resting: pause through a date
+  (up to a month). A paused day is not asked for — it spends no reserve and
+  ends no run — and anything ticked on one still counts. Today shows the
+  pause with a Resume button, the second-ask nudges go quiet, and no reminder
+  is sent. Past pauses are kept, so a run recounted later still honours them.
+  The rule is pure and tested. (E3)
+- **Simplicity — nothing to refresh.** Returning to the app after more than a
+  minute away re-reads the screen from the server. Today is today, the rings
+  are right, and there is no pull-to-refresh to know about. (S10)
+- **UI — a pause you can see.** A pause card on Today and a row on More that
+  says how long is left. (U9)

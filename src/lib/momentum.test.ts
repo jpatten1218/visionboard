@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { computeMomentum } from "./momentum";
+import { computeMomentum, countComebacks } from "./momentum";
 
 const days = (...list: string[]) => new Set(list);
 
@@ -72,7 +72,6 @@ test("coming back after weeks away: run restarts, totals stand", () => {
   assert.equal(m.daysBanked, 4);
   assert.equal(m.awayDays, 28);
   assert.equal(m.reservesLeft, 2);
-  assert.equal(m.comebacks, 1);
 });
 
 test("a day in the future is ignored", () => {
@@ -80,4 +79,41 @@ test("a day in the future is ignored", () => {
   assert.equal(m.daysBanked, 1);
   assert.equal(m.run, 1);
   assert.equal(m.doneToday, true);
+});
+
+test("a planned pause holds the run without spending reserves", () => {
+  // Mon–Wed done, Thu–Sun paused (four days: more than the reserves would cover), Mon done.
+  const m = computeMomentum(
+    days("2026-11-16", "2026-11-17", "2026-11-18", "2026-11-23"),
+    "2026-11-23",
+    days("2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22"),
+  );
+  assert.equal(m.run, 4);
+  assert.equal(m.reservesLeft, 2);
+});
+
+test("something done on a paused day still counts", () => {
+  const m = computeMomentum(
+    days("2026-11-16", "2026-11-17", "2026-11-18"),
+    "2026-11-18",
+    days("2026-11-17"),
+  );
+  assert.equal(m.run, 3);
+  assert.equal(m.daysBanked, 3);
+});
+
+test("a pause does not rescue a run that had already ended", () => {
+  // Mon done, Tue–Thu missed (run ends), Fri–Sun paused, Mon done.
+  const m = computeMomentum(
+    days("2026-11-16", "2026-11-23"),
+    "2026-11-23",
+    days("2026-11-20", "2026-11-21", "2026-11-22"),
+  );
+  assert.equal(m.run, 1);
+});
+
+test("a comeback is ticking again after more than a week away", () => {
+  assert.equal(countComebacks(["2026-10-01", "2026-10-02", "2026-11-02"], "2026-11-30"), 1);
+  assert.equal(countComebacks(["2026-11-20", "2026-11-27"], "2026-11-30"), 0);
+  assert.equal(countComebacks([], "2026-11-30"), 0);
 });

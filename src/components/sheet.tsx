@@ -35,7 +35,14 @@ export function Sheet({
 
   function open() {
     const node = dialog.current;
-    if (!node || node.open) return;
+    if (!node) return;
+    if (node.open) {
+      // Still the modal on screen: nothing to do. Marked open but no longer
+      // modal means it was detached and re-attached while open (a list that
+      // re-ordered around it) — reset it so it can be opened again.
+      if (node.matches(":modal")) return;
+      node.close();
+    }
     node.classList.remove("closing");
     node.style.transform = "";
     node.showModal();
@@ -128,7 +135,9 @@ export function Sheet({
           if (submitter?.hasAttribute("data-sheet-close")) close();
         }}
       >
-        <div className="flex max-h-[88dvh] flex-col">
+        {/* The keyboard lifts the sheet; it must also shorten it, or a tall
+            sheet is pushed off the top of the screen with its own header. */}
+        <div className="flex max-h-[calc(88dvh-var(--keyboard,0px))] flex-col">
           <div
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}

@@ -54,6 +54,17 @@ export function ReminderSetting({ publicKey }: { publicKey: string | null }) {
         const registration = await navigator.serviceWorker.getRegistration();
         const existing = await registration?.pushManager.getSubscription();
         next = existing ? "on" : "off";
+        // Saved again on every visit. It costs one write, it repairs a save
+        // that failed the first time, and it keeps the time zone current.
+        if (existing) {
+          const json = existing.toJSON();
+          if (json.endpoint && json.keys?.p256dh && json.keys.auth) {
+            void savePushSubscription(
+              { endpoint: json.endpoint, keys: { p256dh: json.keys.p256dh, auth: json.keys.auth } },
+              Intl.DateTimeFormat().resolvedOptions().timeZone,
+            ).catch(() => {});
+          }
+        }
       }
       if (!cancelled) setState(next);
     })();
