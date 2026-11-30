@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { DayPanel, type DailyItem } from "@/components/day-panel";
+import { GoalCover } from "@/components/goal-cover";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StravaStrip } from "@/components/strava-strip";
@@ -24,8 +25,11 @@ import {
 } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
 import { getMomentum, getWeekReview } from "@/lib/scoreboard";
+import { NORTH_STAR_KEY } from "@/lib/workbook";
 import {
   getHabits,
+  getJournal,
+  getPyramid,
   getStravaBoard,
   getStravaDay,
   getToday,
@@ -75,6 +79,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     habits,
     momentum,
     week,
+    journal,
+    focus,
     strava,
     stravaDay,
   ] = await Promise.all([
@@ -82,6 +88,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     getHabits(timeZone, false, on),
     getMomentum(timeZone),
     getWeekReview(timeZone),
+    getJournal(),
+    getPyramid(timeZone),
     getStravaBoard(),
     getStravaDay(on),
   ]);
@@ -158,6 +166,8 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     <Screen
       eyebrow={monthDay(today)}
       title={isToday ? weekday(today) : formatDay(today)}
+      // The identity statement, read every morning rather than visited.
+      quote={journal.get(NORTH_STAR_KEY) || undefined}
       action={<RunChip run={momentum.run} doneToday={momentum.doneToday} />}
     >
       <WeekStrip strip={momentum.strip} on={today} today={actualToday} />
@@ -507,6 +517,43 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           </button>
         </form>
       </DayPanel>
+
+      {/* What all of this is for. The board is one tap away, but a picture
+          you have to go and look at is a picture you stop seeing. */}
+      {isToday && focus.length > 0 ? (
+        <Section title="What it's for">
+          <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4">
+            {focus.map((goal) => {
+              const next = goal.children
+                .filter((step) => step.status === "active")
+                .sort((x, y) =>
+                  (x.target_on ?? "9999").localeCompare(y.target_on ?? "9999"),
+                )[0];
+              return (
+                <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
+                  <Link href={`/goal/${goal.id}`} className="pressable block">
+                    <GoalCover
+                      imageUrl={goal.imageUrl}
+                      slot={goal.category?.color_slot}
+                      sizes="184px"
+                      className="aspect-[4/3] rounded-3xl"
+                    >
+                      <div className="flex h-full flex-col justify-end p-3.5">
+                        <p className="font-display text-[17px] font-bold leading-tight text-white text-balance">
+                          {goal.title}
+                        </p>
+                        <p className="mt-1 truncate text-xs font-medium text-white/80">
+                          {next ? `Next: ${next.title}` : "Needs a first step"}
+                        </p>
+                      </div>
+                    </GoalCover>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      ) : null}
 
       {strava.connectedOn ? (
         <StravaStrip

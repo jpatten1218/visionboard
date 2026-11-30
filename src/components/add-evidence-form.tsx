@@ -2,14 +2,10 @@
 
 import { useRef, useState, useTransition } from "react";
 
+import { INPUT_CLASS, LABEL_CLASS } from "@/components/fields";
 import { addEvidenceEntry } from "@/lib/actions";
 import type { CategoryRow } from "@/lib/database.types";
 import { shrinkImage } from "@/lib/shrink-image";
-
-const INPUT_CLASS =
-  "min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent";
-
-const LABEL_CLASS = "mb-1 block text-[11px] uppercase tracking-wide text-muted";
 
 /**
  * A win that was never on the board, with its photo attached from the start.

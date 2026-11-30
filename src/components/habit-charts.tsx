@@ -24,7 +24,7 @@ export function HabitConsistency({ habit, today }: { habit: Trackable; today: st
 
   if (points.length < 2) {
     return (
-      <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted text-pretty">
+      <p className="rounded-3xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted text-pretty">
         Not enough history yet. A few more days and the trend shows up here.
       </p>
     );
@@ -143,7 +143,7 @@ export function HabitCalendar({
                   ? "bg-accent text-accent-fg"
                   : future || !due
                     ? "text-muted/40"
-                    : "border border-tier-atomic/30 text-tier-atomic"
+                    : "border border-tier-atomic/30 text-danger"
               }`}
             >
               {cell.day}
@@ -177,7 +177,7 @@ const TOP_RUNS = 5;
 export function StreakRuns({ runs }: { runs: StreakRun[] }) {
   if (runs.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted text-pretty">
+      <p className="rounded-3xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted text-pretty">
         No runs yet. Tick it once and the first one starts today.
       </p>
     );

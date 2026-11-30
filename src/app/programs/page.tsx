@@ -102,7 +102,7 @@ export default async function ProgramsPage() {
             />
           </div>
           {idleInvested > 0 ? (
-            <p className="mt-3 rounded-2xl border border-border bg-surface-sunk px-4 py-3 text-sm text-pretty">
+            <p className="mt-3 card-sunk px-4 py-3 text-sm text-pretty">
               {formatMoney(idleInvested)} of what you are running has not been touched in{" "}
               {IDLE_AFTER_DAYS}+ days.
             </p>
@@ -111,11 +111,11 @@ export default async function ProgramsPage() {
       ) : null}
 
       <section className="mt-7">
-        <details className="rounded-2xl border border-dashed border-border">
+        <details className="rounded-3xl border border-dashed border-border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
             + Add a program
           </summary>
-          <div className="border-t border-border px-4 py-3">
+          <div className="border-t border-hairline px-4 py-3">
             <ProgramForm goals={goals} />
           </div>
         </details>
@@ -238,9 +238,7 @@ function ProgramCard({
 
   return (
     <details
-      className={`group rounded-2xl border bg-surface ${
-        idle || overrun ? "border-tier-atomic/50" : "border-border"
-      }`}
+      className="card group"
     >
       {/* Collapsed, the summary still carries the two things worth scanning:
           what it cost and how long since you showed up. */}
@@ -259,9 +257,9 @@ function ProgramCard({
         </svg>
 
         <span className="min-w-0 flex-1">
-          <span className="block leading-snug text-pretty">{program.name}</span>
+          <span className="block text-[17px] font-medium leading-snug text-pretty">{program.name}</span>
           <span
-            className={`mt-0.5 block text-xs ${idle || overrun !== null ? "text-tier-atomic" : "text-muted"}`}
+            className={`mt-0.5 block text-[13px] ${idle || overrun !== null ? "text-gold" : "text-muted"}`}
           >
             {program.provider ? `${program.provider} · ` : ""}
             {summarise(program, overrun)}
@@ -273,7 +271,7 @@ function ProgramCard({
         </span>
       </summary>
 
-      <div className="border-t border-border px-4 py-3">
+      <div className="border-t border-hairline px-4 py-3">
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           <div className="flex gap-1.5">
             <dt className="sr-only">Commitment</dt>
@@ -284,13 +282,13 @@ function ProgramCard({
         </dl>
 
         {program.lastEngagedOn !== null ? (
-          <p className={`mt-2 text-xs ${idle ? "text-tier-atomic" : "text-muted"}`}>
+          <p className={`mt-2 text-xs ${idle ? "text-danger" : "text-muted"}`}>
             Last session {formatDay(program.lastEngagedOn)} · {program.engagements} total
           </p>
         ) : null}
 
         {!program.goalTitle ? (
-          <p className="mt-1.5 text-xs text-tier-atomic text-pretty">
+          <p className="mt-1.5 text-xs text-danger text-pretty">
             Not attached to any goal — what is it for?
           </p>
         ) : null}
@@ -303,7 +301,7 @@ function ProgramCard({
           <form action={logProgramEngagement.bind(null, program.id, today)} className="flex-1">
             <button
               type="submit"
-              className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
+              className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
             >
               I showed up today
             </button>
@@ -313,7 +311,7 @@ function ProgramCard({
               href={program.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="flex min-h-11 items-center rounded-xl border border-border px-4 text-sm text-muted"
+              className="pressable flex min-h-12 items-center rounded-2xl bg-surface-sunk px-5 text-[15px] font-medium"
             >
               Open
             </Link>
@@ -329,7 +327,7 @@ function ProgramCard({
             <form action={deleteProgram.bind(null, program.id)}>
               <button
                 type="submit"
-                className="min-h-11 w-full rounded-xl border border-border text-sm text-muted"
+                className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium"
               >
                 Remove program
               </button>

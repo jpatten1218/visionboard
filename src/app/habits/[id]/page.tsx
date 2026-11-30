@@ -63,19 +63,19 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
       </div>
 
       <section className="mt-8">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">Streaks</h2>
+        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">Streaks</h2>
         <StreakRuns runs={habit.runs} />
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
+        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">
           Consistency, last 12 weeks
         </h2>
         <HabitConsistency habit={habit} today={today} />
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">This month</h2>
+        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">This month</h2>
         <HabitCalendar habit={habit} today={today} />
       </section>
 
@@ -83,7 +83,7 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
         <form action={archiveHabit.bind(null, habit.id, habit.archived_at === null)}>
           <button
             type="submit"
-            className="min-h-11 w-full rounded-xl border border-border text-sm text-muted"
+            className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium"
           >
             {habit.archived_at ? "Un-archive this habit" : "Archive — keeps the history"}
           </button>

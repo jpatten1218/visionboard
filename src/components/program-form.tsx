@@ -7,7 +7,7 @@ const CADENCES = Object.keys(CADENCE_LABEL) as ProgramCadence[];
 const STATUSES = Object.keys(STATUS_LABEL) as ProgramStatus[];
 
 const SELECT_CLASS =
-  "min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent";
+  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-accent";
 
 /**
  * Cost is asked for twice on purpose: the exact figure when you have it, and
@@ -40,7 +40,7 @@ export function ProgramForm({
           placeholder="$1,200"
         />
         <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+          <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
             Or how much it stung
           </span>
           <select
@@ -59,7 +59,7 @@ export function ProgramForm({
       </div>
 
       <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+        <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
           What it asks of you
         </span>
         <select name="cadence" defaultValue={program?.cadence ?? "self_paced"} className={SELECT_CLASS}>
@@ -83,7 +83,7 @@ export function ProgramForm({
           select overwrite it. New programs still pick one up front. */}
       {program ? null : (
         <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+          <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
             Which goal does it serve?
           </span>
           <select name="goal_id" defaultValue="" className={SELECT_CLASS}>
@@ -117,7 +117,7 @@ export function ProgramForm({
       </label>
 
       <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">Status</span>
+        <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">Status</span>
         <select name="status" defaultValue={program?.status ?? "active"} className={SELECT_CLASS}>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
@@ -132,7 +132,7 @@ export function ProgramForm({
 
       <button
         type="submit"
-        className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
+        className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
       >
         {program ? "Save changes" : "Add program"}
       </button>

@@ -347,3 +347,24 @@ many of them at once.
 - **UI — both screens join the system.** Cards, pill buttons, slot dots, a
   credit counter on Parked. The unused workbook constants and three retired
   components are deleted. (U1, S9)
+
+### Loop 12 — the vision, every morning; a tap that always answers
+
+Research this loop: Pham & Taylor on process visualisation, Martell's daily
+look at the vision, the UI report's finding that dynamic routes without a
+`loading` file are not prefetched (every tab tap waits on the server), and
+Apple's guidance on one visual language across an app.
+
+- **Effectiveness — what it's for is on Today.** The North Star is the line
+  under the date, and the goals in focus sit at the foot of the daily list as
+  covers, each with its next step. The picture and the action are seen
+  together, every day, without visiting the board. (E9)
+- **Simplicity — a tap answers at once.** A skeleton now shows the instant a
+  tab or row is tapped, so navigation never sits on the previous screen
+  waiting for the server. (S10)
+- **UI — one visual language, everywhere.** Programs, habit and
+  non-negotiable history, Strava, unlock and the error screen were the last
+  screens on the old styles — thin borders, small capitals, emerald and red.
+  They now use the same cards, type, buttons and colours as the rest, and
+  alarms are amber rather than red. Four chart and list components no longer
+  used are removed. (U1, S9)

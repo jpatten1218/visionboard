@@ -12,11 +12,7 @@ export type Tile = {
   alert?: boolean;
 };
 
-/**
- * The single number the view leads with. Sans rather than the serif used for
- * headings — a display face on a figure reads as decoration — and proportional
- * figures, since tabular spacing looks loose at this size.
- */
+/** The single number a screen leads with. */
 export function HeroFigure({
   value,
   display,
@@ -30,39 +26,34 @@ export function HeroFigure({
   note?: string;
 }) {
   return (
-    <div>
+    <div className="card p-5">
       <div className="flex items-baseline gap-2">
-        <span className="text-5xl font-semibold">{display ?? value}</span>
-        <span className="text-sm text-muted">{label}</span>
+        <span className="font-display text-[3.5rem] font-bold leading-none tracking-tight tabular-nums">
+          {display ?? value}
+        </span>
+        <span className="text-[15px] font-medium text-muted">{label}</span>
       </div>
-      {note ? <p className="mt-1 text-xs text-muted text-pretty">{note}</p> : null}
+      {note ? <p className="mt-2 text-sm text-muted text-pretty">{note}</p> : null}
     </div>
   );
 }
 
 export function TileRow({ tiles }: { tiles: Tile[] }) {
   return (
-    <ul className="grid grid-cols-3 gap-2">
-      {tiles.map((tile) => (
-        <li
-          key={tile.label}
-          className={`rounded-xl border px-3 py-2.5 ${
-            tile.alert && tile.value > 0
-              ? "border-tier-atomic/40 bg-tier-atomic/5"
-              : "border-border bg-surface"
-          }`}
-        >
-          {/* tabular-nums here because these sit in a grid and should align. */}
-          <p
-            className={`text-xl font-semibold tabular-nums ${
-              tile.alert && tile.value > 0 ? "text-tier-atomic" : ""
-            }`}
-          >
-            {tile.display ?? tile.value}
-          </p>
-          <p className="mt-0.5 text-[11px] leading-tight text-muted text-pretty">{tile.label}</p>
-        </li>
-      ))}
+    <ul className="grid grid-cols-3 gap-2.5">
+      {tiles.map((tile) => {
+        const alert = tile.alert && tile.value > 0;
+        return (
+          <li key={tile.label} className="card px-3.5 py-3">
+            <p className={`font-display text-2xl font-bold leading-none tabular-nums ${alert ? "text-gold" : ""}`}>
+              {tile.display ?? tile.value}
+            </p>
+            <p className="mt-1.5 text-[12px] font-medium leading-tight text-muted text-pretty">
+              {tile.label}
+            </p>
+          </li>
+        );
+      })}
     </ul>
   );
 }

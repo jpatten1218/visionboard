@@ -53,7 +53,7 @@ export function StravaLinkSelect({
           value={value}
           onChange={(event) => change(event.target.value)}
           aria-label={`What ${label} ticks`}
-          className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
+          className="min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted/70 focus:ring-2 focus:ring-accent"
         >
           <option value="">Nothing</option>
           {goals.length > 0 ? (

@@ -38,7 +38,7 @@ export default async function NonNegotiablePage({
         ) : null}
         <span>Every day</span>
         <span>Since {formatDay(habit.started_on)}</span>
-        <span className={habit.doneToday ? "text-emerald-600" : ""}>
+        <span className={habit.doneToday ? "text-good" : ""}>
           {habit.doneToday ? "Done today" : "Not yet today"}
         </span>
       </p>
@@ -56,7 +56,7 @@ export default async function NonNegotiablePage({
       />
 
       {habit.detail || habit.floor || habit.ceiling ? (
-        <dl className="mt-4 space-y-1.5 rounded-2xl border border-border bg-surface px-4 py-3 text-sm">
+        <dl className="mt-4 space-y-1.5 card px-4 py-3.5 text-sm">
           {habit.detail ? <p className="text-muted text-pretty">{habit.detail}</p> : null}
           {habit.floor ? (
             <div className="flex gap-2 text-pretty">
@@ -87,12 +87,12 @@ export default async function NonNegotiablePage({
       </div>
 
       <section className="mt-8">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">Streaks</h2>
+        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">Streaks</h2>
         <StreakRuns runs={habit.runs} />
       </section>
 
       <section className="mt-8">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
+        <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">
           Consistency, last 12 weeks
         </h2>
         <HabitConsistency habit={habit} today={today} />
@@ -104,7 +104,7 @@ export default async function NonNegotiablePage({
           scrolling; the streaks above carry the rest. */}
       {months.map((month, index) => (
         <section key={month} className="mt-8">
-          <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
+          <h2 className="mb-2.5 px-1 font-display text-lg font-semibold tracking-tight">
             {month === today.slice(0, 7) ? "This month" : formatMonth(month)}
           </h2>
           <HabitCalendar

@@ -36,8 +36,8 @@ export default async function UnlockPage({ searchParams }: PageProps<"/unlock">)
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-6 px-6 pad-safe-x">
       <div className="text-center">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-muted">Vision Board</p>
-        <h1 className="mt-1 font-serif text-3xl">You&apos;re not dead yet.</h1>
+        <p className="eyebrow">Vision Board</p>
+        <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">You&apos;re not dead yet.</h1>
       </div>
 
       <form action={unlock} className="w-full max-w-xs space-y-3">
@@ -49,16 +49,16 @@ export default async function UnlockPage({ searchParams }: PageProps<"/unlock">)
           autoComplete="current-password"
           placeholder="Passcode"
           aria-invalid={failed}
-          className="min-h-12 w-full rounded-xl border border-border bg-surface px-4 text-center outline-none focus:border-accent"
+          className="min-h-13 w-full rounded-2xl bg-surface px-4 text-center outline-none ring-1 ring-hairline focus:ring-2 focus:ring-accent"
         />
         {failed ? (
-          <p role="alert" className="text-center text-sm text-tier-atomic">
+          <p role="alert" className="text-center text-sm text-danger">
             Not it. Try again.
           </p>
         ) : null}
         <button
           type="submit"
-          className="min-h-12 w-full rounded-xl bg-accent font-medium text-accent-fg"
+          className="pressable min-h-13 w-full rounded-2xl bg-accent text-base font-semibold text-accent-fg"
         >
           Open the board
         </button>
