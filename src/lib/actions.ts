@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { PALETTE_SLOTS } from "@/lib/category-color";
 import type {
@@ -163,6 +164,25 @@ export async function shelveGoal(id: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ stage: "shelved" }).eq("id", id);
   assertOk("Shelving the goal", error);
+  refresh();
+}
+
+/**
+ * Why it matters, what will get in the way, and what you will do when it
+ * does. The outcome picture alone is the weakest form of a goal; these three
+ * sentences are what turn it into a plan.
+ */
+export async function saveGoalPlan(id: string, formData: FormData) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goals")
+    .update({
+      why: text(formData.get("why")),
+      obstacle: text(formData.get("obstacle")),
+      obstacle_plan: text(formData.get("obstacle_plan")),
+    })
+    .eq("id", id);
+  assertOk("Saving the plan", error);
   refresh();
 }
 
@@ -330,6 +350,15 @@ export async function deleteGoal(id: string) {
   const { error } = await db.from("goals").delete().eq("id", id);
   assertOk("Deleting the goal", error);
   refresh();
+}
+
+/**
+ * Deleting a goal from its own screen. The screen no longer exists once the
+ * row is gone, so this leaves for the board rather than a not-found page.
+ */
+export async function deleteGoalAndLeave(id: string) {
+  await deleteGoal(id);
+  redirect("/vision");
 }
 
 /**

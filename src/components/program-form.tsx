@@ -1,4 +1,4 @@
-import { DateField, Field } from "@/components/goal-card";
+import { DateField, Field } from "@/components/fields";
 import { addProgram, updateProgram } from "@/lib/actions";
 import type { ProgramCadence, ProgramRow, ProgramStatus } from "@/lib/database.types";
 import { CADENCE_LABEL, STATUS_LABEL } from "@/lib/programs";

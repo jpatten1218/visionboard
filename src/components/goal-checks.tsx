@@ -73,7 +73,7 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
     <div className="space-y-3">
       {CHECKS.map((check) => (
         <fieldset key={check.key}>
-          <legend className="mb-1.5 text-xs text-muted text-pretty">{check.question}</legend>
+          <legend className="mb-1.5 px-1 text-[13px] text-muted text-pretty">{check.question}</legend>
           <div className="flex gap-1.5">
             {check.options.map(([value, label]) => {
               const active = answers[check.key] === value;
@@ -83,8 +83,8 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => choose(check.key, value)}
-                  className={`min-h-11 flex-1 rounded-xl border text-xs ${
-                    active ? "border-accent bg-accent text-accent-fg" : "border-border text-muted"
+                  className={`pressable min-h-11 flex-1 rounded-2xl text-sm font-medium ${
+                    active ? "bg-accent text-accent-fg" : "bg-surface-sunk text-muted"
                   }`}
                 >
                   {label}
@@ -107,9 +107,9 @@ export function ChecksSummary({ goal }: { goal: GoalRow }) {
 
   const label: Record<CheckRating, string> = { high: "High", mixed: "Mixed", low: "Low" };
   const tone: Record<CheckRating, string> = {
-    high: "text-emerald-600",
+    high: "text-good",
     mixed: "text-muted",
-    low: "text-tier-atomic",
+    low: "text-danger",
   };
 
   const rows: [string, CheckRating | null][] = [
@@ -172,7 +172,7 @@ export function BlockedBySelect({
         value={value}
         onChange={(event) => change(event.target.value)}
         aria-label="This goal waits on"
-        className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
+        className="min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none focus:ring-2 focus:ring-accent"
       >
         <option value="">Nothing — this can run now</option>
         {options.map((option) => (
@@ -182,7 +182,7 @@ export function BlockedBySelect({
         ))}
       </select>
       <p className="h-4 text-[11px] text-muted">
-        {pending ? "Saving…" : error ? <span className="text-tier-atomic">{error}</span> : saved ? "Saved" : ""}
+        {pending ? "Saving…" : error ? <span className="text-danger">{error}</span> : saved ? "Saved" : ""}
       </p>
     </div>
   );

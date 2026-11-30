@@ -1,4 +1,4 @@
-import { Field } from "@/components/goal-card";
+import { Field } from "@/components/fields";
 import { EmptyState, Screen } from "@/components/screen";
 import { addAvoidanceItem, deleteAvoidanceItem, promoteAvoidanceItem } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";

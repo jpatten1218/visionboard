@@ -1,4 +1,4 @@
-import { CategorySelect, DateField, Field, FloorCeilingFields } from "@/components/goal-card";
+import { CategorySelect, DateField, Field, FloorCeilingFields } from "@/components/fields";
 import { createGoal } from "@/lib/actions";
 import type { CategoryRow, GoalTier } from "@/lib/database.types";
 import { TIERS } from "@/lib/workbook";

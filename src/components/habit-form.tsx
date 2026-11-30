@@ -1,4 +1,4 @@
-import { CategorySelect, DateField, Field } from "@/components/goal-card";
+import { CategorySelect, DateField, Field } from "@/components/fields";
 import { addHabit, updateHabit } from "@/lib/actions";
 import type { CategoryRow, HabitRow } from "@/lib/database.types";
 import { DAY_NAMES, SLOT_LABEL } from "@/lib/habits";

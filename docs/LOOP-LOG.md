@@ -228,3 +228,28 @@ and the goal-gradient work on showing the nearest finish line.
 - **UI — the game layer.** A level card with a progress bar to the next
   level, run tiles, a 17-week heatmap with reserve days outlined, a medal
   shelf, and photo-first rows. (U2, U6, U7)
+
+### Loop 7 — a goal with a plan behind it
+
+Research this loop: Oettingen's WOOP (wish, outcome, obstacle, plan; g≈0.34)
+and Gollwitzer & Sheeran on if-then plans (d≈0.65 in the classic
+meta-analysis), Acuff on naming what will get in the way, Bloom's anti-goals.
+
+- **Effectiveness — why, obstacle, plan.** Each goal can now hold three
+  sentences: why it matters, what is most likely to get in the way, and what
+  you will do when it does. They read back on the goal as "When the calendar
+  fills up before I book, I will book the dates on the 1st." A quiet goal
+  asks one question — still on, or shelve — instead of showing a paragraph.
+  *(Database: three nullable text columns added to `goals` — `why`,
+  `obstacle`, `obstacle_plan`. Additive; nothing existing depends on them.)*
+  (E4, E7)
+- **Simplicity — one sheet instead of five fold-outs.** Image controls, the
+  edit form, the three checks, "waiting on" and the drop form each had their
+  own disclosure on the page. They are one settings sheet behind a single
+  button. A step's rename, date, sub-steps, photo and delete are in that
+  step's sheet. Deleting a goal returns to the board instead of a not-found
+  page. (S5, S9)
+- **UI — hero cover and a checklist.** The goal opens on its picture with
+  the title, due date and progress bar set on it; steps are a tick list with
+  the same optimistic check as Today. The swipe-to-complete card is retired:
+  one way to finish things, everywhere. (U3, U5)

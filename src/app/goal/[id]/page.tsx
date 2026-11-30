@@ -1,22 +1,33 @@
-import Image from "next/image";
 import { notFound } from "next/navigation";
 
-import { AddGoalForm } from "@/components/add-goal-form";
-import { GoalCard } from "@/components/goal-card";
+import {
+  CategorySelect,
+  DateField,
+  Field,
+  PRIMARY_BUTTON,
+  QUIET_BUTTON,
+  TextArea,
+} from "@/components/fields";
+import { BlockedBySelect, GoalChecks } from "@/components/goal-checks";
+import { GoalCover } from "@/components/goal-cover";
 import { StateBanner } from "@/components/goal-state";
-import { ProofPhotoButton, VisionPhotoButton } from "@/components/proof-photo";
-import { Screen } from "@/components/screen";
-import { BlockedBySelect, ChecksSummary, GoalChecks } from "@/components/goal-checks";
+import { VisionPhotoButton } from "@/components/proof-photo";
+import { BackLink, Section } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
+import { StepList, type Step } from "@/components/step-list";
 import {
   completeGoal,
-  deleteGoal,
+  createGoal,
+  deleteGoalAndLeave,
   dropGoal,
   recommitGoal,
   removeGoalImage,
   reopenGoal,
+  saveGoalPlan,
   shelveGoal,
+  updateGoal,
 } from "@/lib/actions";
-import { countdown, formatDay, getTimezone, todayIn } from "@/lib/dates";
+import { dueLabel, formatDay, getTimezone, todayIn } from "@/lib/dates";
 import { getCategories, getMacroGoal, getMacroTitles, type GoalNode } from "@/lib/queries";
 
 export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
@@ -29,378 +40,374 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
   ]);
   if (!macro) notFound();
 
+  const today = todayIn(timeZone);
   const others = macroTitles.filter((other) => other.id !== id);
+  const live = macro.status === "active" && macro.stage === "focus";
 
-  const open = macro.children.filter((micro) => micro.status === "active");
-  const done = macro.children.filter((micro) => micro.status === "done");
-  const clock = macro.target_on ? countdown(macro.target_on, todayIn(timeZone)) : null;
+  const steps: Step[] = macro.children
+    .map((micro) => ({
+      id: micro.id,
+      title: micro.title,
+      detail: micro.detail,
+      due: micro.target_on ? dueLabel(micro.target_on, today) : null,
+      targetOn: micro.target_on,
+      done: micro.status === "done",
+      hasPhoto: micro.completion_image_path !== null,
+      parts: micro.children.map((mini) => ({
+        id: mini.id,
+        title: mini.title,
+        done: mini.status === "done",
+      })),
+    }))
+    // Open steps first, in the order the calendar wants them; finished ones
+    // sink to the bottom as the record of what it took.
+    .sort((a, b) => Number(a.done) - Number(b.done));
+
+  const done = steps.filter((step) => step.done).length;
+  const due = macro.target_on ? dueLabel(macro.target_on, today) : null;
+  const hasPlan = Boolean(macro.why || macro.obstacle || macro.obstacle_plan);
 
   return (
-    <Screen
-      eyebrow={macro.category?.name ?? "Goal"}
-      title={macro.title}
-      back={{ href: "/vision", label: "Vision" }}
-    >
-
-      {/* A goal that has been dropped or shelved is off the board, but this
-          screen still renders it exactly as before — so pressing the button
-          looked like nothing had happened. It says where it stands now. */}
-      <StateBanner goal={macro} timeZone={timeZone} />
-
-      {macro.imageUrl ? (
-        <div className="relative mb-3 aspect-[3/2] overflow-hidden rounded-2xl bg-surface-sunk">
-          <Image
-            src={macro.imageUrl}
-            alt=""
-            fill
-            sizes="(max-width: 42rem) 100vw, 42rem"
-            className="object-cover"
-            priority
-          />
-        </div>
-      ) : null}
-
-      <ImageControls goalId={macro.id} hasImage={Boolean(macro.imageUrl)} />
-
-      {clock ? (
-        <p className="mb-3 flex items-baseline gap-2">
-          <span
-            className={`font-serif text-3xl tabular-nums ${clock.overdue ? "text-tier-atomic" : ""}`}
+    <main className="flex-1 overflow-y-auto scroll-touch pad-safe-x">
+      <div
+        className="mx-auto w-full max-w-2xl px-4 pad-safe-top"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }}
+      >
+        <div className="flex items-center justify-between">
+          <BackLink href="/vision" label="Vision" />
+          <Sheet
+            title="Goal settings"
+            triggerLabel="Goal settings"
+            triggerClassName="pressable mt-2 grid h-11 w-11 place-items-center rounded-full bg-surface text-foreground ring-1 ring-hairline"
+            trigger={
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+                <circle cx="5" cy="12" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="19" cy="12" r="1.8" />
+              </svg>
+            }
           >
-            {clock.label}
-          </span>
-          <span className="text-sm text-muted">
-            {clock.overdue ? "past target" : "to go"} · {formatDay(macro.target_on!)}
-          </span>
-        </p>
-      ) : null}
-
-      {macro.stalledDays ? <StalledPrompt macro={macro} /> : null}
-
-      <GoalCard goal={macro} category={macro.category} categories={categories} />
-
-      {macro.blockedByTitle ? (
-        <p className="mt-3 rounded-2xl border border-border bg-surface-sunk px-4 py-3 text-sm text-pretty">
-          <strong className="font-medium">Waiting on:</strong> {macro.blockedByTitle}. Finish that
-          first — pursuing this before it is ready is how the effort gets wasted.
-        </p>
-      ) : null}
-
-      <details className="mt-3 rounded-2xl border border-dashed border-border">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-          The three checks
-          {macro.check_alignment || macro.check_energy || macro.check_impact ? "" : " — unanswered"}
-        </summary>
-        <div className="space-y-3 border-t border-border px-4 py-3">
-          <ChecksSummary goal={macro} />
-          <GoalChecks goal={macro} />
+            <Settings macro={macro} categories={categories} others={others} live={live} />
+          </Sheet>
         </div>
-      </details>
 
-      <details className="mt-2 rounded-2xl border border-dashed border-border">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-          Does something have to happen first?
-        </summary>
-        <div className="border-t border-border px-4 py-3">
-          <BlockedBySelect goal={macro} options={others} />
+        <GoalCover
+          imageUrl={macro.imageUrl}
+          slot={macro.category?.color_slot}
+          sizes="(max-width: 42rem) 100vw, 42rem"
+          priority
+          className="mt-1 aspect-[4/3] rounded-[2rem]"
+        >
+          <div className="flex h-full flex-col justify-between p-5">
+            <div className="flex items-start justify-between gap-3">
+              <span className="rounded-full bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                {macro.category?.name ?? "Goal"}
+              </span>
+              {due && live ? (
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md ${
+                    due.overdue ? "bg-danger text-white" : "bg-black/35 text-white"
+                  }`}
+                >
+                  {due.label}
+                </span>
+              ) : null}
+            </div>
+            <div>
+              <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-tight text-white text-balance">
+                {macro.title}
+              </h1>
+              {steps.length > 0 ? (
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+                    <span
+                      className="block h-full rounded-full bg-white transition-[width] duration-700"
+                      style={{ width: `${(done / steps.length) * 100}%` }}
+                    />
+                  </div>
+                  <span className="font-display text-sm font-bold tabular-nums text-white">
+                    {done}/{steps.length}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </GoalCover>
+
+        {/* A goal that has been dropped, shelved or finished says so here —
+            otherwise pressing the button looks like nothing happened. */}
+        <div className="mt-4 empty:hidden">
+          <StateBanner goal={macro} timeZone={timeZone} />
         </div>
-      </details>
 
-      <p className="mt-4 px-1 text-xs text-muted">
-        {done.length} of {macro.children.length} micro goals finished
-      </p>
+        {live && macro.stalledDays ? <QuietPrompt macro={macro} /> : null}
 
-      <section className="mt-3 space-y-3">
-        {open.length === 0 && done.length === 0 ? (
-          <p className="px-1 text-sm text-muted text-pretty">
-            Break it down. Two or three micro goals — the milestones that prove this is moving.
-            Download and decide on a training plan. Book the RV. Sort the logistics.
+        {live && macro.blockedByTitle ? (
+          <p className="card mt-4 px-4 py-3.5 text-sm text-pretty">
+            <strong className="font-semibold">After {macro.blockedByTitle}.</strong> Finish that
+            first.
           </p>
         ) : null}
 
-        {open.map((micro) => (
-          <MicroGoal key={micro.id} micro={micro} />
-        ))}
-
-        <AddGoalForm tier="micro" parentId={macro.id} label="Micro goal" />
-      </section>
-
-      {done.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-            Finished
-          </h2>
-          <ul className="space-y-1.5">
-            {done.map((micro) => (
-              <li
-                key={micro.id}
-                className="rounded-xl border border-border bg-surface-sunk px-4 py-2.5"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1 text-sm text-muted line-through">
-                    {micro.title}
+        <Section title="Why, and what gets in the way">
+          <Sheet
+            title="The plan behind it"
+            triggerLabel="Edit why and obstacle plan"
+            triggerClassName="card pressable block w-full px-5 py-4 text-left"
+            trigger={
+              hasPlan ? (
+                <span className="block space-y-3">
+                  {macro.why ? (
+                    <span className="block font-display text-lg font-medium leading-snug text-pretty">
+                      {macro.why}
+                    </span>
+                  ) : null}
+                  {macro.obstacle || macro.obstacle_plan ? (
+                    <span className="block text-[15px] leading-snug text-muted text-pretty">
+                      <strong className="font-semibold text-foreground">
+                        When {lowerFirst(macro.obstacle ?? "it gets hard")}
+                      </strong>
+                      {macro.obstacle_plan ? `, I will ${lowerFirst(macro.obstacle_plan)}` : ""}
+                    </span>
+                  ) : null}
+                </span>
+              ) : (
+                // The picture alone is the weakest form of a goal. This is
+                // the one prompt on the page that asks for writing.
+                <span className="block">
+                  <span className="block font-medium text-accent">Write why this matters</span>
+                  <span className="mt-0.5 block text-sm text-muted text-pretty">
+                    And what will get in the way. Three sentences now beat willpower later.
                   </span>
-                  <form action={reopenGoal.bind(null, micro.id)}>
-                    <button type="submit" className="min-h-8 text-xs text-muted">
-                      Undo
-                    </button>
-                  </form>
-                </div>
-                {/* The moment you have just finished something is the moment
-                    the photo exists. Offering it here rather than mid-swipe
-                    keeps completing a goal one gesture. */}
-                <ProofPhotoButton
-                  target="goal"
-                  id={micro.id}
-                  hasPhoto={micro.completion_image_path !== null}
-                  label="Add a photo of it"
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+                </span>
+              )
+            }
+          >
+            <form action={saveGoalPlan.bind(null, macro.id)} className="space-y-3 pb-2">
+              <TextArea
+                name="why"
+                label="Why does this matter to you?"
+                defaultValue={macro.why ?? ""}
+                placeholder="Because my kids will remember who showed up."
+                rows={3}
+              />
+              <TextArea
+                name="obstacle"
+                label="What is most likely to get in the way?"
+                defaultValue={macro.obstacle ?? ""}
+                placeholder="I'm wiped out by 8pm"
+              />
+              <TextArea
+                name="obstacle_plan"
+                label="When that happens, I will…"
+                defaultValue={macro.obstacle_plan ?? ""}
+                placeholder="do the two-minute version before dinner"
+              />
+              <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                Save
+              </button>
+            </form>
+          </Sheet>
+        </Section>
 
-      <p className="mt-8 px-1 text-sm text-muted text-pretty">
-        This stays open until the whole thing is done. Swipe the goal card at the top right only
-        when you&apos;ve actually finished it — that&apos;s what buys a pull off the Avoidance List.
-      </p>
-    </Screen>
-  );
-}
+        <Section title="Steps" aside={steps.length > 0 ? `${done}/${steps.length}` : undefined}>
+          <StepList steps={steps} />
 
-/**
- * It is a vision board, so a macro goal can carry a picture of the thing.
- * `accept="image/*"` is what makes iOS offer the photo library and the camera
- * rather than a file browser.
- */
-function ImageControls({ goalId, hasImage }: { goalId: string; hasImage: boolean }) {
-  return (
-    <details className="mb-3 rounded-2xl border border-dashed border-border">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-        {hasImage ? "Change image" : "+ Add an image"}
-      </summary>
+          {live ? (
+            <form
+              action={createGoal}
+              className={`card flex items-center gap-2 p-2.5 ${steps.length > 0 ? "mt-3" : ""}`}
+            >
+              <input type="hidden" name="tier" value="micro" />
+              <input type="hidden" name="parent_id" value={macro.id} />
+              <input
+                name="title"
+                required
+                enterKeyHint="done"
+                placeholder={steps.length === 0 ? "What's the first step?" : "Add a step"}
+                aria-label="Add a step"
+                className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+              />
+              <button
+                type="submit"
+                aria-label="Add step"
+                className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
+              >
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </form>
+          ) : null}
+        </Section>
 
-      {/* Same shrink-then-send path as a completion photo: a raw phone
-          photo is several times the size a Server Action body can carry. */}
-      <div className="border-t border-border px-4 py-3">
-        <VisionPhotoButton goalId={goalId} hasImage={hasImage} />
+        {live ? (
+          <form action={completeGoal.bind(null, macro.id)} className="mt-8">
+            <button
+              type="submit"
+              className={`pressable min-h-14 w-full rounded-2xl text-base font-semibold ${
+                steps.length > 0 && done === steps.length
+                  ? "bg-good text-(--background)"
+                  : "bg-surface text-muted ring-1 ring-hairline"
+              }`}
+            >
+              {steps.length > 0 && done === steps.length
+                ? "Every step done — finish the goal"
+                : "Mark the whole goal finished"}
+            </button>
+          </form>
+        ) : macro.status === "done" ? (
+          <form action={reopenGoal.bind(null, macro.id)} className="mt-8">
+            <button type="submit" className={QUIET_BUTTON}>
+              Reopen this goal
+            </button>
+          </form>
+        ) : null}
       </div>
-
-      {hasImage ? (
-        <form
-          action={removeGoalImage.bind(null, goalId)}
-          className="border-t border-border px-4 py-3"
-        >
-          <button
-            type="submit"
-            className="min-h-11 w-full rounded-xl border border-border text-sm text-muted"
-          >
-            Remove image
-          </button>
-        </form>
-      ) : null}
-    </details>
+    </main>
   );
 }
 
-/**
- * Section 07, made into a decision rather than a nag. The three drop-signs are
- * Matt's, and so is the distinction that matters most: changing a goal because
- * you have realised something is not the same as changing it because you
- * couldn't hold the line.
- */
-function StalledPrompt({ macro }: { macro: GoalNode }) {
-  return (
-    <section className="mb-3 rounded-2xl border border-tier-atomic/40 bg-tier-atomic/5 px-4 py-3">
-      <p className="text-sm text-pretty">
-        <strong className="font-medium">Stalled {macro.stalledDays} days.</strong> Nothing under
-        this has been finished since {formatDay(macro.lastMovedOn!)}.
-      </p>
-      <p className="mt-2 text-xs text-muted text-pretty">
-        Drop it if it no longer aligns with your values, drains you without a meaningful return, or
-        feels forced instead of inspiring. But be honest about which this is: changing a goal out of
-        awareness is not the same as changing it because you couldn&apos;t hold the line.
-      </p>
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "");
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <form action={recommitGoal.bind(null, macro.id)} className="flex-1">
-          <button
-            type="submit"
-            className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
-          >
-            Still on — recommit
+/**
+ * Section 07, made into a decision rather than a nag. Nothing has moved in a
+ * month: say it is still on, park it, or let it go on purpose.
+ */
+function QuietPrompt({ macro }: { macro: GoalNode }) {
+  return (
+    <section className="card mt-4 px-5 py-4">
+      <p className="font-display text-lg font-semibold">Quiet for {macro.stalledDays} days.</p>
+      <p className="mt-1 text-sm text-muted text-pretty">
+        Nothing finished since {formatDay(macro.lastMovedOn!)}. That is a decision waiting, not a
+        failure. Which is it?
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <form action={recommitGoal.bind(null, macro.id)}>
+          <button type="submit" className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg">
+            Still on
           </button>
         </form>
         <form action={shelveGoal.bind(null, macro.id)}>
-          <button
-            type="submit"
-            className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
-          >
-            Shelve
+          <button type="submit" className={QUIET_BUTTON}>
+            Shelve for now
           </button>
         </form>
       </div>
-
-      <details className="mt-2">
-        <summary className="inline-flex min-h-9 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-          Pivot or drop it
-        </summary>
-        <div className="mt-2 space-y-3">
-          <p className="text-xs text-muted text-pretty">
-            Adjust your approach before you abandon the goal — often what is broken is the plan, not
-            the destination. Edit it above, or record the drop here.
-          </p>
-          <form action={dropGoal.bind(null, macro.id)} className="space-y-2">
-            <label className="block">
-              <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
-                Why are you dropping it?
-              </span>
-              <select
-                name="dropped_reason"
-                className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
-              >
-                <option value="No longer aligns with my values or bigger vision">
-                  No longer aligns with my values
-                </option>
-                <option value="Drains energy without a meaningful return">
-                  Drains energy without meaningful return
-                </option>
-                <option value="Feels forced instead of inspiring">
-                  Feels forced instead of inspiring
-                </option>
-                <option value="Already accomplished what it was really for">
-                  Already got what it was really for
-                </option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
-                What would you tell yourself next time? (optional)
-              </span>
-              <textarea
-                name="dropped_note"
-                rows={2}
-                placeholder="Took it on because someone else was doing it."
-                className="w-full resize-y rounded-xl border border-border bg-surface-sunk px-3 py-2 outline-none focus:border-accent"
-              />
-            </label>
-            <button
-              type="submit"
-              className="min-h-11 w-full rounded-xl border border-tier-atomic/40 text-sm text-tier-atomic"
-            >
-              Drop this goal
-            </button>
-          </form>
-        </div>
-      </details>
     </section>
   );
 }
 
-function MicroGoal({ micro }: { micro: GoalNode }) {
-  const open = micro.children.filter((mini) => mini.status === "active");
-  const done = micro.children.filter((mini) => mini.status === "done");
-
-  const hasMinis = micro.children.length > 0;
-
+function Settings({
+  macro,
+  categories,
+  others,
+  live,
+}: {
+  macro: GoalNode;
+  categories: Awaited<ReturnType<typeof getCategories>>;
+  others: { id: string; title: string }[];
+  live: boolean;
+}) {
   return (
-    <GoalCard goal={micro}>
-      {/* Everything below the title folds away — the mini list and the form to
-          add more — so a goal with ten micros reads as a list of titles. */}
-      <details className="group mt-2">
-        <summary className="flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-xs text-muted marker:hidden">
-          <svg
-            viewBox="0 0 24 24"
-            className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden
-          >
-            <path d="M9 5l7 7-7 7" />
-          </svg>
-          {hasMinis
-            ? `${done.length} of ${micro.children.length} mini goals done`
-            : "No mini goals yet"}
-        </summary>
-
-        {hasMinis ? (
-          <ul className="mt-1 space-y-1 border-l border-border pl-3">
-            {open.map((mini) => (
-              <MiniRow key={mini.id} mini={mini} />
-            ))}
-            {done.map((mini) => (
-              <MiniRow key={mini.id} mini={mini} done />
-            ))}
-          </ul>
-        ) : null}
-
-        <div className="mt-3">
-          <AddGoalForm tier="mini" parentId={micro.id} label="Mini goal — daily or weekly action" />
+    <div className="space-y-7 pb-2">
+      <form action={updateGoal} className="space-y-3">
+        <input type="hidden" name="id" value={macro.id} />
+        <Field name="title" label="Goal" defaultValue={macro.title} required />
+        <Field name="detail" label="Note" defaultValue={macro.detail ?? ""} />
+        <div className="grid grid-cols-2 gap-2">
+          <CategorySelect categories={categories} defaultValue={macro.category_id ?? ""} />
+          <DateField name="target_on" label="Target" defaultValue={macro.target_on ?? ""} />
         </div>
-      </details>
-    </GoalCard>
+        <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+          Save
+        </button>
+      </form>
+
+      <Group title="Picture">
+        <VisionPhotoButton goalId={macro.id} hasImage={Boolean(macro.imageUrl)} />
+        {macro.imageUrl ? (
+          <form action={removeGoalImage.bind(null, macro.id)} className="mt-2">
+            <button type="submit" className={QUIET_BUTTON}>
+              Remove picture
+            </button>
+          </form>
+        ) : null}
+      </Group>
+
+      <Group title="Is it the right goal?">
+        <GoalChecks goal={macro} />
+      </Group>
+
+      <Group title="Does something have to happen first?">
+        <BlockedBySelect goal={macro} options={others} />
+      </Group>
+
+      {live ? (
+        <Group title="Let it go">
+          <form action={shelveGoal.bind(null, macro.id)}>
+            <button type="submit" data-sheet-close className={QUIET_BUTTON}>
+              Shelve — off the board, kept for later
+            </button>
+          </form>
+          <details className="mt-2">
+            <summary className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center !text-danger`}>
+              Drop this goal
+            </summary>
+            <form action={dropGoal.bind(null, macro.id)} className="mt-3 space-y-3">
+              <label className="block">
+                <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
+                  Why are you dropping it?
+                </span>
+                <select
+                  name="dropped_reason"
+                  className="min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none focus:ring-2 focus:ring-accent"
+                >
+                  <option value="No longer aligns with my values or bigger vision">
+                    No longer aligns with my values
+                  </option>
+                  <option value="Drains energy without a meaningful return">
+                    Drains energy without meaningful return
+                  </option>
+                  <option value="Feels forced instead of inspiring">
+                    Feels forced instead of inspiring
+                  </option>
+                  <option value="Already accomplished what it was really for">
+                    Already got what it was really for
+                  </option>
+                </select>
+              </label>
+              <TextArea
+                name="dropped_note"
+                label="What would you tell yourself next time? (optional)"
+                placeholder="Took it on because someone else was doing it."
+              />
+              <button
+                type="submit"
+                data-sheet-close
+                className="pressable min-h-13 w-full rounded-2xl bg-danger text-base font-semibold text-white"
+              >
+                Drop it
+              </button>
+            </form>
+          </details>
+        </Group>
+      ) : null}
+
+      <form action={deleteGoalAndLeave.bind(null, macro.id)} className="text-center">
+        <button type="submit" className="pressable min-h-11 px-3 text-sm text-muted underline decoration-muted/40">
+          Delete permanently, steps included
+        </button>
+      </form>
+    </div>
   );
 }
 
-/**
- * Ticked in place, rather than swiped like the cards above it. A swipe here
- * would sit inside the micro goal's own swipe target and the two would fight
- * over the same gesture.
- */
-function MiniRow({ mini, done }: { mini: GoalNode; done?: boolean }) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2.5 py-1">
-      <form action={(done ? reopenGoal : completeGoal).bind(null, mini.id)} className="shrink-0">
-        <button
-          type="submit"
-          aria-label={done ? `Reopen ${mini.title}` : `Complete ${mini.title}`}
-          aria-pressed={Boolean(done)}
-          // The row is compact, so the tap target is padded out to 44pt
-          // rather than being only as big as the circle it draws.
-          className="-m-2.5 grid h-11 w-11 place-items-center"
-        >
-          <span
-            className={`grid h-5 w-5 place-items-center rounded-full border-2 ${
-              done ? "border-emerald-600 bg-emerald-600 text-white" : "border-border"
-            }`}
-          >
-            {done ? (
-              <svg
-                viewBox="0 0 24 24"
-                className="h-3 w-3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M5 12l4 4L19 7" />
-              </svg>
-            ) : null}
-          </span>
-        </button>
-      </form>
-
-      <span className="min-w-0 flex-1 pt-0.5">
-        <span className={`block text-sm text-pretty ${done ? "text-muted line-through" : ""}`}>
-          {mini.title}
-        </span>
-        {mini.target_on ? (
-          <span className="mt-0.5 block text-[11px] text-muted">
-            Target {formatDay(mini.target_on)}
-          </span>
-        ) : null}
-      </span>
-
-      <form action={deleteGoal.bind(null, mini.id)} className="shrink-0">
-        <button type="submit" aria-label={`Remove ${mini.title}`} className="px-1 text-muted">
-          ×
-        </button>
-      </form>
-    </li>
+    <div>
+      <h3 className="mb-2 px-1 text-[13px] font-medium text-muted">{title}</h3>
+      {children}
+    </div>
   );
 }

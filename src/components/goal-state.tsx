@@ -9,16 +9,17 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
 
   if (goal.status === "done") {
     return (
-      <p className="mb-4 rounded-2xl border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-pretty">
-        Finished{goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}.
-        It is on Evidence.
+      <p className="rounded-3xl bg-good-soft px-5 py-4 text-[15px] font-medium text-pretty">
+        <span className="text-good">Finished</span>
+        {goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}. It
+        is stacked on Wins.
       </p>
     );
   }
 
   if (dropped) {
     return (
-      <div className="mb-4 rounded-2xl border border-tier-atomic/40 bg-tier-atomic/5 px-4 py-3">
+      <div className="card px-5 py-4">
         <p className="text-sm text-pretty">
           <strong className="font-medium">Dropped</strong>{" "}
           {formatDay(localDateOf(goal.dropped_at!, timeZone))} — {goal.dropped_reason}
@@ -30,7 +31,7 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
           It is off the board and filed under Let go on the dream board.
         </p>
         <form action={undropGoal.bind(null, goal.id)} className="mt-2">
-          <button type="submit" className="min-h-9 text-xs text-muted underline">
+          <button type="submit" className="pressable min-h-11 rounded-full bg-surface-sunk px-4 text-sm font-medium">
             Pick it back up
           </button>
         </form>
@@ -40,13 +41,13 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
 
   if (shelved) {
     return (
-      <div className="mb-4 rounded-2xl border border-border bg-surface-sunk px-4 py-3">
+      <div className="card px-5 py-4">
         <p className="text-sm text-pretty">
           <strong className="font-medium">Shelved.</strong> Off the board, waiting its turn on the
           dream board.
         </p>
         <form action={promoteToFocus.bind(null, goal.id)} className="mt-2">
-          <button type="submit" className="min-h-9 text-xs text-accent underline">
+          <button type="submit" className="pressable min-h-11 rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg">
             Put it back in focus
           </button>
         </form>

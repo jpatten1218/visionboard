@@ -121,6 +121,10 @@ export type GoalRow = {
   dropped_at: string | null;
   floor: string | null;
   ceiling: string | null;
+  /** Macro goals: why it matters, the likeliest obstacle, and the plan for it. */
+  why: string | null;
+  obstacle: string | null;
+  obstacle_plan: string | null;
   is_recurring: boolean;
   /**
    * Atomic goals only. Set to a date, the habit belongs to that one day: it

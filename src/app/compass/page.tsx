@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AddGoalForm } from "@/components/add-goal-form";
 import { HabitForm } from "@/components/habit-form";
 import { StravaSettings } from "@/components/strava-settings";
-import { CategorySelect, Field, FloorCeilingFields } from "@/components/goal-card";
+import { CategorySelect, Field, FloorCeilingFields } from "@/components/fields";
 import { EmptyState, Screen } from "@/components/screen";
 import {
   addCategory,
