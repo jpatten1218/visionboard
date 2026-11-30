@@ -528,6 +528,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                     <GoalCover
                       imageUrl={goal.imageUrl}
                       slot={goal.category?.color_slot}
+                      area={goal.category?.name}
                       sizes="184px"
                       className="aspect-[4/3] rounded-3xl"
                     >

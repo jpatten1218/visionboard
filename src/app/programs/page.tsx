@@ -15,6 +15,7 @@ import {
   formatMoneyShort,
 } from "@/lib/programs";
 import { ProgramForm } from "@/components/program-form";
+import { Sheet } from "@/components/sheet";
 import { ProgramGoalSelect } from "@/components/program-goal-select";
 
 export default async function ProgramsPage() {
@@ -106,14 +107,15 @@ export default async function ProgramsPage() {
       ) : null}
 
       <section className="mt-7">
-        <details className="rounded-3xl border border-dashed border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-            + Add a program
-          </summary>
-          <div className="border-t border-hairline px-4 py-3">
+        <Sheet
+          title="Add a program"
+          triggerClassName="pressable flex min-h-13 w-full items-center justify-center rounded-3xl border border-dashed border-border text-[15px] font-medium text-muted"
+          trigger="+ Add a program"
+        >
+          <div className="pb-2">
             <ProgramForm goals={goals} />
           </div>
-        </details>
+        </Sheet>
       </section>
 
       {programs.length === 0 ? (
@@ -313,22 +315,26 @@ function ProgramCard({
           ) : null}
         </div>
 
-        <details className="mt-2">
-          <summary className="inline-flex min-h-9 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-            Edit
-          </summary>
-          <div className="mt-2 space-y-3">
-            <ProgramForm goals={goals} program={program} />
-            <form action={deleteProgram.bind(null, program.id)}>
-              <button
-                type="submit"
-                className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium"
-              >
-                Remove program
-              </button>
-            </form>
-          </div>
-        </details>
+        <div className="mt-2">
+          <Sheet
+            title={program.name}
+            triggerClassName="pressable min-h-11 text-[15px] font-medium text-accent"
+            trigger="Edit"
+          >
+            <div className="space-y-3 pb-2">
+              <ProgramForm goals={goals} program={program} />
+              <form action={deleteProgram.bind(null, program.id)}>
+                <button
+                  type="submit"
+                  data-sheet-close
+                  className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium text-danger"
+                >
+                  Remove program
+                </button>
+              </form>
+            </div>
+          </Sheet>
+        </div>
       </div>
     </details>
   );

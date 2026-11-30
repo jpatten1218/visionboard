@@ -94,6 +94,7 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
         <GoalCover
           imageUrl={macro.imageUrl}
           slot={macro.category?.color_slot}
+          area={macro.category?.name}
           sizes="(max-width: 42rem) 100vw, 42rem"
           priority
           className="mt-1 aspect-[4/3] rounded-[2rem]"
@@ -114,6 +115,13 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
               ) : null}
             </div>
             <div>
+              {/* A vision board wants pictures. Where there isn't one yet,
+                  adding it is a single tap, not a trip through settings. */}
+              {live && !macro.imageUrl ? (
+                <div className="mb-3">
+                  <VisionPhotoButton goalId={macro.id} hasImage={false} onCover />
+                </div>
+              ) : null}
               <h1 className="font-display text-[2rem] font-bold leading-[1.08] tracking-tight text-white text-balance">
                 {macro.title}
               </h1>

@@ -3,7 +3,8 @@
 /* ───────────────────────── Design tokens ─────────────────────────
    Dark is the home look: a board you open at 5am should not be a torch.
    Light is a real second theme rather than an inversion — each value is
-   chosen for that surface. */
+   chosen for that surface, and every text colour in both themes clears
+   WCAG AA (4.5:1) on the surfaces it is used on. */
 :root {
   color-scheme: light dark;
 
@@ -12,21 +13,21 @@
   --surface-sunk: #e9e7f0;
   --surface-raised: #ffffff;
   --foreground: #12111a;
-  --muted: #696779;
+  --muted: #636173;
   --border: #dfdde8;
   --hairline: rgb(18 17 26 / 0.08);
 
   /* Ember: the one loud colour. Reserved for the thing to do next. */
-  --accent: #d9420b;
-  --accent-soft: #d9420b1a;
+  --accent: #c63a07;
+  --accent-soft: #c63a071a;
   --accent-fg: #ffffff;
-  --ring: #d9420b40;
+  --ring: #c63a0740;
 
   /* Meaning colours. Good = done, gold = earned, calm = rest/reserve. */
-  --good: #12924a;
-  --good-soft: #12924a1a;
-  --gold: #b07a00;
-  --calm: #3b6fd8;
+  --good: #0c7a3c;
+  --good-soft: #0c7a3c1a;
+  --gold: #8a5f00;
+  --calm: #2c5cc0;
   --danger: #c92a2a;
 
   --flame-a: #ff8a1f;
@@ -66,7 +67,7 @@
 /* Tier accents, from the workbook's "three sticky colours". */
 :root {
   --tier-universal: #7a7789;
-  --tier-macro: #d9420b;
+  --tier-macro: #c63a07;
   --tier-micro: #0b8f84;
   --tier-mini: #6d3fe0;
   --tier-atomic: #c92a2a;

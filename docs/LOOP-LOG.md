@@ -416,3 +416,25 @@ recorded.
 - **UI — arrival.** Each screen rises into place as it replaces its
   skeleton. A `.prettierrc` records the 100-column width the code was already
   written to. (U5)
+
+### Loop 15 — pictures, icons, and text everyone can read
+
+Research this loop: WCAG 2.2 contrast minimums (4.5:1 for text), Apple's
+guidance that colour must never be the only carrier of meaning, Oettingen and
+Pham & Taylor again on what a vision image is for, and the UI report's
+"one colour per life area, used everywhere".
+
+- **Effectiveness — a picture in one tap.** The board had one photo across
+  every goal, because adding one meant opening a fold-out inside settings. A
+  goal with no picture now carries "Add a picture" on its cover, straight to
+  the photo library. (E9)
+- **Simplicity — Programs joins the sheet pattern.** The last screen with a
+  form folded inside a fold is now rows that open a sheet, like every other
+  list. (S5, S9)
+- **UI — icons per life area, and contrast that passes.** Each life area
+  gets an icon chosen from its name (family, body, inner life, adventure,
+  money, home, work, learning, play), drawn faintly across a bare cover and
+  used on win rows and the area list — a second cue beside colour. Every text
+  colour was measured: the dark theme already passed; five light-theme
+  colours were below 4.5:1 and are darkened so all of them clear AA. Light
+  mode was reviewed screen by screen. (U8, U10)

@@ -147,6 +147,7 @@ export function ProgramForm({
 
       <button
         type="submit"
+        data-sheet-close
         className="pressable min-h-12 w-full rounded-2xl bg-accent text-[15px] font-semibold text-accent-fg"
       >
         {program ? "Save changes" : "Add program"}

@@ -1,5 +1,6 @@
 import Image from "next/image";
 
+import { areaIcon } from "@/lib/area-icon";
 import { categoryGradient } from "@/lib/category-color";
 
 /**
@@ -10,6 +11,7 @@ import { categoryGradient } from "@/lib/category-color";
 export function GoalCover({
   imageUrl,
   slot,
+  area,
   sizes,
   priority,
   className = "",
@@ -17,6 +19,8 @@ export function GoalCover({
 }: {
   imageUrl?: string | null;
   slot: number | null | undefined;
+  /** The life area's name, for the icon a cover wears when it has no photo. */
+  area?: string | null;
   sizes: string;
   priority?: boolean;
   className?: string;
@@ -46,6 +50,18 @@ export function GoalCover({
             aria-hidden
             className="absolute -bottom-20 -left-10 h-48 w-48 rounded-full bg-black/25 blur-2xl"
           />
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className="absolute -right-[6%] top-[8%] h-[70%] text-white/20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={areaIcon(area)} />
+          </svg>
         </>
       )}
       {/* Text sits on the cover, so the bottom is always darkened enough to

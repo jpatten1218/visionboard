@@ -111,6 +111,7 @@ function GoalCard({
       <GoalCover
         imageUrl={macro.imageUrl}
         slot={macro.category?.color_slot}
+        area={macro.category?.name}
         sizes="(max-width: 42rem) 100vw, 42rem"
         priority={priority}
         className="aspect-[2/1]"

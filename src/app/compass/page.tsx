@@ -10,6 +10,7 @@ import {
   renameCategory,
   updateGoal,
 } from "@/lib/actions";
+import { areaIcon } from "@/lib/area-icon";
 import { categoryColor } from "@/lib/category-color";
 import { getTimezone } from "@/lib/dates";
 import {
@@ -117,11 +118,23 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
                   <>
                     <span
                       aria-hidden
-                      className="h-7 w-7 shrink-0 rounded-full"
+                      className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-white"
                       style={{
                         background: `linear-gradient(135deg, ${categoryColor(category.color_slot)}, var(--cat-${category.color_slot}-b))`,
                       }}
-                    />
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-5 w-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d={areaIcon(category.name)} />
+                      </svg>
+                    </span>
                     <span className="min-w-0 flex-1 text-[17px] font-medium">{category.name}</span>
                   </>
                 }

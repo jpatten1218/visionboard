@@ -6,6 +6,7 @@ import { ProofPhotoButton } from "@/components/proof-photo";
 import { Heatmap, LevelCard, Milestones, RunTiles } from "@/components/scoreboard";
 import { EmptyState, Screen, Section } from "@/components/screen";
 import { deleteEvidenceEntry } from "@/lib/actions";
+import { areaIcon } from "@/lib/area-icon";
 import { categoryColor } from "@/lib/category-color";
 import { daysBetween, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { nextUp } from "@/lib/milestones";
@@ -146,11 +147,11 @@ function WinRow({ entry }: { entry: EvidenceEntry }) {
             className="h-5 w-5"
             fill="none"
             stroke={categoryColor(entry.categorySlot)}
-            strokeWidth="2.8"
+            strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
-            <path d="M5 12.5l4.5 4.5L19 7.5" />
+            <path d={areaIcon(entry.categoryName)} />
           </svg>
         </span>
       )}
