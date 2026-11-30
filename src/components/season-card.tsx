@@ -94,7 +94,7 @@ export function SeasonCard({
   return (
     <Link href="/season" className="card pressable mt-3 block px-4 py-3.5">
       <span className="flex items-baseline justify-between gap-3">
-        <span className="font-display text-[17px] font-semibold">
+        <span className="min-w-0 flex-1 truncate font-display text-[17px] font-semibold">
           {standing.over ? "Season complete" : `Week ${standing.week} of ${SEASON_WEEKS}`}
           {season.name ? <span className="font-medium text-muted"> · {season.name}</span> : null}
         </span>

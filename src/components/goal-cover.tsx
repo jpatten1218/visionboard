@@ -65,11 +65,17 @@ export function GoalCover({
           </svg>
         </>
       )}
-      {/* Text sits on the cover, so the bottom is always darkened enough to
-          carry white type whatever the photo is. */}
+      {/* Text sits on the cover, so the bottom is darkened enough to carry
+          white type. A photo can be anything and gets the full scrim; a
+          gradient is a known colour and needs far less — a heavy one only
+          turns it to mud. */}
       <span
         aria-hidden
-        className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-black/10"
+        className={`absolute inset-0 bg-gradient-to-t ${
+          imageUrl
+            ? "from-black/75 via-black/20 to-black/10"
+            : "from-black/45 via-black/5 to-transparent"
+        }`}
       />
       <div className="relative h-full">{children}</div>
     </div>
