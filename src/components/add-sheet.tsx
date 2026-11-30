@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { AddEvidenceForm } from "@/components/add-evidence-form";
+import { DateField } from "@/components/date-field";
 import { INPUT_CLASS, LABEL_CLASS, PRIMARY_BUTTON } from "@/components/fields";
 import { Sheet } from "@/components/sheet";
 import { addAvoidanceItem, addHabit, createGoal } from "@/lib/actions";
@@ -99,10 +100,7 @@ export function AddSheet({
               </select>
             </label>
             <Input name="title" label="Step" placeholder="Book the campsite" />
-            <label className="block">
-              <span className={LABEL_CLASS}>Due (optional)</span>
-              <input type="date" name="target_on" className={INPUT_CLASS} />
-            </label>
+            <DateField name="target_on" label="Due (optional)" />
             <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface-sunk px-4">
               <input
                 type="checkbox"

@@ -1,15 +1,10 @@
+import Link from "next/link";
 import { ConfirmButton } from "@/components/confirm-button";
 import { notFound } from "next/navigation";
 
-import {
-  CategorySelect,
-  DateField,
-  Field,
-  PRIMARY_BUTTON,
-  QUIET_BUTTON,
-  TextArea,
-} from "@/components/fields";
+import { CategorySelect, Field, PRIMARY_BUTTON, QUIET_BUTTON, TextArea } from "@/components/fields";
 import { BlockedBySelect, GoalChecks } from "@/components/goal-checks";
+import { DateField } from "@/components/date-field";
 import { FinishGoalButton } from "@/components/finish-goal";
 import { GoalCover } from "@/components/goal-cover";
 import { StateBanner } from "@/components/goal-state";
@@ -18,6 +13,7 @@ import { BackLink, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StepList, type Step } from "@/components/step-list";
 import {
+  addHabit,
   createGoal,
   deleteGoalAndLeave,
   dropGoal,
@@ -28,16 +24,24 @@ import {
   shelveGoal,
   updateGoal,
 } from "@/lib/actions";
-import { dueLabel, formatDay, getTimezone, todayIn } from "@/lib/dates";
-import { getCategories, getMacroGoal, getMacroTitles, type GoalNode } from "@/lib/queries";
+import { dueLabel, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
+import { isDueOn } from "@/lib/habits";
+import {
+  getCategories,
+  getHabits,
+  getMacroGoal,
+  getMacroTitles,
+  type GoalNode,
+} from "@/lib/queries";
 
 export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
   const { id } = await params;
   const timeZone = await getTimezone();
-  const [macro, categories, macroTitles] = await Promise.all([
+  const [macro, categories, macroTitles, allHabits] = await Promise.all([
     getMacroGoal(id, timeZone),
     getCategories(),
     getMacroTitles(),
+    getHabits(timeZone),
   ]);
   if (!macro) notFound();
 
@@ -63,6 +67,21 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
     // Open steps first, in the order the calendar wants them; finished ones
     // sink to the bottom as the record of what it took.
     .sort((a, b) => Number(a.done) - Number(b.done));
+
+  // The lead measures: what gets done repeatedly that moves this goal. A step
+  // is finished once; these are what the weeks are actually made of.
+  const week = recentDays(today, 7);
+  const feeders = allHabits
+    .filter((habit) => habit.goal_id === macro.id)
+    .map((habit) => {
+      const met = new Set(habit.loggedDates);
+      return {
+        id: habit.id,
+        name: habit.name,
+        total: habit.loggedDates.length,
+        days: week.map((day) => ({ day, met: met.has(day), due: isDueOn(habit, day) })),
+      };
+    });
 
   const done = steps.filter((step) => step.done).length;
   const due = macro.target_on ? dueLabel(macro.target_on, today) : null;
@@ -258,6 +277,86 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
           ) : null}
         </Section>
 
+        {live || feeders.length > 0 ? (
+          <Section title="What moves it">
+            {feeders.length > 0 ? (
+              <ul className="card divide-y divide-hairline overflow-hidden">
+                {feeders.map((habit) => {
+                  const thisWeek = habit.days.filter((entry) => entry.met).length;
+                  return (
+                    <li key={habit.id}>
+                      <Link
+                        href={`/habits/${habit.id}`}
+                        className="pressable flex min-h-16 items-center gap-3 px-4 py-3"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[17px] font-medium leading-snug text-pretty">
+                            {habit.name}
+                          </span>
+                          <span className="mt-0.5 block text-[13px] text-muted">
+                            {thisWeek} this week · {habit.total} in all
+                          </span>
+                        </span>
+                        <span className="flex shrink-0 gap-1" aria-hidden>
+                          {habit.days.map((entry) => (
+                            <span
+                              key={entry.day}
+                              className={`h-6 w-2 rounded-full ${
+                                entry.met
+                                  ? "bg-good"
+                                  : entry.due
+                                    ? "bg-surface-sunk ring-1 ring-hairline"
+                                    : "bg-surface-sunk opacity-40"
+                              }`}
+                            />
+                          ))}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            {live ? (
+              <form
+                action={addHabit}
+                className={`card flex items-center gap-2 p-2.5 ${feeders.length > 0 ? "mt-3" : ""}`}
+              >
+                <input type="hidden" name="goal_id" value={macro.id} />
+                <input type="hidden" name="category_id" value={macro.category_id ?? ""} />
+                <input
+                  name="name"
+                  required
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  placeholder={
+                    feeders.length === 0 ? "What do you repeat to get there?" : "Add another habit"
+                  }
+                  aria-label="Add a habit toward this goal"
+                  className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+                />
+                <button
+                  type="submit"
+                  aria-label="Add habit"
+                  className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-good-soft text-good"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    aria-hidden
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                </button>
+              </form>
+            ) : null}
+          </Section>
+        ) : null}
+
         {live ? (
           <div className="mt-8">
             <FinishGoalButton
@@ -351,10 +450,8 @@ function Settings({
         <input type="hidden" name="id" value={macro.id} />
         <Field name="title" label="Goal" defaultValue={macro.title} required />
         <Field name="detail" label="Note" defaultValue={macro.detail ?? ""} />
-        <div className="grid grid-cols-2 gap-2">
-          <CategorySelect categories={categories} defaultValue={macro.category_id ?? ""} />
-          <DateField name="target_on" label="Target" defaultValue={macro.target_on ?? ""} />
-        </div>
+        <CategorySelect categories={categories} defaultValue={macro.category_id ?? ""} />
+        <DateField name="target_on" label="Target" defaultValue={macro.target_on ?? ""} />
         <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
           Save
         </button>

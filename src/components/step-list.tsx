@@ -3,7 +3,8 @@
 import { ConfirmButton } from "@/components/confirm-button";
 import { useOptimistic, useTransition } from "react";
 
-import { DateField, Field, PRIMARY_BUTTON } from "@/components/fields";
+import { DateField } from "@/components/date-field";
+import { Field, PRIMARY_BUTTON } from "@/components/fields";
 import { ProofPhotoButton } from "@/components/proof-photo";
 import { Sheet } from "@/components/sheet";
 import { completeGoal, createGoal, deleteGoal, reopenGoal, updateGoal } from "@/lib/actions";

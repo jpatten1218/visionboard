@@ -135,7 +135,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           title: habit.name,
           note:
             [
-              habit.cue,
+              habit.cue ?? (habit.goalTitle ? `For ${habit.goalTitle}` : null),
               habit.slot !== "anytime" ? SLOT_LABEL[habit.slot] : null,
               habit.target_per_day > 1 ? `${habit.target_per_day} a day` : null,
             ]

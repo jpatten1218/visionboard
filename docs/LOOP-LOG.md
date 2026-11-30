@@ -546,3 +546,21 @@ and Apple's guidance on launch screens.
 - **UI — launch screens.** An installed app opened on a white flash before
   its first paint. There is now a launch image — the rings on the app's dark
   ground — for each current iPhone size. (U9)
+
+### Loop 20 — lead measures, and dates in one tap
+
+Research this loop: 4DX's second discipline (act on the lead measures — the
+repeated actions you control — not the lag measure you are waiting on),
+Acuff's "guaranteed goals" (an effort count rather than an outcome), the 12
+Week Year's twelve-week horizon, and Hick's law on how long a choice takes.
+
+- **Effectiveness — "What moves it."** A goal now shows the habits that
+  feed it: how many times this week, how many in all, and the last seven days
+  as bars. A step is finished once; these are what the weeks are made of, and
+  a habit can be added toward the goal right there. On Today, a habit with no
+  cue of its own says which goal it is for. (E4, E7)
+- **Simplicity — the dates people mean.** Step and goal dates get quick
+  picks — This week, Next week, This month, 12 weeks, No date — beside the
+  native picker, computed on the device at the moment of the tap. (S2, S9)
+- **UI — a week in seven bars.** Each feeding habit draws its last seven
+  days: met, asked-and-open, or not asked. (U7)
