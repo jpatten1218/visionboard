@@ -79,6 +79,7 @@ export function DayPanel({
   work: workItems,
   slots,
   workFooter,
+  extrasTitle,
   runWithToday,
   children,
 }: {
@@ -91,6 +92,8 @@ export function DayPanel({
   slots: number;
   /** Rendered under the chosen work: the picker, and anything carried over. */
   workFooter?: React.ReactNode;
+  /** Heading of the last group, where the day's own wins are written. */
+  extrasTitle: string;
   /** The run as it will stand once today counts. */
   runWithToday: number;
   /** Rendered at the foot of the list — the quick "log something" form. */
@@ -404,7 +407,7 @@ export function DayPanel({
         </Group>
       ) : null}
 
-      <Group title={isToday ? "Also today" : "Also that day"}>
+      <Group title={extrasTitle}>
         {extras.map((item) => (
           <Row key={item.key} item={item} next={false} onTap={() => tap(item)} />
         ))}

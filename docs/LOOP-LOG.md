@@ -564,3 +564,21 @@ Week Year's twelve-week horizon, and Hick's law on how long a choice takes.
   native picker, computed on the device at the moment of the tap. (S2, S9)
 - **UI — a week in seven bars.** Each feeding habit draws its last seven
   days: met, asked-and-open, or not asked. (U7)
+
+### Loop 21 — end the day on a win
+
+Research this loop: Kahneman's peak-end rule (a day is remembered by its
+best moment and its last), Vincent's gratitude practice and the "three
+nightly wins" several teachers share, Hardy's Gain over Gap, and Sunsama's
+and Things' evening shutdown.
+
+- **Effectiveness — "What went right today?"** From late afternoon the last
+  group on Today becomes "Close the day" and asks for one thing that went
+  right, which goes on the stack as a win. Once one is written the heading
+  reads "Day closed on a win". The day ends on what worked, in your own
+  words. (E8)
+- **Simplicity — the Big 3 picker is one row.** Three empty dashed slots
+  took as much room as three chosen ones. The open slots are now drawn inside
+  a single row, so the habits below are a thumb's reach sooner. (S2)
+- **UI — a screen that knows the time.** Headings and prompts on Today
+  change with the hour, in the user's own time zone. (U9)

@@ -33,6 +33,9 @@ import {
   getWinsOn,
 } from "@/lib/queries";
 
+/** The local hour from which Today offers to close the day. */
+const CLOSE_FROM_HOUR = 17;
+
 /** Three is a day's work. More than that is a wish list. */
 const BIG = 3;
 
@@ -164,6 +167,16 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
   ];
 
   const chosen = committed.length + closed.length;
+  // From late afternoon, the day is asked for its best part before it ends.
+  // What is remembered of a day is its peak and its end; this makes the end
+  // a win, written by the person it happened to.
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(
+      new Date(),
+    ),
+  );
+  const closing = isToday && hour >= CLOSE_FROM_HOUR;
+
   // What a working board needs, each ticked by the thing itself existing.
   const setup: Setup = {
     northStar: Boolean(journal.get(NORTH_STAR_KEY)),
@@ -321,6 +334,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           done: goal.status === "done",
         }))}
         slots={BIG}
+        extrasTitle={
+          closing
+            ? wins.length > 0
+              ? "Day closed on a win"
+              : "Close the day"
+            : isToday
+              ? "Also today"
+              : "Also that day"
+        }
         runWithToday={momentum.doneToday ? momentum.run : momentum.run + 1}
         workFooter={
           <>
@@ -362,22 +384,35 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
                 triggerLabel={isToday ? "Pick today's work" : "Mark something finished that day"}
                 trigger={
                   isToday ? (
-                    // The empty slots are the button: three is the shape of the
-                    // day, and what is not yet chosen is visibly missing.
-                    <span className="block space-y-2">
-                      {Array.from({ length: BIG - chosen }, (_, index) => (
-                        <span
-                          key={index}
-                          className="flex min-h-14 items-center gap-3.5 rounded-3xl border border-dashed border-border px-4 text-muted"
-                        >
-                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[0.7rem] border-[2.5px] border-dashed border-calm/50 font-display text-sm font-bold text-calm">
+                    // One row, with the open slots drawn in it: three is the
+                    // shape of the day and what is not yet chosen is visibly
+                    // missing, without three empty rows pushing the rest of
+                    // the list off the screen.
+                    <span className="flex min-h-14 items-center gap-3 rounded-3xl border border-dashed border-border px-4 text-muted">
+                      <span className="flex shrink-0 gap-1.5" aria-hidden>
+                        {Array.from({ length: BIG - chosen }, (_, index) => (
+                          <span
+                            key={index}
+                            className="grid h-8 w-8 place-items-center rounded-[0.7rem] border-[2.5px] border-dashed border-calm/50 font-display text-sm font-bold text-calm"
+                          >
                             {chosen + index + 1}
                           </span>
-                          <span className="text-[15px] font-medium">
-                            {index === 0 ? "Pick what moves a goal today" : "Open"}
-                          </span>
-                        </span>
-                      ))}
+                        ))}
+                      </span>
+                      <span className="min-w-0 flex-1 text-[15px] font-medium">
+                        {chosen === 0 ? "Pick what moves a goal today" : "Pick another"}
+                      </span>
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-4 w-4 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        aria-hidden
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
                     </span>
                   ) : (
                     <span className="flex min-h-13 items-center justify-center rounded-3xl border border-dashed border-border text-sm font-medium text-muted">
@@ -543,7 +578,15 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
             name="title"
             required
             enterKeyHint="done"
-            placeholder={isToday ? "Did something else? Stack it" : "A win from that day"}
+            placeholder={
+              closing
+                ? wins.length > 0
+                  ? "Anything else that went right?"
+                  : "What went right today?"
+                : isToday
+                  ? "Did something else? Stack it"
+                  : "A win from that day"
+            }
             aria-label="Log something you did"
             className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />
