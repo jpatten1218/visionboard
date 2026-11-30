@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-type Tab = { href: string; label: string; match: (path: string) => boolean; icon: React.ReactNode };
+type Tab = {
+  href: string;
+  label: string;
+  match: (path: string) => boolean;
+  icon: React.ReactNode;
+};
 
 const stroke = {
   fill: "none",
@@ -33,7 +38,10 @@ const TABS: Tab[] = [
   {
     href: "/vision",
     label: "Vision",
-    match: (path) => path.startsWith("/vision") || path.startsWith("/goal") || path === "/dreams",
+    match: (path) =>
+      path.startsWith("/vision") ||
+      path.startsWith("/goal") ||
+      path === "/dreams",
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke} aria-hidden>
         <path d="M3 19l6-10 4 6 2.5-3.5L21 19z" />
@@ -56,9 +64,16 @@ const TABS: Tab[] = [
     href: "/more",
     label: "More",
     match: (path) =>
-      ["/more", "/compass", "/programs", "/parked", "/habits", "/non-negotiable"].some((prefix) =>
-        path.startsWith(prefix),
-      ),
+      [
+        "/more",
+        "/compass",
+        "/programs",
+        "/parked",
+        "/habits",
+        "/non-negotiable",
+        "/review",
+        "/daily",
+      ].some((prefix) => path.startsWith(prefix)),
     icon: (
       <svg viewBox="0 0 24 24" className="h-6 w-6" {...stroke} aria-hidden>
         <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />

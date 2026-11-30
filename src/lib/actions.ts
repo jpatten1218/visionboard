@@ -1039,12 +1039,24 @@ export async function saveJournalEntry(promptKey: string, response: string) {
 
 export async function saveWeeklyReview(formData: FormData) {
   const timeZone = await getTimezone();
-  const weekStart = text(formData.get("week_start")) ?? weekStartOf(todayIn(timeZone));
+  const asked = text(formData.get("week_start"));
+  // Whatever arrives is snapped to its Monday, so a week has one review.
+  const weekStart = weekStartOf(
+    asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayIn(timeZone),
+  );
+  const score = Number(text(formData.get("consistency_pct")) ?? "");
 
   const db = supabaseAdmin();
-  const { error } = await db
-    .from("weekly_reviews")
-    .upsert({ week_start: weekStart, note: text(formData.get("note")) }, { onConflict: "owner_id,week_start" });
+  const { error } = await db.from("weekly_reviews").upsert(
+    {
+      week_start: weekStart,
+      biggest_win: text(formData.get("biggest_win")),
+      lesson: text(formData.get("lesson")),
+      next_change: text(formData.get("next_change")),
+      consistency_pct: Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null,
+    },
+    { onConflict: "owner_id,week_start" },
+  );
   assertOk("Saving the weekly review", error);
   refresh();
 }

@@ -275,3 +275,28 @@ not actions.
   the thumb was, a toast that animates in and out on its own, and a haptic
   tick on check-off (the switch-control trick on iOS, vibration on Android).
   Reduced-motion users get the words without the confetti. (U5, U9)
+
+### Loop 9 — the week, closed on purpose
+
+Research this loop: the 12 Week Year's weekly scorecard (85% is executing,
+65% is still in the game), 4DX's cadence of accountability, Vincent's weekly
+reset, Hyatt's Weekly Preview, and Di Stefano & Gino on reflection (a review
+only pays if it ends by changing a plan).
+
+- **Effectiveness — a guided weekly review.** A score for the week (daily
+  items closed over daily items asked), days shown up and wins; then three
+  answers in a fixed order: the win of the week, what got in the way, and the
+  one thing to do differently. Every goal in focus is listed with its next
+  step, and a goal with none is asked for one before the week is closed. It
+  appears on Today when it is due — at the weekend, or early the next week if
+  it was missed — and reviews the right week either way. *(Database: three
+  nullable text columns on `weekly_reviews` — `biggest_win`, `lesson`,
+  `next_change`.)* (E6, E4)
+- **Simplicity — out of Compass, onto its own screen.** The weekly numbers
+  were one of seven unrelated things on the Compass page, with a single free
+  text box. They are one screen that reads top to bottom and has one button.
+  (S6, S8)
+- **UI — a score you can read.** The week as one large percentage with a
+  plain-word verdict that never scolds ("Still standing — 47% happened.
+  Celebrate it, then aim for 52%"), seven bars for the seven days, and three
+  tiles. (U2, U7)

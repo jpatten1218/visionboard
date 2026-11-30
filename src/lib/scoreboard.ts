@@ -1,7 +1,10 @@
 import "server-only";
 
-import { localDateOf, recentDays, todayIn } from "@/lib/dates";
+import { cache } from "react";
+
+import { localDateOf, nextDay, recentDays, todayIn, weekStartOf } from "@/lib/dates";
 import type {
+  WeeklyReviewRow,
   EvidenceEntryRow,
   GoalCompletionRow,
   GoalRow,
@@ -40,18 +43,28 @@ async function allRows<T>(
 
 type Completion = Pick<GoalCompletionRow, "goal_id" | "completed_on">;
 type Log = Pick<HabitLogRow, "habit_id" | "logged_on" | "count">;
-type Win = Pick<EvidenceEntryRow, "happened_on" | "image_path">;
+type Win = Pick<EvidenceEntryRow, "title" | "happened_on" | "image_path">;
 type GoalBit = Pick<
   GoalRow,
-  "id" | "created_at" | "one_off_on" | "status" | "tier" | "completed_at" | "completion_image_path"
+  | "id"
+  | "title"
+  | "created_at"
+  | "one_off_on"
+  | "status"
+  | "tier"
+  | "completed_at"
+  | "completion_image_path"
 >;
 
 /**
  * Every dated thing the app records, as lightly as it can be fetched. Lists
  * elsewhere are capped; anything that counts or draws history reads from
  * here, so a total is the real total however long the record gets.
+ *
+ * Cached for the length of one request: a page that shows the run and the
+ * weekly review reads the history once, not twice.
  */
-async function loadHistory() {
+const loadHistory = cache(async function loadHistory() {
   const db = supabaseAdmin();
   const [completions, logs, goalsResult, habitsResult, wins] = await Promise.all([
     allRows<Completion>("Loading logged days", (from, to) =>
@@ -66,13 +79,13 @@ async function loadHistory() {
     ),
     db
       .from("goals")
-      .select("id, created_at, one_off_on, status, tier, completed_at, completion_image_path")
+      .select("id, title, created_at, one_off_on, status, tier, completed_at, completion_image_path")
       .neq("tier", "universal"),
     db.from("habits").select("*"),
     allRows<Win>("Loading wins", (from, to) =>
       db
         .from("evidence_entries")
-        .select("happened_on, image_path")
+        .select("title, happened_on, image_path")
         .order("happened_on")
         .range(from, to),
     ),
@@ -87,7 +100,7 @@ async function loadHistory() {
     goals: (goalsResult.data ?? []) as GoalBit[],
     habits: (habitsResult.data ?? []) as HabitRow[],
   };
-}
+});
 
 type History = Awaited<ReturnType<typeof loadHistory>>;
 
@@ -118,9 +131,8 @@ function stripOf(
   history: History,
   momentum: Momentum,
   activeDays: Set<string>,
-  today: string,
   timeZone: string,
-  days: number,
+  days: string[],
 ): DayDot[] {
   const floor = history.goals
     .filter((goal) => goal.tier === "atomic" && goal.status === "active" && goal.one_off_on === null)
@@ -130,7 +142,7 @@ function stripOf(
   const doneFloor = new Set(history.completions.map((row) => `${row.goal_id}|${row.completed_on}`));
   const reps = new Map(history.logs.map((row) => [`${row.habit_id}|${row.logged_on}`, row.count]));
 
-  return recentDays(today, days).map((day) => {
+  return days.map((day) => {
     const floorAsked = floor.filter((goal) => goal.since <= day);
     const habitsAsked = liveHabits.filter((habit) => isDueOn(habit, day));
     const closed =
@@ -161,7 +173,10 @@ export async function getMomentum(timeZone: string, stripDays = 14): Promise<Mom
   const history = await loadHistory();
   const activeDays = activeDaysOf(history, timeZone);
   const momentum = computeMomentum(activeDays, today);
-  return { ...momentum, strip: stripOf(history, momentum, activeDays, today, timeZone, stripDays) };
+  return {
+    ...momentum,
+    strip: stripOf(history, momentum, activeDays, timeZone, recentDays(today, stripDays)),
+  };
 }
 
 export type Scoreboard = {
@@ -235,5 +250,106 @@ export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
     })),
     goalsFinished,
     stepsFinished: finished.length - goalsFinished,
+  };
+}
+
+/** 12 Week Year's lines: 85% is executing; 65% is still in the game. */
+export const EXECUTING_AT = 85;
+export const IN_THE_GAME_AT = 65;
+
+export type WeekReview = {
+  weekStart: string;
+  weekEnd: string;
+  /** True when the week under review is the one still running. */
+  current: boolean;
+  /** Monday to Sunday, or to today if the week is not over. */
+  days: DayDot[];
+  asked: number;
+  closed: number;
+  /** closed / asked, as a whole percentage. Null when nothing was asked. */
+  score: number | null;
+  shownUp: number;
+  /** Named things that happened: steps finished and wins written down. */
+  highlights: string[];
+  /** Everything counted as a win that week. */
+  winCount: number;
+  review: WeeklyReviewRow | null;
+  /** Earlier reviews, newest first. */
+  past: WeeklyReviewRow[];
+  /** Whether a review is waiting to be done. */
+  due: boolean;
+};
+
+/**
+ * The week a review should look at. On Saturday and Sunday that is the week
+ * ending now. Early in the following week it is still the week just gone, for
+ * as long as that week has no review — a review skipped on Sunday can be done
+ * on Monday without the numbers having moved on.
+ */
+export async function getWeekReview(timeZone: string): Promise<WeekReview> {
+  const db = supabaseAdmin();
+  const today = todayIn(timeZone);
+  const thisWeek = weekStartOf(today);
+  const lastWeek = weekStartOf(recentDays(thisWeek, 2)[0]);
+  // 0 = Monday … 6 = Sunday.
+  const weekday = (new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7;
+
+  const [history, reviewsResult] = await Promise.all([
+    loadHistory(),
+    db.from("weekly_reviews").select("*").order("week_start", { ascending: false }).limit(12),
+  ]);
+  fail("Loading weekly reviews", reviewsResult.error);
+  const reviews = (reviewsResult.data ?? []) as WeeklyReviewRow[];
+  const reviewed = (week: string) => reviews.find((row) => row.week_start === week) ?? null;
+
+  const lookBack = weekday <= 2 && !reviewed(lastWeek);
+  const weekStart = lookBack ? lastWeek : thisWeek;
+
+  const allDays: string[] = [];
+  for (let day = weekStart; allDays.length < 7; day = nextDay(day)) allDays.push(day);
+  const weekDays = allDays.filter((day) => day <= today);
+  const weekEnd = allDays[6];
+
+  const activeDays = activeDaysOf(history, timeZone);
+  const momentum = computeMomentum(activeDays, today);
+  const days = stripOf(history, momentum, activeDays, timeZone, weekDays);
+
+  const asked = days.reduce((sum, day) => sum + day.asked, 0);
+  const closed = days.reduce((sum, day) => sum + day.closed, 0);
+  const inWeek = (day: string) => day >= weekStart && day <= weekEnd;
+
+  const finished = history.goals.filter(
+    (goal) =>
+      goal.status === "done" && goal.completed_at && inWeek(localDateOf(goal.completed_at, timeZone)),
+  );
+  const written = history.wins.filter((win) => inWeek(win.happened_on));
+  const targets = new Map(history.habits.map((habit) => [habit.id, habit.target_per_day]));
+  const winCount =
+    finished.length +
+    written.length +
+    history.completions.filter((row) => inWeek(row.completed_on)).length +
+    history.logs.filter(
+      (row) => inWeek(row.logged_on) && row.count >= (targets.get(row.habit_id) ?? Infinity),
+    ).length;
+
+  const review = reviewed(weekStart);
+  // Worth prompting for at the weekend, or early the next week if it was
+  // missed — but only for a week in which something actually happened.
+  const due = review === null && (lookBack || weekday >= 5) && days.some((day) => day.active);
+
+  return {
+    weekStart,
+    weekEnd,
+    current: weekStart === thisWeek,
+    days,
+    asked,
+    closed,
+    score: asked === 0 ? null : Math.round((closed / asked) * 100),
+    shownUp: days.filter((day) => day.active).length,
+    highlights: [...finished.map((goal) => goal.title), ...written.map((win) => win.title)],
+    winCount,
+    review,
+    past: reviews.filter((row) => row.week_start !== weekStart),
+    due,
   };
 }

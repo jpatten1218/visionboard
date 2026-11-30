@@ -184,6 +184,10 @@ export type WeeklyReviewRow = {
   week_start: string;
   note: string | null;
   consistency_pct: number | null;
+  /** The three answers the review asks for. */
+  biggest_win: string | null;
+  lesson: string | null;
+  next_change: string | null;
   created_at: string;
   updated_at: string;
 };

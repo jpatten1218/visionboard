@@ -23,7 +23,7 @@ import {
   todayIn,
 } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
-import { getMomentum } from "@/lib/scoreboard";
+import { getMomentum, getWeekReview } from "@/lib/scoreboard";
 import {
   getHabits,
   getStravaBoard,
@@ -74,12 +74,14 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     { today, atomic, oneOffs, committed, closed, carried, picker },
     habits,
     momentum,
+    week,
     strava,
     stravaDay,
   ] = await Promise.all([
     getToday(timeZone, on),
     getHabits(timeZone, false, on),
     getMomentum(timeZone),
+    getWeekReview(timeZone),
     getStravaBoard(),
     getStravaDay(on),
   ]);
@@ -163,6 +165,57 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           </Link>
         </div>
       )}
+
+      {/* The weekly cadence, surfaced when it is due rather than left to be
+          remembered. */}
+      {isToday && week.due ? (
+        <Link
+          href="/review"
+          className="card pressable mb-4 flex items-center gap-3.5 px-4 py-3.5"
+        >
+          <span
+            aria-hidden
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
+            style={{
+              background:
+                "linear-gradient(135deg, var(--cat-1), var(--cat-1-b))",
+            }}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4" />
+            </svg>
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold leading-tight">
+              Close out the week
+            </span>
+            <span className="mt-0.5 block text-sm text-muted">
+              {week.score !== null ? `${week.score}% · ` : ""}wins first, ten
+              minutes
+            </span>
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4 shrink-0 text-muted"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
+      ) : null}
 
       {returning ? (
         <div className="card animate-rise mb-4 px-5 py-4">

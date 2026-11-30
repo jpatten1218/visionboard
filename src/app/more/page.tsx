@@ -23,6 +23,13 @@ export default async function MorePage() {
 
   const rows: Row[] = [
     {
+      href: "/review",
+      title: "Weekly review",
+      note: "Score the week, wins first, set up the next",
+      tint: "var(--cat-2)",
+      icon: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4M9 15l2 2 4-4",
+    },
+    {
       href: "/compass",
       title: "Daily & compass",
       note: `${atomic.length} non-negotiables · ${habits.length} habits · your directions`,

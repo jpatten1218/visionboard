@@ -11,11 +11,10 @@ import {
   deleteGoal,
   deleteHabit,
   renameCategory,
-  saveWeeklyReview,
   updateGoal,
 } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import { formatDay, getTimezone } from "@/lib/dates";
+import { getTimezone } from "@/lib/dates";
 import { describeRepeat, SLOT_LABEL } from "@/lib/habits";
 import {
   getCategories,
@@ -24,17 +23,15 @@ import {
   getStravaBoard,
   getToday,
   getUniversalGoals,
-  getWeek,
 } from "@/lib/queries";
 import { PULL_QUOTES } from "@/lib/workbook";
 
 export default async function CompassPage({ searchParams }: PageProps<"/compass">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
-  const [universal, week, categories, { atomic }, habits, strava, macroGoals] =
+  const [universal, categories, { atomic }, habits, strava, macroGoals] =
     await Promise.all([
       getUniversalGoals(),
-      getWeek(timeZone),
       getCategories(),
       getToday(timeZone),
       getHabits(timeZone),
@@ -289,64 +286,6 @@ export default async function CompassPage({ searchParams }: PageProps<"/compass"
           timeZone={timeZone}
           status={typeof params.strava === "string" ? params.strava : undefined}
         />
-      </section>
-
-      <section className="mt-9">
-        <h2 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-          Part 05 — this week
-        </h2>
-        <div className="rounded-2xl border border-border bg-surface px-4 py-4">
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-semibold">{week.consistencyPct}%</span>
-            <span className="text-sm text-muted">consistent since {formatDay(week.weekStart)}</span>
-          </div>
-
-          {week.perGoal.length > 0 ? (
-            <ul className="mt-4 space-y-2">
-              {week.perGoal.map(({ goal, days }) => (
-                <li key={goal.id} className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1 truncate text-sm">{goal.title}</span>
-                  <span className="flex shrink-0 gap-1">
-                    {week.days.map((day) => (
-                      <span
-                        key={day}
-                        title={formatDay(day)}
-                        className={`h-4 w-4 rounded-[3px] ${
-                          days.has(day) ? "bg-accent" : "bg-surface-sunk"
-                        }`}
-                      />
-                    ))}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-2 text-sm text-muted text-pretty">
-              Tick your non-negotiables on Today and this fills in.
-            </p>
-          )}
-
-          <form action={saveWeeklyReview} className="mt-4">
-            <input type="hidden" name="week_start" value={week.weekStart} />
-            <textarea
-              name="note"
-              defaultValue={week.review?.note ?? ""}
-              rows={2}
-              placeholder="Skipped Friday, subbed walks."
-              className="w-full resize-y rounded-xl border border-border bg-surface-sunk px-3 py-2 outline-none focus:border-accent"
-            />
-            <button
-              type="submit"
-              className="mt-2 min-h-11 w-full rounded-xl border border-border text-sm"
-            >
-              Save this week&apos;s note
-            </button>
-          </form>
-
-          <p className="mt-3 text-xs text-muted text-pretty">
-            If you were 50% consistent this week, celebrate it. Then aim for 55%.
-          </p>
-        </div>
       </section>
 
       <section className="mt-9">
