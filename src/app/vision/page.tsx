@@ -97,7 +97,7 @@ export default async function VisionPage() {
               ? "Capture what else you want"
               : [
                   dreams.length > 0 ? `${dreams.length} to weigh` : null,
-                  shelved.length > 0 ? `${shelved.length} waiting their turn` : null,
+                  shelved.length > 0 ? `${shelved.length} set aside` : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}

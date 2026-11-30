@@ -98,7 +98,7 @@ export function TabBar({ add }: { add?: React.ReactNode }) {
       }}
     >
       <ul
-        className="pointer-events-auto flex min-w-0 max-w-sm flex-1 items-stretch gap-0.5 rounded-[1.75rem] border border-hairline bg-surface-raised/85 p-1.5 shadow-float backdrop-blur-xl"
+        className="pointer-events-auto flex min-w-0 max-w-sm flex-1 items-stretch gap-0.5 rounded-[1.75rem] border border-hairline bg-surface-raised/92 p-1.5 shadow-float backdrop-blur-2xl"
         style={{ viewTransitionName: "tab-bar" }}
       >
         {TABS.map((tab) => {

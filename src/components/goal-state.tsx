@@ -46,8 +46,8 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
     return (
       <div className="card px-5 py-4">
         <p className="text-sm text-pretty">
-          <strong className="font-medium">Shelved.</strong> Off the board, waiting its turn on the
-          dream board.
+          <strong className="font-medium">Set aside.</strong> Off the board, kept on the dream
+          board.
         </p>
         <form action={promoteToFocus.bind(null, goal.id)} className="mt-2">
           <button

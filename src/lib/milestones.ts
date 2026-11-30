@@ -2,14 +2,20 @@
  * The game layer, kept honest.
  *
  * Nothing here is awarded for tapping and nothing is random. A level is a
- * count of wins that actually happened; a milestone is a fact about the
+ * count of wins — things finished and things written down, never daily
+ * ticks; a milestone is a fact about the
  * record. They exist to make progress legible — which is the part of
  * gamification the evidence supports — not to pay for behaviour.
  */
 
-/** Wins needed to reach each level. Level 1 starts at zero. */
+/**
+ * Wins needed to reach each level. Level 1 starts at zero. A win is a step or
+ * goal finished, or something written down — not a daily tick — so the
+ * numbers are the size of things actually done: three, then a handful more,
+ * then steadily further apart.
+ */
 export const LEVEL_THRESHOLDS = [
-  0, 5, 15, 30, 60, 100, 150, 225, 325, 450, 600, 800, 1000, 1300, 1700, 2200, 3000, 4000, 5500,
+  0, 3, 8, 15, 25, 40, 60, 85, 115, 150, 200, 260, 330, 410, 500, 650, 800, 1000, 1300,
 ];
 
 export type Level = {

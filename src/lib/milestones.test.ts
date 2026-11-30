@@ -5,13 +5,13 @@ import { levelFor, milestonesFor } from "./milestones";
 
 test("levels start at one and step at each threshold", () => {
   assert.equal(levelFor(0).level, 1);
-  assert.equal(levelFor(4).level, 1);
-  assert.equal(levelFor(5).level, 2);
+  assert.equal(levelFor(2).level, 1);
+  assert.equal(levelFor(3).level, 2);
   const level = levelFor(132);
-  assert.equal(level.level, 6);
+  assert.equal(level.level, 9);
   assert.equal(level.next, 150);
   assert.equal(level.toGo, 18);
-  assert.ok(level.progress > 0.6 && level.progress < 0.7);
+  assert.ok(level.progress > 0.4 && level.progress < 0.6);
 });
 
 test("milestones are facts about the record", () => {

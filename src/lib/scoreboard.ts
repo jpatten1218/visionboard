@@ -229,9 +229,13 @@ export type Scoreboard = {
 export const HEAT_DAYS = 17 * 7;
 
 /**
- * The record, counted in full. A win is one of four things: a goal or step
- * finished, a non-negotiable ticked, a habit's day met, or something written
- * down by hand.
+ * The record, counted in full — and counted as two different things.
+ *
+ * A **win** is something that moved a goal or was worth writing down: a goal
+ * or step finished, or a win written by hand. Wins are what the level
+ * climbs on. A **daily tick** — a floor item, a habit's day — is showing up:
+ * it makes the day count, feeds the run and fills the heatmap, but it is not
+ * a win, because a level that rises with every tap is a reward for tapping.
  */
 export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
   const today = todayIn(timeZone);
@@ -252,8 +256,14 @@ export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
   const finished = history.goals.filter((goal) => goal.status === "done" && goal.completed_at);
   for (const goal of finished) bump(localDateOf(goal.completed_at!, timeZone));
 
-  const wins = [...perDay.values()].reduce((sum, count) => sum + count, 0);
-  const sumOver = (days: string[]) => days.reduce((sum, day) => sum + (perDay.get(day) ?? 0), 0);
+  // Wins, by the day they happened: finished and written, nothing else.
+  const winsOn = new Map<string, number>();
+  const stack = (day: string) => winsOn.set(day, (winsOn.get(day) ?? 0) + 1);
+  for (const win of history.wins) stack(win.happened_on);
+  for (const goal of finished) stack(localDateOf(goal.completed_at!, timeZone));
+
+  const wins = history.wins.length + finished.length;
+  const sumOver = (days: string[]) => days.reduce((sum, day) => sum + (winsOn.get(day) ?? 0), 0);
   const sixty = recentDays(today, 60);
 
   const goalsFinished = finished.filter((goal) => goal.tier === "macro").length;
@@ -347,9 +357,10 @@ function winsIn(history: History, timeZone: string, within: (day: string) => boo
   return {
     finished,
     written,
-    count:
-      finished.length +
-      written.length +
+    // Wins are what was finished and what was written down.
+    count: finished.length + written.length,
+    // Showing up, counted apart: daily items done.
+    ticks:
       history.completions.filter((row) => within(row.completed_on)).length +
       history.logs.filter(
         (row) => within(row.logged_on) && row.count >= (targets.get(row.habit_id) ?? Infinity),

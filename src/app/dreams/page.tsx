@@ -112,7 +112,7 @@ export default async function DreamBoardPage() {
         {focus.length > FOCUS_CAP ? (
           <p className="mt-2.5 px-1 text-sm text-muted text-pretty">
             That is {focus.length - FOCUS_CAP} more than fits. Halfway on all of them is how none
-            get finished — shelve one from its page and the rest speed up.
+            get finished — set one aside from its page and the rest speed up.
           </p>
         ) : null}
       </Section>
@@ -140,7 +140,7 @@ export default async function DreamBoardPage() {
       </Section>
 
       {shelved.length > 0 ? (
-        <Section title="Waiting their turn" aside={`${shelved.length}`}>
+        <Section title="Set aside" aside={`${shelved.length}`}>
           <ul className="grid grid-cols-2 gap-2.5">
             {shelved.map((goal, index) => (
               <Candidate
@@ -241,7 +241,7 @@ function Candidate({
           >
             <span className="flex h-full flex-col justify-between p-3.5">
               <span className="self-start rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-                {answered === 0 ? "Weigh it" : `${strong}/3 strong`}
+                {shelved ? "Set aside" : answered === 0 ? "Weigh it" : `${strong}/3 strong`}
               </span>
               <span className="font-display text-[17px] font-bold leading-tight text-white text-balance">
                 {goal.title}
@@ -273,7 +273,7 @@ function Candidate({
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ background: categoryColor(current.category?.color_slot) }}
                         />
-                        <span className="min-w-0 flex-1 truncate">Shelve {current.title}</span>
+                        <span className="min-w-0 flex-1 truncate">Set aside {current.title}</span>
                       </button>
                     </form>
                   </li>
@@ -303,7 +303,7 @@ function Candidate({
             {shelved ? null : (
               <form action={shelveGoal.bind(null, goal.id)} className="flex-1">
                 <button type="submit" data-sheet-close className={QUIET_BUTTON}>
-                  Not now
+                  Set aside
                 </button>
               </form>
             )}

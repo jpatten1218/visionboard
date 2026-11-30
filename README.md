@@ -15,7 +15,7 @@ judged by, and what every improvement loop changed — is in
 | **Today** | The daily loop. Three rings — Floor, Big 3, Habits — a strip of the last fourteen days, and one list to tick. Opens on a five-step guide when the board is empty, on "Welcome back" after time away, and on the weekly review when one is due. |
 | **Vision** | The board. The North Star, then the goals in focus as covers — the big one across the top, the rest two to a row — each with its number and next step. One tap draws the board as a picture for the lock screen. |
 | **Wins** | The record, in four parts: wins, level and run; a 17-week heatmap; milestones as badges; and the record itself — photos, the year, and the list. |
-| **More** | The slow-moving parts: the evening reminder, weekly review, daily setup, compass, dream board, parked ideas, programs. |
+| **More** | The slow-moving parts: weekly review, daily setup, compass, programs, the evening reminder and pause. (The dream board and parked ideas are reached from Vision.) |
 
 The plus beside the tab bar adds anything — a win, a step, a daily item, a
 goal, a parked idea — from any screen.
@@ -51,9 +51,11 @@ goal, a parked idea — from any screen.
 - **Every goal has a next step and a plan.** Why it matters, what will get in
   the way, and what you will do when it does. A goal that has gone quiet asks
   for a decision: still on, shelve, or make it smaller.
-- **Levels and milestones are facts.** A level is a count of wins that
-  happened; a milestone is something true about the record. Nothing is
-  awarded for a tap, nothing is random, nothing can be lost.
+- **Levels and milestones are facts.** A win is a step or goal finished, or
+  something written down; the level is a count of those. A daily tick is
+  showing up — it counts the day and feeds the run, not the level. A
+  milestone is something true about the record. Nothing is awarded for a
+  tap, nothing is random, and a missed day takes nothing away.
   (`src/lib/milestones.ts`)
 - **Universal goals can never be completed**, and **nothing leaves the parked
   list until a goal is finished.** Both are enforced, not suggested.

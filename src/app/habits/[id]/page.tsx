@@ -54,11 +54,11 @@ export default async function HabitPage({ params }: PageProps<"/habits/[id]">) {
             type="submit"
             className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-[15px] font-medium"
           >
-            {habit.archived_at ? "Un-archive this habit" : "Archive — keeps the history"}
+            {habit.archived_at ? "Bring this habit back" : "Let it go — keeps the history"}
           </button>
         </form>
         <p className="mt-2 px-1 text-[13px] text-muted text-pretty">
-          Archiving takes it off Today. Every day already done stays counted.
+          Letting it go takes it off Today. Every day already done stays counted.
         </p>
       </section>
     </Screen>

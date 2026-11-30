@@ -1302,3 +1302,30 @@ tile".
 Verified: 149 end-to-end checks on a production build, including moments
 saved to a floor item and a habit in one pass, and Back naming and
 returning to the screen it was opened from.
+
+### Loop 38 — a level that moves when a goal does
+
+Research this loop: the reviewer's quote back of this app's own rule
+("nothing here is awarded for tapping") beside the code that added one to
+the level for every floor tick; self-determination theory on rewards that
+track the task rather than the outcome; and the count of words in use for
+the same two acts.
+
+- **Effectiveness — wins are things finished, not things ticked.** The
+  level used to rise with every daily tick, which made it a reward for
+  tapping and let it climb for weeks with no goal moving. A win is now a
+  step or goal finished, or something written down; the level counts those,
+  on a ladder sized for them. Daily ticks still do what they are for — they
+  count the day, feed the run and fill the heatmap. The weekly review and
+  the season count wins the same way. (E8, E10)
+- **Simplicity — one word per act.** Shelve, set down, not now and "waiting
+  their turn" are all **set aside**. Drop, archive and let go are all **let
+  go**. Delete is delete. A tile that has been set aside says so instead of
+  asking to be weighed again. (S4, S8)
+- **UI — badges you can read and ask.** A badge not yet earned was nearly
+  invisible in the dark theme; it now has a ground of its own in both.
+  Tapping any badge says what it is and how far off, and the shelf opens on
+  the nearest one still ahead. The tab bar and the bar on sub-screens are
+  more opaque, so text no longer ghosts through them. (U6, U10)
+
+Verified: 47 unit tests; 150 end-to-end checks on a production build.

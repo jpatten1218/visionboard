@@ -184,7 +184,7 @@ export default async function DailyPage() {
                           data-sheet-close
                           className="pressable min-h-11 px-2 text-[15px] font-medium text-muted"
                         >
-                          Archive
+                          Let go
                         </button>
                       </form>
                       <form action={deleteHabit.bind(null, habit.id)}>
@@ -206,7 +206,7 @@ export default async function DailyPage() {
 
       {/* Archiving is only safe if it can be undone from where it was done. */}
       {archived.length + letGo.length > 0 ? (
-        <Section title="Archived" aside={`${archived.length + letGo.length}`}>
+        <Section title="Let go" aside={`${archived.length + letGo.length}`}>
           <ul className="card divide-y divide-hairline overflow-hidden">
             {letGo.map((item) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">

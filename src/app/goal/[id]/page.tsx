@@ -627,7 +627,7 @@ function QuietPrompt({ macro }: { macro: GoalNode }) {
             type="submit"
             className="pressable min-h-11 w-full rounded-full bg-surface text-sm font-semibold shadow-card"
           >
-            Shelve
+            Set aside
           </button>
         </form>
         {/* The third answer, and often the right one: the goal is fine, it
@@ -725,19 +725,19 @@ function Settings({
         <Group title="Let it go">
           <form action={shelveGoal.bind(null, macro.id)}>
             <button type="submit" data-sheet-close className={QUIET_BUTTON}>
-              Shelve — off the board, kept for later
+              Set aside — off the board, kept for later
             </button>
           </form>
           <details className="mt-2">
             <summary
               className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center !text-danger`}
             >
-              Drop this goal
+              Let this goal go
             </summary>
             <form action={dropGoal.bind(null, macro.id)} className="mt-3 space-y-3">
               <label className="block">
                 <span className="mb-1.5 block px-1 text-[13px] font-medium text-muted">
-                  Why are you dropping it?
+                  Why are you letting it go?
                 </span>
                 <select
                   name="dropped_reason"
@@ -767,7 +767,7 @@ function Settings({
                 data-sheet-close
                 className="pressable min-h-13 w-full rounded-2xl bg-danger text-base font-semibold text-white"
               >
-                Drop it
+                Let it go
               </button>
             </form>
           </details>

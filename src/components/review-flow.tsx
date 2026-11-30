@@ -408,7 +408,7 @@ export function ReviewFlow({
                     }}
                     className="pressable -my-1 min-h-11 shrink-0 px-1 text-[13px] font-semibold text-muted"
                   >
-                    {down ? "Keep it" : "Set down"}
+                    {down ? "Keep it" : "Set aside"}
                   </button>
                 );
                 if (down) {
@@ -419,7 +419,7 @@ export function ReviewFlow({
                           {goal.title}
                         </span>
                         <span className="block text-[13px] text-muted">
-                          Back to waiting its turn. Nothing is lost.
+                          Set aside on the dream board. Nothing is lost.
                         </span>
                       </span>
                       {toggle}
