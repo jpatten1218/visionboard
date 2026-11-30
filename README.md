@@ -59,7 +59,6 @@ Vercel under **Settings → Environment Variables**:
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://hrhsgmqrsmyqayzlnvbt.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → `service_role`. **Secret** — never prefix it with `NEXT_PUBLIC_`. |
-| `VISION_BOARD_PASSCODE` | Anything you choose. Leave unset and the board is open to anyone with the URL. |
 | `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | Optional. Without them the Strava section says so and syncs nothing. |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET` | Optional — the evening reminder. See below. |
 
@@ -122,7 +121,10 @@ indicator.
 
 ## Security
 
-There are no user accounts. Nothing reaches Supabase from the browser — every
-read and write runs in a server action, and RLS denies the `anon` role
-outright. `docs/SECURITY.md` records what that does and doesn't protect, and
-the four steps to add real accounts later.
+There is no login and no passcode: the app opens straight into Today. That
+means **anyone with the address can read and change the board**, so the
+address is the secret — keep it to yourself. Nothing reaches Supabase from the
+browser, RLS denies the `anon` role outright, photos are served through
+expiring signed links, and the app asks not to be indexed.
+[`docs/SECURITY.md`](docs/SECURITY.md) has the full picture and how to put a
+gate back.

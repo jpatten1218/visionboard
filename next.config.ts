@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
       { source: "/today", destination: "/", permanent: false },
       { source: "/evidence", destination: "/wins", permanent: false },
       { source: "/parked", destination: "/dreams#parked", permanent: false },
+      // The passcode screen is gone; anything still pointing at it goes home.
+      { source: "/unlock", destination: "/", permanent: false },
     ];
   },
   experimental: {

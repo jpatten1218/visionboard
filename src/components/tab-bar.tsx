@@ -78,9 +78,6 @@ const TABS: Tab[] = [
 export function TabBar({ add }: { add?: React.ReactNode }) {
   const pathname = usePathname();
 
-  // Nothing to navigate to until the board is unlocked.
-  if (pathname === "/unlock") return null;
-
   return (
     // The wrapper ignores touches so the page scrolls behind the gaps either
     // side of the pill; only the pill itself is a target.

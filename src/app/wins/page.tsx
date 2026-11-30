@@ -99,6 +99,38 @@ export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
 
       <PhotoStrip entries={stats.withPhotos} />
 
+      {/* The long view: the same record, read as a year. */}
+      <Link
+        href="/wins/year"
+        className="card pressable mt-4 flex min-h-16 items-center gap-3.5 px-4 py-3"
+      >
+        <span
+          aria-hidden
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-sm font-bold text-white"
+          style={{ background: "linear-gradient(135deg, var(--cat-5), var(--cat-5-b))" }}
+        >
+          {today.slice(2, 4)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-medium leading-tight">The year so far</span>
+          <span className="mt-0.5 block text-sm text-muted">
+            What {today.slice(0, 4)} has been made of, month by month
+          </span>
+        </span>
+        <svg
+          viewBox="0 0 24 24"
+          className="h-4 w-4 shrink-0 text-muted"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </Link>
+
       {/* One thing from further back, handed to you rather than waiting to
           be scrolled to. */}
       {stats.resurfaced ? (

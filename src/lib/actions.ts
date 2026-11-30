@@ -25,7 +25,6 @@ import {
 } from "@/lib/dates";
 import { getAvoidanceBoard } from "@/lib/queries";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
-import { requireUnlocked } from "@/lib/gate-server";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
 import { NORTH_STAR_KEY } from "@/lib/workbook";
@@ -57,7 +56,6 @@ export async function rememberTimezone(timeZone: string) {
 }
 
 export async function createGoal(formData: FormData) {
-  await requireUnlocked();
   const title = text(formData.get("title"));
   if (!title) return;
 
@@ -137,7 +135,6 @@ export async function createGoal(formData: FormData) {
 }
 
 export async function updateGoal(formData: FormData) {
-  await requireUnlocked();
   const id = text(formData.get("id"));
   const title = text(formData.get("title"));
   if (!id || !title) return;
@@ -164,7 +161,6 @@ export async function updateGoal(formData: FormData) {
  * make the call — a tool that refuses is a tool you route around.
  */
 export async function promoteToFocus(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ stage: "focus" }).eq("id", id);
   assertOk("Moving the goal into focus", error);
@@ -177,7 +173,6 @@ export async function promoteToFocus(id: string) {
  * decision, so focus cannot grow by accident.
  */
 export async function swapIntoFocus(inId: string, outId: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error: outError } = await db.from("goals").update({ stage: "shelved" }).eq("id", outId);
   assertOk("Shelving the goal that makes room", outError);
@@ -192,7 +187,6 @@ export async function swapIntoFocus(inId: string, outId: string) {
  * already holds the title takes it away.
  */
 export async function setKeystone(id: string, on: boolean) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error: clearError } = await db
     .from("goals")
@@ -214,7 +208,6 @@ export async function setKeystone(id: string, on: boolean) {
  * created with the same default position.
  */
 export async function moveDailyItem(kind: "floor" | "habit", id: string, direction: -1 | 1) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { data, error } =
     kind === "floor"
@@ -252,7 +245,6 @@ export async function moveDailyItem(kind: "floor" | "habit", id: string, directi
 }
 
 export async function shelveGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ stage: "shelved" }).eq("id", id);
   assertOk("Shelving the goal", error);
@@ -265,7 +257,6 @@ export async function shelveGoal(id: string) {
  * sentences are what turn it into a plan.
  */
 export async function saveGoalPlan(id: string, formData: FormData) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -281,7 +272,6 @@ export async function saveGoalPlan(id: string, formData: FormData) {
 
 /** The alignment, energy and impact checks from Section 05. */
 export async function saveGoalChecks(id: string, formData: FormData) {
-  await requireUnlocked();
   const rating = (value: FormDataEntryValue | null) => {
     const raw = typeof value === "string" ? value : "";
     return raw === "low" || raw === "mixed" || raw === "high" ? raw : null;
@@ -305,7 +295,6 @@ export async function saveGoalChecks(id: string, formData: FormData) {
  * decision rather than faking activity that never happened.
  */
 export async function recommitGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -317,7 +306,6 @@ export async function recommitGoal(id: string) {
 
 /** Dropping on purpose is a decision worth recording, not a deletion. */
 export async function dropGoal(id: string, formData: FormData) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -339,7 +327,6 @@ export async function dropGoal(id: string, formData: FormData) {
  * made on the dream board where the others are weighed.
  */
 export async function undropGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -360,7 +347,6 @@ export async function undropGoal(id: string) {
  * cannot end up waiting on each other.
  */
 export async function setBlockedBy(id: string, formData: FormData) {
-  await requireUnlocked();
   const blockedBy = text(formData.get("blocked_by"));
   const db = supabaseAdmin();
 
@@ -388,7 +374,6 @@ export async function setBlockedBy(id: string, formData: FormData) {
 
 /** Moves a one-time goal (macro, micro, mini) into the evidence pile. */
 export async function completeGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -407,7 +392,6 @@ export async function completeGoal(id: string) {
  * filled with a FormData object.
  */
 export async function completeGoalOn(id: string, day: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -441,7 +425,6 @@ async function chosenFor(day: string): Promise<number> {
 }
 
 export async function planForDay(id: string, day: string) {
-  await requireUnlocked();
   // The cap is held here rather than in each screen that can pick.
   if ((await chosenFor(day)) >= BIG_3) return;
   const db = supabaseAdmin();
@@ -451,7 +434,6 @@ export async function planForDay(id: string, day: string) {
 }
 
 export async function unplanGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ planned_on: null }).eq("id", id);
   assertOk("Putting the goal back", error);
@@ -459,7 +441,6 @@ export async function unplanGoal(id: string) {
 }
 
 export async function reopenGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
@@ -470,7 +451,6 @@ export async function reopenGoal(id: string) {
 }
 
 export async function deleteGoal(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   // Children cascade, which matches the board: pulling a macro pulls its
   // micros and minis with it.
@@ -484,7 +464,6 @@ export async function deleteGoal(id: string) {
  * row is gone, so this leaves for the board rather than a not-found page.
  */
 export async function deleteGoalAndLeave(id: string) {
-  await requireUnlocked();
   await deleteGoal(id);
   redirect("/vision");
 }
@@ -494,7 +473,6 @@ export async function deleteGoalAndLeave(id: string) {
  * enforced by a unique constraint rather than a read-then-write race.
  */
 export async function toggleHabitDay(goalId: string, day: string, hitCeiling = false) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { data: existing, error: readError } = await db
     .from("goal_completions")
@@ -530,7 +508,6 @@ export async function toggleHabitDay(goalId: string, day: string, hitCeiling = f
  * clear the day itself — the floor was still held.
  */
 export async function setCeiling(goalId: string, day: string, hit: boolean) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("goal_completions")
@@ -558,7 +535,6 @@ function assertImage(file: File) {
 }
 
 export async function uploadGoalImage(goalId: string, formData: FormData) {
-  await requireUnlocked();
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -630,7 +606,6 @@ async function writeProofPath(target: "goal" | "entry", id: string, path: string
  * never on the board can carry a picture too.
  */
 export async function attachProofPhoto(target: "goal" | "entry", id: string, formData: FormData) {
-  await requireUnlocked();
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -654,7 +629,6 @@ export async function attachProofPhoto(target: "goal" | "entry", id: string, for
 }
 
 export async function removeProofPhoto(target: "goal" | "entry", id: string) {
-  await requireUnlocked();
   const previous = await readProofPath(target, id);
   await writeProofPath(target, id, null);
   if (previous) await supabaseAdmin().storage.from(IMAGE_BUCKET).remove([previous]);
@@ -662,7 +636,6 @@ export async function removeProofPhoto(target: "goal" | "entry", id: string) {
 }
 
 export async function removeGoalImage(goalId: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { data: existing, error: readError } = await db
     .from("goals")
@@ -685,7 +658,6 @@ export async function removeGoalImage(goalId: string) {
  * you save first and attach second would be two steps for one thing.
  */
 export async function addEvidenceEntry(formData: FormData) {
-  await requireUnlocked();
   const title = text(formData.get("title"));
   if (!title) return;
 
@@ -719,7 +691,6 @@ export async function addEvidenceEntry(formData: FormData) {
 
 /** Corrects a hand-written win: what it was, when, and where it belongs. */
 export async function updateEvidenceEntry(id: string, formData: FormData) {
-  await requireUnlocked();
   const title = text(formData.get("title"));
   if (!title) return;
 
@@ -740,7 +711,6 @@ export async function updateEvidenceEntry(id: string, formData: FormData) {
 }
 
 export async function deleteEvidenceEntry(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("evidence_entries").delete().eq("id", id);
   assertOk("Removing the evidence", error);
@@ -778,7 +748,6 @@ function programFields(formData: FormData) {
 }
 
 export async function addProgram(formData: FormData) {
-  await requireUnlocked();
   const fields = programFields(formData);
   if (!fields.name) return;
 
@@ -789,7 +758,6 @@ export async function addProgram(formData: FormData) {
 }
 
 export async function updateProgram(id: string, formData: FormData) {
-  await requireUnlocked();
   const fields = programFields(formData);
   if (!fields.name) return;
 
@@ -808,7 +776,6 @@ export async function updateProgram(id: string, formData: FormData) {
  * re-render, which made the pairing look like it simply refused to save.
  */
 export async function setProgramGoal(id: string, goalId: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("programs")
@@ -819,7 +786,6 @@ export async function setProgramGoal(id: string, goalId: string) {
 }
 
 export async function deleteProgram(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("programs").delete().eq("id", id);
   assertOk("Removing the program", error);
@@ -831,7 +797,6 @@ export async function deleteProgram(id: string) {
  * which is what separates a program you're using from one you only bought.
  */
 export async function logProgramEngagement(id: string, day: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("program_engagements")
@@ -871,7 +836,6 @@ function habitFields(formData: FormData) {
 }
 
 export async function addHabit(formData: FormData) {
-  await requireUnlocked();
   const { name, ...fields } = habitFields(formData);
   if (!name) return;
 
@@ -888,7 +852,6 @@ export async function addHabit(formData: FormData) {
 }
 
 export async function updateHabit(id: string, formData: FormData) {
-  await requireUnlocked();
   const { name, ...fields } = habitFields(formData);
   if (!name) return;
 
@@ -903,7 +866,6 @@ export async function updateHabit(id: string, formData: FormData) {
 
 /** Archiving keeps the history; deleting would throw away the streak. */
 export async function archiveHabit(id: string, archived: boolean) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("habits")
@@ -914,7 +876,6 @@ export async function archiveHabit(id: string, archived: boolean) {
 }
 
 export async function deleteHabit(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("habits").delete().eq("id", id);
   assertOk("Removing the habit", error);
@@ -926,7 +887,6 @@ export async function deleteHabit(id: string) {
  * asking for several count up and wrap back to zero once the target is met.
  */
 export async function stepHabitLog(id: string, day: string, target: number) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { data: existing, error: readError } = await db
     .from("habit_logs")
@@ -1010,7 +970,6 @@ async function ensureHabitDayLogged(habitId: string, day: string, target: number
  * cleared by hand stays cleared.
  */
 export async function syncStravaDay(day: string): Promise<number> {
-  await requireUnlocked();
   if (!stravaConfigured()) return 0;
 
   const activities = await listActivitiesBetween(day, day);
@@ -1082,7 +1041,6 @@ export async function syncStravaDay(day: string): Promise<number> {
 
 /** Points a sport type at a non-negotiable, a habit, or nothing. */
 export async function setStravaLink(sportType: string, formData: FormData) {
-  await requireUnlocked();
   const target = text(formData.get("target"));
   const db = supabaseAdmin();
 
@@ -1107,7 +1065,6 @@ export async function setStravaLink(sportType: string, formData: FormData) {
 }
 
 export async function disconnectStrava() {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("strava_accounts")
@@ -1121,7 +1078,6 @@ export async function disconnectStrava() {
 }
 
 export async function addCategory(formData: FormData) {
-  await requireUnlocked();
   const name = text(formData.get("name"));
   if (!name) return;
 
@@ -1153,7 +1109,6 @@ export async function addCategory(formData: FormData) {
 }
 
 export async function renameCategory(id: string, formData: FormData) {
-  await requireUnlocked();
   const name = text(formData.get("name"));
   if (!name) return;
 
@@ -1165,7 +1120,6 @@ export async function renameCategory(id: string, formData: FormData) {
 
 /** Goals keep their place on the board; they just lose the label. */
 export async function deleteCategory(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("categories").delete().eq("id", id);
   assertOk("Removing the category", error);
@@ -1173,7 +1127,6 @@ export async function deleteCategory(id: string) {
 }
 
 export async function addAvoidanceItem(formData: FormData) {
-  await requireUnlocked();
   const idea = text(formData.get("idea"));
   if (!idea) return;
 
@@ -1193,7 +1146,6 @@ export async function addAvoidanceItem(formData: FormData) {
  * when a finished macro goal has paid for it.
  */
 export async function promoteAvoidanceItem(id: string) {
-  await requireUnlocked();
   const { creditsAvailable } = await getAvoidanceBoard();
   if (creditsAvailable < 1) {
     throw new Error("Finish a macro goal before pulling anything off the Avoidance List.");
@@ -1225,7 +1177,6 @@ export async function promoteAvoidanceItem(id: string) {
 }
 
 export async function deleteAvoidanceItem(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("avoidance_items").delete().eq("id", id);
   assertOk("Removing the parked idea", error);
@@ -1233,7 +1184,6 @@ export async function deleteAvoidanceItem(id: string) {
 }
 
 export async function saveJournalEntry(promptKey: string, response: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("journal_entries")
@@ -1247,12 +1197,10 @@ export async function saveJournalEntry(promptKey: string, response: string) {
 
 /** The identity statement, saved from a form rather than on blur. */
 export async function saveNorthStar(formData: FormData) {
-  await requireUnlocked();
   await saveJournalEntry(NORTH_STAR_KEY, String(formData.get("north_star") ?? ""));
 }
 
 export async function saveWeeklyReview(formData: FormData) {
-  await requireUnlocked();
   const timeZone = await getTimezone();
   const asked = text(formData.get("week_start"));
   // Whatever arrives is snapped to its Monday, so a week has one review.
@@ -1280,7 +1228,6 @@ export async function saveWeeklyReview(formData: FormData) {
 }
 
 export async function addBook(formData: FormData) {
-  await requireUnlocked();
   const title = text(formData.get("title"));
   if (!title) return;
 
@@ -1293,7 +1240,6 @@ export async function addBook(formData: FormData) {
 }
 
 export async function toggleBookFinished(id: string, finished: boolean) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db
     .from("reading_list")
@@ -1304,7 +1250,6 @@ export async function toggleBookFinished(id: string, finished: boolean) {
 }
 
 export async function deleteBook(id: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("reading_list").delete().eq("id", id);
   assertOk("Removing the book", error);
@@ -1319,7 +1264,6 @@ export async function savePushSubscription(
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
   timeZone: string,
 ) {
-  await requireUnlocked();
   if (!subscription?.endpoint?.startsWith("https://")) return;
   const db = supabaseAdmin();
   const { error } = await db.from("push_subscriptions").upsert(
@@ -1335,7 +1279,6 @@ export async function savePushSubscription(
 }
 
 export async function removePushSubscription(endpoint: string) {
-  await requireUnlocked();
   const db = supabaseAdmin();
   const { error } = await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
   assertOk("Turning reminders off", error);
@@ -1347,7 +1290,6 @@ export async function removePushSubscription(endpoint: string) {
  * a list so that past ones go on being honoured when the run is recounted.
  */
 export async function startPause(formData: FormData) {
-  await requireUnlocked();
   const today = todayIn(await getTimezone());
   const until = text(formData.get("until"));
   if (!until || !/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today) return;
@@ -1373,7 +1315,6 @@ export async function startPause(formData: FormData) {
 
 /** Ends the running pause as of yesterday, so today is asked for again. */
 export async function endPause() {
-  await requireUnlocked();
   const today = todayIn(await getTimezone());
   const db = supabaseAdmin();
   const { data, error } = await db

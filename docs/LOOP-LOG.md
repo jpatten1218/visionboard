@@ -645,6 +645,10 @@ of which are fixed:
 | 14 | The reminder switch could read "On" with nothing saved on the server. | The subscription is re-saved on every visit. |
 | 15 | Archiving a habit from Daily setup could not be undone from there. | Archived habits are listed with "Bring back". |
 
+**Afterwards, at the owner's request, the passcode gate was removed
+altogether** (see "No gate" below), which supersedes fix 1: there is no
+unlock screen and no passcode check any more.
+
 Also fixed from its notes: a habit added in the evening started "tomorrow"
 because the database's date is UTC; and a tapped notification now opens the
 right screen even when it cannot steer an existing window.
@@ -667,3 +671,34 @@ web app is resumed, not reopened.
   are right, and there is no pull-to-refresh to know about. (S10)
 - **UI — a pause you can see.** A pause card on Today and a row on More that
   says how long is left. (U9)
+
+### No gate (owner's decision, between loops 24 and 25)
+
+The owner asked for no login and no passcode: open the app and work. The
+optional passcode gate is removed outright — the unlock screen, the proxy
+that redirected to it, and the check on every server action — so nothing is
+asked for even if a passcode is still set on the deployment.
+
+What that costs is stated plainly in `docs/SECURITY.md`: anyone with the
+address can read and change the board, so the address is the secret. What
+still holds: nothing reaches the database from the browser, RLS denies
+everyone, photos are served through expiring signed links, the two machine
+endpoints keep their own keys, and the app now asks search engines not to
+index it.
+
+### Loop 25 — the long view
+
+Research this loop: Itzler's life résumé ("build your life résumé" — judge a
+year by what it held), Hardy's Gap and the Gain measured over a year rather
+than a week, Strava's Year in Sport, and Miller's law for how a menu is read.
+
+- **Effectiveness — the year so far.** A page that reads the record as a
+  year: what was finished and what was written down, month by month, photos
+  first — with a link back to earlier years. The daily ticks are counted and
+  left out; this is the page for seeing what the year was actually made of.
+  (E8, E9)
+- **Simplicity — More in three short groups.** Rhythm (weekly review, daily
+  setup), The board (compass, dream board, programs) and Settings (reminder,
+  pause) instead of one list with two cards floating above it. (S6, S8)
+- **UI — a résumé with pictures.** Month headings, photo tiles two across
+  with the win set on them, and a compact dated list for the rest. (U3, U7)

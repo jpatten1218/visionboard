@@ -18,17 +18,19 @@ export const dynamic = "force-dynamic";
 
 /**
  * Exercises every read path and reports counts only — never row contents.
- * Guarded by the same passcode as the board, so it is no more exposed than
- * the app itself. Useful for confirming a deploy can actually reach Supabase,
- * which the UI can only tell you once you are already logged in.
+ * Useful for confirming a deploy can actually reach Supabase.
+ *
+ * It writes and deletes a probe row, so it is not left open: it answers only
+ * when HEALTH_CHECK_KEY is set and presented as `?key=`. Without the key
+ * configured the route does not exist.
  */
 export async function GET(request: NextRequest) {
-  const passcode = process.env.VISION_BOARD_PASSCODE;
-  const presented = request.nextUrl.searchParams.get("passcode");
+  const key = process.env.HEALTH_CHECK_KEY;
+  const presented = request.nextUrl.searchParams.get("key");
 
-  // 404 rather than 401: an unauthenticated caller learns nothing, not even
+  // 404 rather than 401: a caller without the key learns nothing, not even
   // that this route exists.
-  if (!passcode || presented !== passcode) {
+  if (!key || presented !== key) {
     return new NextResponse("Not found", { status: 404 });
   }
 
@@ -38,16 +40,16 @@ export async function GET(request: NextRequest) {
   try {
     const [pyramid, universal, today, evidence, avoidance, week, categories, stages, programs] =
       await Promise.all([
-      getPyramid(timeZone),
-      getUniversalGoals(),
-      getToday(timeZone),
-      getEvidence(timeZone),
-      getAvoidanceBoard(),
-      getWeek(timeZone),
-      getCategories(),
-      getMacroStages(),
-      getPrograms(timeZone),
-    ]);
+        getPyramid(timeZone),
+        getUniversalGoals(),
+        getToday(timeZone),
+        getEvidence(timeZone),
+        getAvoidanceBoard(),
+        getWeek(timeZone),
+        getCategories(),
+        getMacroStages(),
+        getPrograms(timeZone),
+      ]);
 
     // A trivial write-then-delete, so the report covers more than reads.
     const db = supabaseAdmin();
