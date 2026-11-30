@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ReminderSetting } from "@/components/reminder-setting";
 import { Screen } from "@/components/screen";
 import { getTimezone } from "@/lib/dates";
 import { getAvoidanceBoard, getHabits, getMacroStages, getPrograms, getToday } from "@/lib/queries";
@@ -71,6 +72,9 @@ export default async function MorePage() {
 
   return (
     <Screen title="More">
+      <div className="mb-3">
+        <ReminderSetting publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null} />
+      </div>
       <ul className="card divide-y divide-hairline overflow-hidden">
         {rows.map((row) => (
           <li key={row.href}>

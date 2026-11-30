@@ -1,85 +1,128 @@
 # Vision Board
 
-An iPhone-first implementation of the Functional Vision Board from Matt
-Vincent's workbook. Next.js on Vercel, Postgres on Supabase.
+An iPhone-first goal app built on Matt Vincent's Functional Vision Board:
+a few goals in focus, the next step toward each, and a daily floor that
+holds on a bad day. Next.js on Vercel, Postgres on Supabase.
 
-## What it does
+How it got here — the research behind each decision, the scorecard it is
+judged by, and what every improvement loop changed — is in
+[`docs/LOOP-LOG.md`](docs/LOOP-LOG.md).
 
-The workbook's system, not a generic goal tracker:
+## The four tabs
 
-| Screen | Workbook part | What it holds |
-| --- | --- | --- |
-| **Board** | Part 02 — the pyramid | One macro goal per screen with its micro and mini goals under it. Swipe sideways between macro goals. |
-| **Today** | Part 03 — floor and ceiling | Atomic non-negotiables with streaks, plus the day's mini goals. |
-| **Evidence** | Part 05 — progress, not perfection | A running count, an eight-week density grid, and every win stacked by date. |
-| **Parked** | Part 04 — avoidance list | Ideas with priority, revisit date, and what they'd replace. |
-| **Compass** | Parts 01 and 06 | Universal goals, weekly consistency, journal and self-inquiry prompts, reading list. |
+| Tab | What it is for |
+| --- | --- |
+| **Today** | The daily loop. Three rings — Floor, Big 3, Habits — a strip of the last fourteen days, and one list to tick. Opens on a five-step guide when the board is empty, on "Welcome back" after time away, and on the weekly review when one is due. |
+| **Vision** | The board. The North Star, then the goals in focus as covers — photo or life-area gradient — each with its progress and next step. |
+| **Wins** | The record. Every win counted, the level that count has reached, the run, a 17-week heatmap, milestones, photos, and the recent list. |
+| **More** | The slow-moving parts: the evening reminder, weekly review, daily setup, compass, dream board, parked ideas, programs. |
 
-Two of the workbook's rules are enforced in code rather than left to
-willpower:
+The plus beside the tab bar adds anything — a win, a step, a daily item, a
+goal, a parked idea — from any screen.
 
-- **Universal goals can never be completed.** A database constraint rejects it.
-  They are directions you live, not checkboxes.
-- **Nothing leaves the Avoidance List until a macro goal is finished.** Each
-  finished macro buys exactly one pull, and spent pulls are not reusable.
+## The rules it runs on
 
-### On not using sticky notes
-
-The workbook is analog on purpose, and a skeuomorphic corkboard is unreadable
-at 390pt. What carries over is the gesture — swipe a card right and it leaves
-the board for Evidence — and the per-tier colour, as a card stripe. What
-digital adds is the only thing the whiteboard can't do: it counts, and nothing
-falls off the wall.
+- **The floor comes first.** A day counts if anything at all was done, and
+  every daily item can carry a bad-day version. The day after a miss, that is
+  the version it asks for.
+- **A run, not a streak.** Two reserve days a week carry the run through a
+  missed day. A third miss ends it, and takes nothing with it: days banked
+  and best run only ever grow. (`src/lib/momentum.ts`)
+- **Three in focus, three a day.** Bringing a fourth goal into focus means
+  choosing the one that makes room. Today has three slots for work that moves
+  a goal.
+- **Every goal has a next step and a plan.** Why it matters, what will get in
+  the way, and what you will do when it does. A goal that has gone quiet asks
+  for a decision: still on, shelve, or make it smaller.
+- **Levels and milestones are facts.** A level is a count of wins that
+  happened; a milestone is something true about the record. Nothing is
+  awarded for a tap, nothing is random, nothing can be lost.
+  (`src/lib/milestones.ts`)
+- **Universal goals can never be completed**, and **nothing leaves the parked
+  list until a goal is finished.** Both are enforced, not suggested.
 
 ## Setup
 
 ### 1. Supabase
 
 Project `visionboard` already exists (`hrhsgmqrsmyqayzlnvbt`, us-east-1) with
-the schema and seed data applied. To recreate it elsewhere, apply the
-migrations in order from the Supabase dashboard's SQL editor.
+the schema and data applied. The migrations are recorded in the project's
+migration history; `docs/LOOP-LOG.md` notes each column and table the
+improvement loops added (all additive and nullable).
 
 ### 2. Environment variables
 
-Copy `.env.example` to `.env.local` for local work, and set the same three in
+Copy `.env.example` to `.env.local` for local work, and set the same in
 Vercel under **Settings → Environment Variables**:
 
-| Variable | Where it comes from |
+| Variable | What it is |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `https://hrhsgmqrsmyqayzlnvbt.supabase.co` |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API Keys → `service_role`. **Secret** — never prefix it with `NEXT_PUBLIC_`. |
 | `VISION_BOARD_PASSCODE` | Anything you choose. Leave unset and the board is open to anyone with the URL. |
+| `STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET` | Optional. Without them the Strava section says so and syncs nothing. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET` | Optional — the evening reminder. See below. |
 
 ### 3. Run it
 
 ```bash
 npm install
+```
+
+```bash
 npm run dev
+```
+
+```bash
+npm test
 ```
 
 `npm run icons` regenerates the app icons after editing `public/icon.svg`.
 
+### 4. The evening reminder (optional)
+
+One notification in the evening, and only when it would help: it is sent if
+today has not been counted yet or a weekly review is waiting, and not
+otherwise. To turn it on:
+
+1. Generate a key pair and set the two values as
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+2. Set `CRON_SECRET` to any long random string. Vercel sends it with the
+   scheduled call, which is how `/api/reminders` knows the caller.
+3. Redeploy, open the installed app, and switch on **More → Evening
+   reminder**. iOS only delivers web notifications to an app that has been
+   added to the home screen.
+
+The schedule is in `vercel.json`: `30 0 * * *` is 00:30 UTC, which is 6:30pm
+Central in winter and 7:30pm in summer. Change the hour to suit. Without the
+keys the endpoint answers 404 and the setting says reminders are not set up.
+
 ## iPhone notes
 
 Open the deployed URL in Safari, then **Share → Add to Home Screen**. It
-launches without browser chrome, draws correctly around the notch and home
-indicator, and keeps the status bar translucent.
-
-Specific accommodations, since these are the things that usually make a web app
-feel wrong on iOS:
+launches without browser chrome and draws around the notch and the home
+indicator.
 
 - Form fields are 16px, which is what stops Safari zooming the page on focus.
-- Scale is locked and `viewport-fit=cover` is set, with `env(safe-area-inset-*)`
-  padding on the tab bar and screen edges.
-- `overscroll-behavior: none` kills the rubber-band bounce that otherwise
-  reveals the page background in standalone mode.
-- `touch-action: manipulation` drops the 300ms double-tap delay; tap targets
-  are at least 44pt.
-- Heights use `dvh`, so Safari's collapsing toolbars don't clip the layout.
+- `viewport-fit=cover` is set, with `env(safe-area-inset-*)` padding on the
+  floating tab bar, every screen and every sheet.
+- A dark band the height of the status bar keeps the clock readable on the
+  light theme, where iOS draws it in white.
+- Tap targets are at least 44pt; anything tappable has a press state.
+- Sheets are native `<dialog>` elements that drag down to dismiss and lift
+  above the keyboard.
+- Check-offs give a haptic tick on iOS 18+ and vibrate on Android.
+- Motion respects **Reduce Motion**: the confetti is skipped and the words
+  stay.
 
 ## Security
 
-There are no user accounts yet. Nothing reaches Supabase from the browser —
-every read and write runs in a server action, and RLS denies the `anon` role
+There are no user accounts. Nothing reaches Supabase from the browser — every
+read and write runs in a server action, and RLS denies the `anon` role
 outright. `docs/SECURITY.md` records what that does and doesn't protect, and
 the four steps to add real accounts later.

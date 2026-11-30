@@ -9,7 +9,14 @@ import { Sheet } from "@/components/sheet";
 import { StartHere, setupDone, type Setup } from "@/components/start-here";
 import { StravaStrip } from "@/components/strava-strip";
 import { RunChip, WeekStrip } from "@/components/week-strip";
-import { completeGoalOn, createGoal, planForDay, unplanGoal } from "@/lib/actions";
+import {
+  addEvidenceEntry,
+  completeGoalOn,
+  createGoal,
+  deleteEvidenceEntry,
+  planForDay,
+  unplanGoal,
+} from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
 import { BACKFILL_DAYS, dueLabel, formatDay, getTimezone, recentDays, todayIn } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
@@ -23,6 +30,7 @@ import {
   getStravaBoard,
   getStravaDay,
   getToday,
+  getWinsOn,
 } from "@/lib/queries";
 
 /** Three is a day's work. More than that is a wish list. */
@@ -63,6 +71,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     journal,
     focus,
     categories,
+    wins,
     strava,
     stravaDay,
   ] = await Promise.all([
@@ -73,6 +82,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
     getJournal(),
     getPyramid(timeZone),
     getCategories(),
+    getWinsOn(on),
     getStravaBoard(),
     getStravaDay(on),
   ]);
@@ -481,15 +491,57 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           </>
         }
       >
-        <form action={createGoal} className="flex items-center gap-2 p-2.5">
-          <input type="hidden" name="tier" value="atomic" />
-          <input type="hidden" name="recurrence" value="one_off" />
-          <input type="hidden" name="one_off_on" value={today} />
+        {/* A win written down here is the same thing as a win added with the
+            plus: one kind of entry, on the stack, dated to this day. */}
+        {wins.map((win) => (
+          <div key={win.id} className="flex items-center gap-3.5 py-2 pl-4 pr-1">
+            <span
+              aria-hidden
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-(--background)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[18px] w-[18px]"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+            <span className="min-w-0 flex-1 text-[17px] font-medium leading-snug text-pretty">
+              {win.title}
+            </span>
+            <form action={deleteEvidenceEntry.bind(null, win.id)}>
+              <button
+                type="submit"
+                aria-label={`Remove ${win.title}`}
+                className="pressable grid h-11 w-11 place-items-center text-muted/60"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-4 w-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        ))}
+        <form action={addEvidenceEntry} className="flex items-center gap-2 p-2.5">
+          <input type="hidden" name="happened_on" value={today} />
           <input
             name="title"
             required
             enterKeyHint="done"
-            placeholder={isToday ? "Did something else? Log it" : "Log something from that day"}
+            placeholder={isToday ? "Did something else? Stack it" : "A win from that day"}
             aria-label="Log something you did"
             className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
           />

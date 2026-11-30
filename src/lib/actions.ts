@@ -500,11 +500,7 @@ async function writeProofPath(target: "goal" | "entry", id: string, path: string
  * can carry both. Evidence entries take the same treatment, so a win that was
  * never on the board can carry a picture too.
  */
-export async function attachProofPhoto(
-  target: "goal" | "entry",
-  id: string,
-  formData: FormData,
-) {
+export async function attachProofPhoto(target: "goal" | "entry", id: string, formData: FormData) {
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -723,7 +719,10 @@ export async function updateHabit(id: string, formData: FormData) {
   if (!name) return;
 
   const db = supabaseAdmin();
-  const { error } = await db.from("habits").update({ ...fields, name }).eq("id", id);
+  const { error } = await db
+    .from("habits")
+    .update({ ...fields, name })
+    .eq("id", id);
   assertOk("Updating the habit", error);
   refresh();
 }
@@ -873,7 +872,11 @@ export async function syncStravaDay(day: string): Promise<number> {
       await ensureGoalDayLogged(link.goal_id, activity.localDate);
       logged += 1;
     } else if (link?.habit_id) {
-      await ensureHabitDayLogged(link.habit_id, activity.localDate, targets.get(link.habit_id) ?? 1);
+      await ensureHabitDayLogged(
+        link.habit_id,
+        activity.localDate,
+        targets.get(link.habit_id) ?? 1,
+      );
       logged += 1;
     }
 
@@ -1047,7 +1050,10 @@ export async function saveJournalEntry(promptKey: string, response: string) {
   const db = supabaseAdmin();
   const { error } = await db
     .from("journal_entries")
-    .upsert({ prompt_key: promptKey, response: response.trim() || null }, { onConflict: "owner_id,prompt_key" });
+    .upsert(
+      { prompt_key: promptKey, response: response.trim() || null },
+      { onConflict: "owner_id,prompt_key" },
+    );
   assertOk("Saving the journal entry", error);
   refresh();
 }
@@ -1073,7 +1079,9 @@ export async function saveWeeklyReview(formData: FormData) {
       biggest_win: text(formData.get("biggest_win")),
       lesson: text(formData.get("lesson")),
       next_change: text(formData.get("next_change")),
-      consistency_pct: Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : null,
+      consistency_pct: Number.isFinite(score)
+        ? Math.max(0, Math.min(100, Math.round(score)))
+        : null,
     },
     { onConflict: "owner_id,week_start" },
   );
@@ -1108,4 +1116,32 @@ export async function deleteBook(id: string) {
   const { error } = await db.from("reading_list").delete().eq("id", id);
   assertOk("Removing the book", error);
   refresh();
+}
+
+/**
+ * Remembers a device for the evening reminder. Keyed by the endpoint the
+ * browser was given, so turning reminders on twice is the same as once.
+ */
+export async function savePushSubscription(
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+  timeZone: string,
+) {
+  if (!subscription?.endpoint?.startsWith("https://")) return;
+  const db = supabaseAdmin();
+  const { error } = await db.from("push_subscriptions").upsert(
+    {
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys.p256dh,
+      auth: subscription.keys.auth,
+      time_zone: isValidTimezone(timeZone) ? timeZone : "UTC",
+    },
+    { onConflict: "endpoint" },
+  );
+  assertOk("Turning reminders on", error);
+}
+
+export async function removePushSubscription(endpoint: string) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  assertOk("Turning reminders off", error);
 }

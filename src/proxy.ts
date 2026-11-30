@@ -21,7 +21,9 @@ export const config = {
   matcher: [
     // Everything except the unlock screen itself, Next's internals, and the
     // icons and manifest iOS fetches before the user can possibly be let in.
-    // api/health is excluded because it checks the same passcode itself.
-    "/((?!unlock|api/health|_next/static|_next/image|icon.svg|apple-touch-icon.png|icon-192.png|icon-512.png|icon-maskable-512.png|manifest.webmanifest|favicon.ico).*)",
+    // api/health is excluded because it checks the same passcode itself, and
+    // api/reminders because it is called by a scheduler with its own secret.
+    // The service worker holds no data and must be fetchable to update.
+    "/((?!unlock|api/health|api/reminders|sw.js|_next/static|_next/image|icon.svg|apple-touch-icon.png|icon-192.png|icon-512.png|icon-maskable-512.png|manifest.webmanifest|favicon.ico).*)",
   ],
 };

@@ -15,6 +15,20 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // The old tab paths, kept alive for bookmarks and anything already installed
   // to a home screen. Query strings ride along, so /today?on=… still lands.
+  // A service worker must never be served stale, or a fix to it cannot reach
+  // an installed app.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       { source: "/today", destination: "/", permanent: false },

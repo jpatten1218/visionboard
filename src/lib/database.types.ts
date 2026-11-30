@@ -243,6 +243,17 @@ export type StravaActivityRow = {
   created_at: string;
 };
 
+/** A device that has asked for the evening reminder. */
+export type PushSubscriptionRow = {
+  id: string;
+  owner_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  time_zone: string;
+  created_at: string;
+};
+
 export type ReadingListRow = {
   id: string;
   owner_id: string;
@@ -277,6 +288,7 @@ export type Database = {
       reading_list: TableShape<ReadingListRow, "title">;
       strava_accounts: TableShape<StravaAccountRow, "athlete_id" | "access_token" | "refresh_token" | "expires_at">;
       strava_links: TableShape<StravaLinkRow, "sport_type">;
+      push_subscriptions: TableShape<PushSubscriptionRow, "endpoint" | "p256dh" | "auth">;
       strava_activities: TableShape<StravaActivityRow, "id" | "sport_type" | "local_date">;
     };
     Views: Record<never, never>;

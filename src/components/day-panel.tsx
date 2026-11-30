@@ -18,7 +18,10 @@ import { haptic } from "@/lib/haptics";
 /** One thing that can be ticked today, whatever table it lives in. */
 export type DailyItem = {
   key: string;
-  /** floor = non-negotiable, habit = goal habit, extra = logged for today only. */
+  /**
+   * floor = non-negotiable, habit = goal habit, extra = a one-off logged for
+   * that day under the old model; new ones are written as wins instead.
+   */
   kind: "floor" | "habit" | "extra";
   id: string;
   title: string;

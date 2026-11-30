@@ -1344,3 +1344,15 @@ export async function getReadingList(): Promise<ReadingListRow[]> {
   fail("Loading the reading list", error);
   return (data ?? []) as ReadingListRow[];
 }
+
+/** Wins written down for one day — what the "Also today" list shows. */
+export async function getWinsOn(day: string): Promise<Pick<EvidenceEntryRow, "id" | "title">[]> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("evidence_entries")
+    .select("id, title")
+    .eq("happened_on", day)
+    .order("created_at");
+  fail("Loading the day's wins", error);
+  return (data ?? []) as Pick<EvidenceEntryRow, "id" | "title">[];
+}

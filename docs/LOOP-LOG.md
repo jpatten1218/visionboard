@@ -459,3 +459,30 @@ path of the Today screen.
   rings — with regenerated PNGs; manifest shortcuts to Today, Vision, Wins
   and the weekly review; and a dark band the height of the status bar so the
   clock and battery stay readable on the light theme. (U4, U9)
+
+### Loop 17 — a reason to open it tonight
+
+Research this loop: Fogg's behaviour model (motivation and ability are not
+enough without a prompt), Eyal's external trigger, Duolingo's published
+findings on reminders, and the science file's limits on them — one a day,
+never loss-framed, never guilt. The real record: usage of this app stopped
+four weeks before these loops began, with nothing to bring it back.
+
+- **Effectiveness — one evening reminder, only when it helps.** A daily
+  scheduled check sends a single notification if today has not been counted
+  ("Day 10 is one tick away — the floor version of one thing. That counts.")
+  or a weekly review is waiting, and sends nothing otherwise. It is optional
+  and inert until two keys are set, like the Strava integration; the README
+  has the three steps. The decision of what to send is pure and tested; the
+  endpoint answers 404 without its secret. *(Database: a new
+  `push_subscriptions` table, RLS on with no policies like the rest.)*
+  **Not verified on a device:** delivery depends on Apple's push service and
+  an installed app, which cannot be exercised from here. (E3, E10)
+- **Simplicity — one kind of win.** "Did something else?" on Today created a
+  one-off daily item, while the plus created a win — two concepts for the same
+  act. Today's field now writes a win, dated to the day on screen, listed
+  under "Also today" and on Wins. (S3, S4)
+- **UI — a setting that tells the truth.** The reminder row says exactly what
+  is in the way — not set up on the server, needs installing to the home
+  screen, blocked in Settings — instead of showing a switch that silently
+  does nothing. (U9)
