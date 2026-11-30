@@ -130,8 +130,11 @@ export function ReviewFlow({
     <form
       action={saveWeeklyReview}
       onSubmit={(event) => {
-        // Return on a keyboard moves on; only the last step saves.
-        if (!last) {
+        // Return on a keyboard moves on; only the last step saves — or the
+        // quick close, which saves from wherever it is pressed.
+        const quick =
+          (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "quick";
+        if (!last && !quick) {
           event.preventDefault();
           setStep(step + 1);
         }
@@ -225,6 +228,19 @@ export function ReviewFlow({
             </section>
           ) : null}
           {children}
+          {/* A week closed in ten seconds is still a week closed: it keeps
+              the rhythm and stamps the season. The full review is better;
+              this is for the week there is no time for it. */}
+          {closedOut ? null : (
+            <button
+              type="submit"
+              name="quick"
+              value="1"
+              className="pressable mx-auto block min-h-11 px-3 text-sm font-medium text-muted underline decoration-muted/40"
+            >
+              Short on time? Close the week as it stands
+            </button>
+          )}
         </div>
       ) : null}
 

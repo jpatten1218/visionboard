@@ -14,7 +14,7 @@ export function PauseSetting({ pause }: { pause: Pause | null }) {
   return (
     <Sheet
       title={pause ? "Paused" : "Pause"}
-      triggerClassName="card pressable flex min-h-16 w-full items-center gap-3.5 px-4 py-3.5 text-left"
+      triggerClassName="pressable flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left"
       trigger={
         <>
           <span

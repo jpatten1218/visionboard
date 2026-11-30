@@ -132,7 +132,7 @@ export function ReminderSetting({ publicKey }: { publicKey: string | null }) {
   };
 
   return (
-    <section className="card flex items-center gap-3.5 px-4 py-3.5" aria-label="Evening reminder">
+    <section className="flex min-h-16 items-center gap-3.5 px-4 py-3" aria-label="Evening reminder">
       <span
         aria-hidden
         className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"

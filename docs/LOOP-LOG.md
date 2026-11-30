@@ -1563,3 +1563,26 @@ whose last four fields are almost never changed.
 
 Verified: 161 end-to-end checks on a production build, including a goal
 refused entry until it has its three answers.
+
+### Loop 48 — a week that always gets closed
+
+Research this loop: the reviewer's condition that a review be closed "in at
+least three of four weeks, helped by a two-minute quick close"; BJ Fogg's
+point that a behaviour survives by having a version small enough for the
+worst day — the same floor-and-ceiling idea, applied to the review itself;
+and the grouped-list pattern iOS Settings uses for rows that are set once.
+
+- **Effectiveness — a floor for the review.** The review's first screen
+  now has a small second way out: "Short on time? Close the week as it
+  stands". One tap closes the week on its score, stamps it on the season
+  and keeps next week's commitments as they were. The full five minutes is
+  the ceiling; this is the version that survives a bad Sunday. (E3, E6)
+- **Simplicity — More in two lists.** Rhythm (the weekly review, daily
+  setup) and Settings (compass, programs, the reminder, pause) — where
+  there had been three groups, one of them holding two unrelated screens.
+  (S1, S6)
+- **UI — settings rows like every other row.** The reminder and pause were
+  two loose cards under a heading; they are rows of the same grouped card
+  as the links above them. (U1, U9)
+
+Verified: 163 end-to-end checks on a production build.
