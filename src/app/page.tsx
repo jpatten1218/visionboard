@@ -180,6 +180,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         day={today}
         isToday={isToday}
         work={{ done: closed.length, total: chosen }}
+        runWithToday={momentum.doneToday ? momentum.run : momentum.run + 1}
         middle={
           <Section
             title="Big 3"

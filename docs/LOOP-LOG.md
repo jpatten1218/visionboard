@@ -253,3 +253,25 @@ meta-analysis), Acuff on naming what will get in the way, Bloom's anti-goals.
   the title, due date and progress bar set on it; steps are a tick list with
   the same optimistic check as Today. The swipe-to-complete card is retired:
   one way to finish things, everywhere. (U3, U5)
+
+### Loop 8 — moments that are earned, and one way in
+
+Research this loop: the peak-end rule, Fogg's "celebrate immediately",
+Duolingo's tiered celebration screens, and the research file's warning about
+confetti for trivial actions. Apple's guidance that tab bars are for places,
+not actions.
+
+- **Effectiveness — three sizes of moment, and most taps get none.** The
+  first tick of the day gets one line ("Day 10. You showed up."). Holding the
+  whole floor, or closing every ring, gets a confetti burst and a line.
+  Finishing a goal takes over the screen and asks for the photo while you
+  still have it. Nothing else celebrates, so these still mean something.
+  (E2, E10)
+- **Simplicity — one plus.** A win, a step, a daily item, a goal and a
+  parked idea were each added from a different screen with a different form.
+  The plus beside the tab bar opens one sheet for all five, from anywhere.
+  (S1, S3)
+- **UI — confetti, toast, haptic.** A small canvas burst launched from where
+  the thumb was, a toast that animates in and out on its own, and a haptic
+  tick on check-off (the switch-control trick on iOS, vibration on Android).
+  Reduced-motion users get the words without the confetti. (U5, U9)

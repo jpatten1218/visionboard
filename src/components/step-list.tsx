@@ -6,6 +6,7 @@ import { DateField, Field, PRIMARY_BUTTON } from "@/components/fields";
 import { ProofPhotoButton } from "@/components/proof-photo";
 import { Sheet } from "@/components/sheet";
 import { completeGoal, createGoal, deleteGoal, reopenGoal, updateGoal } from "@/lib/actions";
+import { haptic } from "@/lib/haptics";
 
 export type Step = {
   id: string;
@@ -36,6 +37,7 @@ export function StepList({ steps }: { steps: Step[] }) {
   const [, startTransition] = useTransition();
 
   function tap(id: string, done: boolean) {
+    haptic();
     startTransition(async () => {
       toggle(id);
       await (done ? reopenGoal(id) : completeGoal(id));

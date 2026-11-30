@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useOptimistic, useTransition } from "react";
 
+import { celebrate } from "@/components/celebration";
 import { Rings } from "@/components/rings";
 import { stepHabitLog, toggleHabitDay } from "@/lib/actions";
+import { haptic } from "@/lib/haptics";
 
 /** One thing that can be ticked today, whatever table it lives in. */
 export type DailyItem = {
@@ -47,6 +49,7 @@ export function DayPanel({
   day,
   isToday,
   work,
+  runWithToday,
   middle,
   children,
 }: {
@@ -55,6 +58,8 @@ export function DayPanel({
   isToday: boolean;
   /** Today's chosen work: how many are closed, of how many picked. */
   work: { done: number; total: number };
+  /** The run as it will stand once today counts. */
+  runWithToday: number;
   /** Rendered between the floor and the habits: the day's chosen work. */
   middle?: React.ReactNode;
   /** Rendered at the foot of the list — the quick "log something" form. */
@@ -65,7 +70,42 @@ export function DayPanel({
   );
   const [, startTransition] = useTransition();
 
+  /** Says so when a tap earns something — and stays quiet when it doesn't. */
+  function mark(item: DailyItem) {
+    const after = optimistic.map((entry) => (entry.key === item.key ? stepped(entry) : entry));
+    const count = (list: DailyItem[], kind: DailyItem["kind"]) =>
+      list.filter((entry) => entry.kind === kind && isDone(entry)).length;
+    const total = (kind: DailyItem["kind"]) =>
+      optimistic.filter((entry) => entry.kind === kind).length;
+
+    const floorBefore = count(optimistic, "floor");
+    const floorAfter = count(after, "floor");
+    const doneBefore = optimistic.filter(isDone).length;
+    const doneAfter = after.filter(isDone).length;
+    if (doneAfter <= doneBefore || !isToday) return;
+
+    const everything =
+      doneAfter === after.length && work.done === work.total && after.length > 0;
+    const days = `Day ${runWithToday} of the run.`;
+
+    if (everything) {
+      celebrate({ size: "burst", title: "Every ring closed", detail: days });
+    } else if (floorAfter === total("floor") && floorBefore < floorAfter) {
+      celebrate({ size: "burst", title: "Floor held", detail: "The day is won. The rest is ceiling." });
+    } else if (doneBefore === 0 && work.done === 0) {
+      // The first tick is what makes today count, so it is the one small
+      // tap that gets a word.
+      celebrate({
+        size: "note",
+        title: runWithToday > 1 ? `Day ${runWithToday}` : "Day 1",
+        detail: runWithToday > 1 ? "You showed up. The run moves on." : "A run starts here.",
+      });
+    }
+  }
+
   function tap(item: DailyItem) {
+    haptic();
+    mark(item);
     startTransition(async () => {
       step(item.key);
       if (item.kind === "habit") await stepHabitLog(item.id, day, item.target);

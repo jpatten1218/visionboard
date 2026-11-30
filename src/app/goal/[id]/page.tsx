@@ -9,6 +9,7 @@ import {
   TextArea,
 } from "@/components/fields";
 import { BlockedBySelect, GoalChecks } from "@/components/goal-checks";
+import { FinishGoalButton } from "@/components/finish-goal";
 import { GoalCover } from "@/components/goal-cover";
 import { StateBanner } from "@/components/goal-state";
 import { VisionPhotoButton } from "@/components/proof-photo";
@@ -16,7 +17,6 @@ import { BackLink, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StepList, type Step } from "@/components/step-list";
 import {
-  completeGoal,
   createGoal,
   deleteGoalAndLeave,
   dropGoal,
@@ -242,20 +242,13 @@ export default async function GoalPage({ params }: PageProps<"/goal/[id]">) {
         </Section>
 
         {live ? (
-          <form action={completeGoal.bind(null, macro.id)} className="mt-8">
-            <button
-              type="submit"
-              className={`pressable min-h-14 w-full rounded-2xl text-base font-semibold ${
-                steps.length > 0 && done === steps.length
-                  ? "bg-good text-(--background)"
-                  : "bg-surface text-muted ring-1 ring-hairline"
-              }`}
-            >
-              {steps.length > 0 && done === steps.length
-                ? "Every step done — finish the goal"
-                : "Mark the whole goal finished"}
-            </button>
-          </form>
+          <div className="mt-8">
+            <FinishGoalButton
+              id={macro.id}
+              title={macro.title}
+              ready={steps.length > 0 && done === steps.length}
+            />
+          </div>
         ) : macro.status === "done" ? (
           <form action={reopenGoal.bind(null, macro.id)} className="mt-8">
             <button type="submit" className={QUIET_BUTTON}>

@@ -70,7 +70,7 @@ const TABS: Tab[] = [
   },
 ];
 
-export function TabBar() {
+export function TabBar({ add }: { add?: React.ReactNode }) {
   const pathname = usePathname();
 
   // Nothing to navigate to until the board is unlocked.
@@ -81,11 +81,11 @@ export function TabBar() {
     // side of the pill; only the pill itself is a target.
     <nav
       aria-label="Main"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pad-safe-x"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center justify-center gap-2.5 px-4 pad-safe-x"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 0.75rem)" }}
     >
       <ul
-        className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 rounded-[1.75rem] border border-hairline bg-surface-raised/85 p-1.5 shadow-float backdrop-blur-xl"
+        className="pointer-events-auto flex min-w-0 max-w-sm flex-1 items-stretch gap-0.5 rounded-[1.75rem] border border-hairline bg-surface-raised/85 p-1.5 shadow-float backdrop-blur-xl"
         style={{ viewTransitionName: "tab-bar" }}
       >
         {TABS.map((tab) => {
@@ -106,6 +106,9 @@ export function TabBar() {
           );
         })}
       </ul>
+      {/* An action, so it sits beside the bar rather than in it: tabs are
+          places, and this is the one thing you do from any of them. */}
+      {add}
     </nav>
   );
 }

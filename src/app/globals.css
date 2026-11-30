@@ -293,6 +293,9 @@ dialog.sheet {
   color: var(--foreground);
   box-shadow: var(--shadow-float);
   overflow: hidden;
+  /* The add sheet is mounted inside the tab bar's click-through wrapper, and
+     pointer-events inherits even into the top layer. */
+  pointer-events: auto;
   transform: translateY(0);
   transition: transform 420ms var(--ease-out-quint);
 }
@@ -325,4 +328,26 @@ dialog.sheet::backdrop {
 
 dialog.sheet.closing::backdrop {
   background: rgb(0 0 0 / 0);
+}
+
+@keyframes toast {
+  0% {
+    transform: translateY(-140%) scale(0.9);
+    opacity: 0;
+  }
+  12%,
+  86% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-140%) scale(0.95);
+    opacity: 0;
+  }
+}
+
+/* In, hold, out — the whole life of a toast in one animation, so removing
+   the element is never what makes it disappear. */
+@utility animate-toast {
+  animation: toast 2400ms var(--ease-out-quint) both;
 }
