@@ -1355,3 +1355,30 @@ week the level you play".
   closed, not by time passing. (U6, U7)
 
 Verified: 48 unit tests; 152 end-to-end checks on a production build.
+
+### Loop 40 — the quiet goal, in front of you
+
+Research this loop: the reviewer's finding that a day could be held for
+weeks with two goals untouched for eighty and a hundred days; goal-gradient
+work (Kivetz, Urminsky and Zheng 2006 — recalled, not re-read) on effort
+rising as a marked point nears, and why sub-goals help long pursuits; and
+"move the level onto goal movement and draw each goal as a path".
+
+- **Effectiveness — the goal that has gone quietest gets the first slot.**
+  When nothing has been picked for today, Big 3 opens on the goal in focus
+  that has gone longest with nothing finished, with its next step and one
+  button: "Do it today". A goal with no next step is asked for one. The
+  floor being held no longer hides a goal that is not moving. (E1, E4)
+- **Simplicity — one wall of dreams, one way to add.** Dreams not yet
+  weighed and dreams set aside are one grid, each tile saying which it is.
+  The parked-ideas list lost its own add field — the plus parks an idea,
+  like everything else — and only appears when there is something in it.
+  Five sections became three. (S3, S6)
+- **UI — a goal's number as a path.** The line toward a goal's number is
+  marked at a quarter, half, three quarters and the end; the marks behind
+  you are ticked, the next is ringed, and the line says how far it is
+  ("three quarters at 30 — 10 to go"). Arriving at one is marked the moment
+  the count lands on it. A long count now has places to get to. (U2, U6)
+
+Verified: 51 unit tests (stages among them); 153 end-to-end checks on a
+production build.

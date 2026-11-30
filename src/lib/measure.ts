@@ -47,3 +47,47 @@ export function measureOf(goal: MeasureFields, habitDays: readonly string[] = []
 export function describeMeasure(measure: Measure): string {
   return `${measure.value} of ${measure.target} ${measure.label}`;
 }
+
+/**
+ * The stages along the way to a goal's number. A long count has no shape —
+ * "37 of 150" is just a fraction — so the way there is marked at a quarter,
+ * half, three quarters and the end: four places to arrive at rather than
+ * one that is always far off.
+ */
+export type Stage = {
+  /** The count at which it is reached. */
+  at: number;
+  label: string;
+  reached: boolean;
+};
+
+const STAGE_NAMES: [number, string][] = [
+  [0.25, "A quarter in"],
+  [0.5, "Halfway"],
+  [0.75, "Three quarters"],
+  [1, "Done"],
+];
+
+export function stagesOf(measure: Pick<Measure, "value" | "target">): Stage[] {
+  const seen = new Set<number>();
+  return (
+    STAGE_NAMES.map(([share, label]) => ({
+      at: Math.max(1, Math.ceil(measure.target * share)),
+      label,
+      reached: false,
+    }))
+      // A small target has fewer distinct stages: three of four is not also
+      // three quarters and halfway.
+      .filter((stage) => (seen.has(stage.at) ? false : (seen.add(stage.at), true)))
+      .map((stage) => ({ ...stage, reached: measure.value >= stage.at }))
+  );
+}
+
+/** The stage a count has just arrived at by going from `before` to `after`, if any. */
+export function stageCrossed(before: number, after: number, target: number): Stage | null {
+  if (after <= before) return null;
+  const crossed = stagesOf({ value: after, target }).filter(
+    (stage) => stage.at > before && stage.at <= after,
+  );
+  return crossed.at(-1) ?? null;
+}

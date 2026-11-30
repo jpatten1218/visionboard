@@ -1,6 +1,6 @@
 import { ConfirmButton } from "@/components/confirm-button";
 import { EmptyState, Section } from "@/components/screen";
-import { addAvoidanceItem, deleteAvoidanceItem, promoteAvoidanceItem } from "@/lib/actions";
+import { deleteAvoidanceItem, promoteAvoidanceItem } from "@/lib/actions";
 import { formatDay } from "@/lib/dates";
 import type { AvoidanceBoard } from "@/lib/queries";
 
@@ -17,42 +17,14 @@ export function ParkedSection({ board }: { board: AvoidanceBoard }) {
   const promoted = items.filter((item) => item.promoted_at !== null);
   const locked = creditsAvailable < 1;
 
+  // Nothing parked, nothing to show: an idea is parked with the plus, like
+  // everything else that gets added, and this section appears when one is.
+  if (items.length === 0) return null;
+
   return (
     <div id="parked" className="scroll-mt-6">
       <Section title="Parked ideas" aside={parked.length > 0 ? `${parked.length}` : undefined}>
-        <form action={addAvoidanceItem} className="card flex items-center gap-2 p-2.5">
-          <input
-            name="idea"
-            required
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder="Park an idea before it costs you"
-            aria-label="Park an idea"
-            className="min-h-12 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
-          />
-          <button
-            type="submit"
-            aria-label="Park it"
-            className="pressable grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.6"
-              strokeLinecap="round"
-              aria-hidden
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        </form>
-
-        <section
-          className="card mt-3 flex items-center gap-4 px-5 py-4"
-          aria-label="Pulls available"
-        >
+        <section className="card flex items-center gap-4 px-5 py-4" aria-label="Pulls available">
           <span
             className={`grid h-12 w-12 shrink-0 place-items-center rounded-full font-display text-xl font-bold ${
               locked ? "bg-surface-sunk text-muted" : "bg-good-soft text-good"

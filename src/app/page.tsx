@@ -245,6 +245,18 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
           .map((habit) => ({ kind: "habit" as const, id: habit.id, title: habit.name })),
       ];
 
+  // The goal in focus that has gone longest without anything finished under
+  // it, and its next open step.
+  const quietGoal = [...focus]
+    .filter((goal) => goal.stalledDays)
+    .sort((a, b) => (b.stalledDays ?? 0) - (a.stalledDays ?? 0))[0];
+  const quiet = quietGoal
+    ? {
+        goal: quietGoal,
+        step: picker.find((entry) => entry.id === quietGoal.id)?.steps[0] ?? null,
+      }
+    : null;
+
   const showLog = closing || !isToday || wins.length > 0;
 
   // One notice at most above the scoreboard, and the most useful one. A
@@ -459,6 +471,38 @@ export default async function TodayPage({ searchParams }: PageProps<"/">) {
         runWithToday={momentum.doneToday ? momentum.run : momentum.run + 1}
         workFooter={
           <>
+            {/* A held floor is not a moved goal. When nothing has been picked
+                for today, the goal that has gone longest without moving is
+                put in front of you with its next step one tap away. */}
+            {isToday && chosen === 0 && weekOpen.length === 0 && quiet ? (
+              <div className="card mb-3 px-4 py-3.5">
+                <p className="text-[13px] font-medium text-muted">
+                  {quiet.goal.title} · quiet {quiet.goal.stalledDays} days
+                </p>
+                {quiet.step ? (
+                  <div className="mt-1.5 flex items-center gap-3">
+                    <p className="min-w-0 flex-1 text-[17px] font-medium leading-snug text-pretty">
+                      {quiet.step.title}
+                    </p>
+                    <form action={planForDay.bind(null, quiet.step.id, today)}>
+                      <button
+                        type="submit"
+                        className="pressable min-h-11 shrink-0 rounded-full bg-calm px-4 text-sm font-semibold text-white"
+                      >
+                        Do it today
+                      </button>
+                    </form>
+                  </div>
+                ) : (
+                  <Link
+                    href={`/goal/${quiet.goal.id}`}
+                    className="pressable mt-1.5 flex min-h-11 items-center text-[17px] font-medium text-accent"
+                  >
+                    Write its next step
+                  </Link>
+                )}
+              </div>
+            ) : null}
             {isToday && carried.length > 0 ? (
               <div className="card mt-3 px-4 py-3.5">
                 <p className="text-sm font-medium text-pretty">

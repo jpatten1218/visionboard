@@ -33,6 +33,10 @@ export default async function DreamBoardPage() {
     getCategories(),
   ]);
   const full = focus.length >= FOCUS_CAP;
+  const waiting = [
+    ...dreams.map((goal) => ({ goal, shelved: false })),
+    ...shelved.map((goal) => ({ goal, shelved: true })),
+  ];
   const areaOf = (goal: GoalRow) =>
     categories.find((category) => category.id === goal.category_id) ?? null;
 
@@ -117,45 +121,30 @@ export default async function DreamBoardPage() {
         ) : null}
       </Section>
 
-      <Section title="To weigh" aside={dreams.length > 0 ? `${dreams.length}` : undefined}>
-        {dreams.length === 0 ? (
+      {/* One wall of dreams: the ones not yet weighed and the ones set
+          aside sit together, each tile saying which it is. */}
+      <Section title="Dreams" aside={waiting.length > 0 ? `${waiting.length}` : undefined}>
+        {waiting.length === 0 ? (
           <EmptyState
             title="Nothing waiting"
             body="Dream freely and unreasonably. Nothing here is a commitment until you move it into focus."
           />
         ) : (
           <ul className="grid grid-cols-2 gap-2.5">
-            {dreams.map((goal, index) => (
+            {waiting.map(({ goal, shelved: aside }, index) => (
               <Candidate
                 key={goal.id}
                 goal={goal}
                 area={areaOf(goal)}
                 focus={focus}
                 full={full}
-                wide={dreams.length % 2 === 1 && index === dreams.length - 1}
+                shelved={aside}
+                wide={waiting.length % 2 === 1 && index === waiting.length - 1}
               />
             ))}
           </ul>
         )}
       </Section>
-
-      {shelved.length > 0 ? (
-        <Section title="Set aside" aside={`${shelved.length}`}>
-          <ul className="grid grid-cols-2 gap-2.5">
-            {shelved.map((goal, index) => (
-              <Candidate
-                key={goal.id}
-                goal={goal}
-                area={areaOf(goal)}
-                focus={focus}
-                full={full}
-                shelved
-                wide={shelved.length % 2 === 1 && index === shelved.length - 1}
-              />
-            ))}
-          </ul>
-        </Section>
-      ) : null}
 
       <ParkedSection board={parked} />
 

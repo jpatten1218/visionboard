@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { describeMeasure, measureOf } from "./measure";
+import { describeMeasure, measureOf, stageCrossed, stagesOf } from "./measure";
 
 const none = {
   measure_label: null,
@@ -54,4 +54,35 @@ test("past the target the bar is full, and the number keeps counting", () => {
   assert.equal(measure.fraction, 1);
   assert.equal(measure.value, 12);
   assert.equal(measure.label, "done");
+});
+
+test("the way to a number is marked at four places", () => {
+  const stages = stagesOf({ value: 80, target: 150 });
+  assert.deepEqual(
+    stages.map((stage) => [stage.at, stage.reached]),
+    [
+      [38, true],
+      [75, true],
+      [113, false],
+      [150, false],
+    ],
+  );
+});
+
+test("a small target has only the stages that are different counts", () => {
+  assert.deepEqual(
+    stagesOf({ value: 0, target: 2 }).map((stage) => stage.at),
+    [1, 2],
+  );
+  assert.deepEqual(
+    stagesOf({ value: 0, target: 4 }).map((stage) => stage.at),
+    [1, 2, 3, 4],
+  );
+});
+
+test("arriving at a stage is noticed once, on the step that gets there", () => {
+  assert.equal(stageCrossed(74, 75, 150)?.label, "Halfway");
+  assert.equal(stageCrossed(75, 76, 150), null);
+  assert.equal(stageCrossed(149, 150, 150)?.label, "Done");
+  assert.equal(stageCrossed(5, 4, 150), null);
 });

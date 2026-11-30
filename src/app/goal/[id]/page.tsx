@@ -22,7 +22,6 @@ import { Sheet } from "@/components/sheet";
 import { StepList, type Step } from "@/components/step-list";
 import {
   addHabit,
-  bumpMeasure,
   createGoal,
   deleteGoalAndLeave,
   dropGoal,
@@ -36,6 +35,7 @@ import {
   updateGoal,
 } from "@/lib/actions";
 import { dueLabel, getTimezone, recentDays, todayIn } from "@/lib/dates";
+import { MeasureBump, MeasurePath } from "@/components/measure-path";
 import { isDueOn } from "@/lib/habits";
 import { measureOf, type Measure } from "@/lib/measure";
 import {
@@ -551,42 +551,13 @@ function MeasureCard({
           </span>
         </p>
         {live && measure.source === "manual" ? (
-          <div className="flex shrink-0 items-center gap-1.5">
-            <form action={bumpMeasure.bind(null, macro.id, -1)}>
-              <button
-                type="submit"
-                aria-label={`One fewer ${measure.label}`}
-                disabled={measure.value === 0}
-                className="pressable grid h-11 w-11 place-items-center rounded-full bg-surface-sunk text-lg font-semibold text-muted disabled:opacity-40"
-              >
-                −
-              </button>
-            </form>
-            <form action={bumpMeasure.bind(null, macro.id, 1)}>
-              <button
-                type="submit"
-                aria-label={`One more ${measure.label}`}
-                className="pressable grid h-11 min-w-16 place-items-center rounded-full bg-accent px-4 font-display text-base font-bold text-accent-fg"
-              >
-                +1
-              </button>
-            </form>
-          </div>
+          <MeasureBump goalId={macro.id} measure={measure} />
         ) : null}
       </div>
-      <div className="mt-3.5 h-2.5 overflow-hidden rounded-full bg-surface-sunk">
-        <span
-          className="block h-full rounded-full bg-good transition-[width] duration-700"
-          style={{ width: `${measure.fraction * 100}%` }}
-        />
-      </div>
-      <div className="mt-2.5 flex items-center justify-between gap-3">
+      <MeasurePath measure={measure} />
+      <div className="mt-1 flex items-center justify-between gap-3">
         <p className="text-[13px] text-muted text-pretty">
-          {measure.value >= measure.target
-            ? "Target reached."
-            : measure.source === "habits"
-              ? "Counts each day one of its habits is done."
-              : `${measure.target - measure.value} to go.`}
+          {measure.source === "habits" ? "Counts each day one of its habits is done." : ""}
         </p>
         {live ? (
           <Sheet
