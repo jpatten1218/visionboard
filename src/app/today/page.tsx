@@ -3,6 +3,8 @@ import { CategorySelect, Field, FloorCeilingFields, GoalCard } from "@/component
 import { DayNav } from "@/components/day-nav";
 import { HabitRow } from "@/components/habit-row";
 import { StravaStrip } from "@/components/strava-strip";
+import { AddWin } from "@/components/win-log";
+import { StreakHero, WinItem, WinsLink } from "@/components/win-stats";
 import { EmptyState, Screen } from "@/components/screen";
 import {
   completeGoalOn,
@@ -29,6 +31,8 @@ import {
   getStravaBoard,
   getStravaDay,
   getToday,
+  getWins,
+  summariseWins,
   type Labelled,
 } from "@/lib/queries";
 
@@ -59,13 +63,20 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     habits,
     strava,
     stravaDay,
+    wins,
   ] = await Promise.all([
     getToday(timeZone, on),
     getCategories(),
     getHabits(timeZone, false, on),
     getStravaBoard(),
     getStravaDay(on),
+    getWins(),
   ]);
+
+  // The streak is always read against the real today: standing on yesterday
+  // to fill it in must not make the counter report yesterday's streak.
+  const winStats = summariseWins(wins, actualToday, categories);
+  const winsOnDay = wins.filter((win) => win.on === today);
 
   // Goal habits sit under the floor: they serve something on the board, and
   // missing one does not mean the floor gave way.
@@ -319,6 +330,47 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
             Everything here is already stacked on Evidence{isToday ? "" : ", dated to that day"}.
             Add anything else that happened there.
           </p>
+        </Step>
+
+        {/* Last, on purpose. The first three steps are the day's work; this
+            one is the day's weather, and it is the better note to end on. */}
+        <Step
+          n={4}
+          title="Your winning streak"
+          note={
+            winsOnDay.length === 0
+              ? isToday
+                ? "Not goals, not tasks — good things that happened"
+                : "Nothing noticed that day"
+              : `${winsOnDay.length} ${winsOnDay.length === 1 ? "win" : "wins"} ${
+                  isToday ? "today" : "that day"
+                }`
+          }
+        >
+          <div className="rounded-2xl border border-border bg-surface px-4 py-4">
+            <StreakHero stats={winStats} compact />
+            <div className="mt-4">
+              <AddWin categories={categories} on={today} isToday={isToday} />
+            </div>
+          </div>
+
+          {winsOnDay.length > 0 ? (
+            <ul className="mt-2 space-y-1.5">
+              {winsOnDay.map((win) => (
+                <WinItem key={win.id} win={win} today={actualToday} />
+              ))}
+            </ul>
+          ) : null}
+
+          <div className="mt-1 px-1">
+            <WinsLink
+              label={
+                winStats.total === 0
+                  ? "What this is for"
+                  : `All ${winStats.total} wins and the numbers`
+              }
+            />
+          </div>
         </Step>
       </ol>
     </Screen>

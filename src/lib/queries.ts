@@ -3,6 +3,7 @@ import "server-only";
 import {
   daysBetween,
   localDateOf,
+  prevDay,
   recentDays,
   todayIn,
   weekEndOf,
@@ -29,6 +30,7 @@ import type {
   StravaActivityRow,
   StravaLinkRow,
   WeeklyReviewRow,
+  WinRow,
 } from "@/lib/database.types";
 
 export type GoalNode = GoalRow & {
@@ -1293,6 +1295,174 @@ export async function getQuoteOfDay(timeZone: string, on?: string): Promise<Dail
   if (!data) return null;
 
   return { ...(data as DailyQuoteRow), day: index + 1, cycleLength: count };
+}
+
+export type Win = {
+  id: string;
+  text: string;
+  /** The day it happened, `YYYY-MM-DD` in the user's zone. */
+  on: string;
+  categoryName: string | null;
+  categorySlot: number | null;
+};
+
+/**
+ * Day-streak marks. Permanent once earned: they are read off the best run
+ * ever, so a quiet fortnight cannot take one back.
+ */
+export const WIN_MILESTONES = [3, 7, 14, 30, 60, 100, 180, 365] as const;
+
+export type WinStats = {
+  total: number;
+  /**
+   * Consecutive days, counting back from today, with at least one win. A
+   * today that has nothing on it yet does NOT break the run — the day is not
+   * over, and a counter that reads zero every morning would be a lie that
+   * punishes you for waking up early.
+   */
+  streak: number;
+  /** Whether today is already on the board, so the hero can say which it is. */
+  loggedToday: boolean;
+  /** The longest run ever. Cannot go down, which is the point of it. */
+  best: number;
+  last30: number;
+  prior30: number;
+  /** Days carrying at least one win, over the last 30. */
+  activeLast30: number;
+  /** Wins per day for the trailing 84 days, oldest first. */
+  ribbon: { day: string; count: number }[];
+  /**
+   * Where the good came from over the last 90 days, biggest first. Every
+   * category is listed, including the ones sitting on nothing: a part of
+   * your life that produced no wins in three months is the single most
+   * useful thing on this chart, and leaving it out would hide it.
+   */
+  sources: { name: string; slot: number | null; count: number }[];
+  /** Newest first, for the list. */
+  recent: Win[];
+  /** One from further back, worth being handed again. */
+  resurfaced: Win | null;
+  /** Milestones passed, and the next one with the distance left to it. */
+  milestones: { reached: number[]; next: number | null; toGo: number };
+};
+
+export async function getWins(limit = 500): Promise<Win[]> {
+  const db = supabaseAdmin();
+  const [winsResult, categories] = await Promise.all([
+    db
+      .from("wins")
+      .select("*")
+      .order("happened_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    getCategories(),
+  ]);
+  fail("Loading the winning streak", winsResult.error);
+
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  return ((winsResult.data ?? []) as WinRow[]).map((row) => {
+    const category = row.category_id ? byId.get(row.category_id) : undefined;
+    return {
+      id: row.id,
+      text: row.text,
+      on: row.happened_on,
+      categoryName: category?.name ?? null,
+      categorySlot: category?.color_slot ?? null,
+    };
+  });
+}
+
+/** Just the wins on one day, for the day screen. */
+export async function getWinsOn(on: string): Promise<Win[]> {
+  const wins = await getWins();
+  return wins.filter((win) => win.on === on);
+}
+
+/** The longest run of consecutive days in a set of days. */
+function longestRun(days: string[]): number {
+  if (days.length === 0) return 0;
+  const sorted = [...days].sort();
+  let best = 1;
+  let run = 1;
+  for (let index = 1; index < sorted.length; index++) {
+    run = daysBetween(sorted[index - 1], sorted[index]) === 1 ? run + 1 : 1;
+    if (run > best) best = run;
+  }
+  return best;
+}
+
+/**
+ * What the winning streak looks like from the outside. Charlie Rocket's
+ * framing is that you are always on one and the work is noticing, so nothing
+ * here is allowed to render as a failure: the streak never reads zero while
+ * yesterday still counts, and when a run really has lapsed the page leads
+ * with the total instead, which is a number that cannot fall.
+ */
+export function summariseWins(
+  wins: Win[],
+  today: string,
+  categories: CategoryRow[] = [],
+): WinStats {
+  const onDays = new Set(wins.map((win) => win.on));
+
+  const loggedToday = onDays.has(today);
+  let streak = 0;
+  // Start at today when it is already on the board, otherwise at yesterday:
+  // an empty morning is not a broken streak.
+  let cursor = loggedToday ? today : prevDay(today);
+  while (onDays.has(cursor)) {
+    streak++;
+    cursor = prevDay(cursor);
+  }
+
+  const last30Days = new Set(recentDays(today, 30));
+  const prior30Days = new Set(recentDays(today, 60).slice(0, 30));
+  const last90Days = new Set(recentDays(today, 90));
+
+  const inLast30 = wins.filter((win) => last30Days.has(win.on));
+
+  const perDay = new Map<string, number>();
+  for (const win of wins) perDay.set(win.on, (perDay.get(win.on) ?? 0) + 1);
+
+  // Where the good has been coming from. Unsorted wins are kept rather than
+  // dropped — a quarter of the good life arriving uncategorised is itself
+  // worth seeing, and silently binning it would overstate the rest.
+  const bySource = new Map<string, { name: string; slot: number | null; count: number }>();
+  for (const category of categories) {
+    bySource.set(category.name, { name: category.name, slot: category.color_slot, count: 0 });
+  }
+  for (const win of wins) {
+    if (!last90Days.has(win.on)) continue;
+    const name = win.categoryName ?? "Unsorted";
+    const entry = bySource.get(name) ?? { name, slot: win.categorySlot, count: 0 };
+    entry.count++;
+    bySource.set(name, entry);
+  }
+  // An "Unsorted" bucket only when something actually landed in it.
+  if (bySource.get("Unsorted")?.count === 0) bySource.delete("Unsorted");
+
+  const best = Math.max(streak, longestRun([...onDays]));
+  const reached = WIN_MILESTONES.filter((mark) => mark <= best);
+  const next = WIN_MILESTONES.find((mark) => mark > streak) ?? null;
+
+  // Older than a fortnight, so the reminder is not just this week read twice.
+  const older = wins.filter((win) => daysBetween(win.on, today) > 14);
+
+  return {
+    total: wins.length,
+    streak,
+    loggedToday,
+    best,
+    last30: inLast30.length,
+    prior30: wins.filter((win) => prior30Days.has(win.on)).length,
+    activeLast30: new Set(inLast30.map((win) => win.on)).size,
+    ribbon: recentDays(today, 84).map((day) => ({ day, count: perDay.get(day) ?? 0 })),
+    sources: [...bySource.values()].sort((a, b) => b.count - a.count),
+    recent: wins.slice(0, 60),
+    // Deterministic per day rather than per render, so it holds still.
+    resurfaced: older.length === 0 ? null : older[Math.abs(hashOf(today)) % older.length],
+    milestones: { reached: [...reached], next, toGo: next === null ? 0 : next - streak },
+  };
 }
 
 export async function getJournal(): Promise<Map<string, string>> {

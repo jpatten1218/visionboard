@@ -526,6 +526,34 @@ export async function addEvidenceEntry(formData: FormData) {
   refresh();
 }
 
+/**
+ * A win. Not a goal and not a task — there is nothing to finish, so it goes
+ * straight down with the day it happened on and never comes back as work.
+ */
+export async function addWin(formData: FormData) {
+  const body = text(formData.get("text"));
+  if (!body) return;
+
+  const timeZone = await getTimezone();
+  const db = supabaseAdmin();
+  const { error } = await db.from("wins").insert({
+    text: body,
+    category_id: text(formData.get("category_id")),
+    // The day being filled in, when one was passed. Backfilling yesterday has
+    // to date the win to yesterday or the streak counts a day that was empty.
+    happened_on: text(formData.get("happened_on")) ?? todayIn(timeZone),
+  });
+  assertOk("Logging the win", error);
+  refresh();
+}
+
+export async function deleteWin(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("wins").delete().eq("id", id);
+  assertOk("Removing the win", error);
+  refresh();
+}
+
 export async function deleteEvidenceEntry(id: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("evidence_entries").delete().eq("id", id);

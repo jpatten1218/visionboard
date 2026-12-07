@@ -61,6 +61,13 @@ export function weekEndOf(isoDate: string): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** The day before `isoDate`. Walking a streak backwards, one day at a time. */
+export function prevDay(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - 1);
+  return date.toISOString().slice(0, 10);
+}
+
 /** The day after `isoDate`, so ranges can butt up without overlapping. */
 export function nextDay(isoDate: string): string {
   const date = new Date(`${isoDate}T00:00:00Z`);

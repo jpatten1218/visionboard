@@ -264,6 +264,17 @@ export type DailyQuoteRow = {
   created_at: string;
 };
 
+export type WinRow = {
+  id: string;
+  owner_id: string;
+  /** The win in the user's own words. No status: it already happened. */
+  text: string;
+  category_id: string | null;
+  /** The day it happened in the user's zone, so yesterday can be filled in. */
+  happened_on: string;
+  created_at: string;
+};
+
 type TableShape<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -287,6 +298,7 @@ export type Database = {
       journal_entries: TableShape<JournalEntryRow, "prompt_key">;
       reading_list: TableShape<ReadingListRow, "title">;
       daily_quotes: TableShape<DailyQuoteRow, "sort_order" | "text" | "theme">;
+      wins: TableShape<WinRow, "text" | "happened_on">;
       strava_accounts: TableShape<StravaAccountRow, "athlete_id" | "access_token" | "refresh_token" | "expires_at">;
       strava_links: TableShape<StravaLinkRow, "sport_type">;
       strava_activities: TableShape<StravaActivityRow, "id" | "sport_type" | "local_date">;
