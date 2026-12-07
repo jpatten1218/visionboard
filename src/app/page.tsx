@@ -15,9 +15,16 @@ export default async function QuotePage() {
 
   // The table should never be empty, but a blank screen on launch would be
   // the worst possible failure mode, so the workbook's own line stands in.
-  const text = quote?.text ?? PULL_QUOTES.direction;
-  const author = quote?.author ?? "Matt Vincent";
-  const source = quote?.source ?? "Functional Vision Board Workbook";
+  //
+  // All three fields fall back together, never one at a time. Most quotes
+  // carry no source — "widely attributed" is a real answer and so is nothing
+  // at all — and filling that gap per-field would print the workbook's name
+  // under a line Zig Ziglar wrote.
+  const shown = quote ?? {
+    text: PULL_QUOTES.direction,
+    author: "Matt Vincent",
+    source: "Functional Vision Board Workbook",
+  };
 
   return (
     <main className="flex-1 overflow-y-auto scroll-touch pad-safe-x">
@@ -40,11 +47,13 @@ export default async function QuotePage() {
           </span>
 
           <blockquote className="mt-1">
-            <p className={`font-serif ${quoteSize(text)}`}>{text}</p>
+            <p className={`font-serif ${quoteSize(shown.text)}`}>{shown.text}</p>
 
             <footer className="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <cite className="text-sm not-italic">&mdash; {author}</cite>
-              {source ? <span className="text-xs text-muted text-pretty">{source}</span> : null}
+              <cite className="text-sm not-italic">&mdash; {shown.author}</cite>
+              {shown.source ? (
+                <span className="text-xs text-muted text-pretty">{shown.source}</span>
+              ) : null}
             </footer>
           </blockquote>
 
