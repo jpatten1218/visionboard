@@ -7,11 +7,10 @@ import {
   StreakHero,
   StreakLadder,
   StreakRibbon,
-  StreakSources,
 } from "@/components/streak";
 import { formatDay, getTimezone, todayIn } from "@/lib/dates";
 import { summariseMoments, type Moment } from "@/lib/moments";
-import { getCategories, getMoments } from "@/lib/queries";
+import { getMoments } from "@/lib/queries";
 
 /** How many are listed. The counts above are never capped. */
 const LISTED = 60;
@@ -19,13 +18,13 @@ const LISTED = 60;
 /**
  * The winning streak, read back. Today is where moments are written; this is
  * where you come on the evening that says life is going badly, to be shown
- * the ninety days that disagree.
+ * the twelve weeks that disagree.
  */
 export default async function StreakPage() {
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
-  const [moments, areas] = await Promise.all([getMoments(), getCategories()]);
-  const stats = summariseMoments(moments, today, areas);
+  const moments = await getMoments();
+  const stats = summariseMoments(moments, today);
 
   // Bucketed by day, so the list reads as a diary rather than a feed.
   const byDay = new Map<string, Moment[]>();
@@ -78,10 +77,6 @@ export default async function StreakPage() {
 
           <Section title="The shape of it">
             <StreakRibbon stats={stats} today={today} />
-          </Section>
-
-          <Section title="Where the good comes from">
-            <StreakSources stats={stats} />
           </Section>
 
           <Section

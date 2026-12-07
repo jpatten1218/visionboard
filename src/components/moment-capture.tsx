@@ -4,23 +4,19 @@ import { useRef, useState, useTransition } from "react";
 
 import { INPUT_CLASS } from "@/components/fields";
 import { addMoment } from "@/lib/actions";
-import type { CategoryRow } from "@/lib/database.types";
 
 /**
- * The capture. Everything about it bends towards being fast: one line, no
- * title, no required area, and it clears itself and keeps the keyboard up so
- * three moments in a row are three sentences rather than three round trips.
- * A daily practice dies on friction long before it dies on motivation.
+ * The capture, and there is nothing else to it: a sentence and a button.
+ * No title, no area, no tags. Sorting the good into boxes is work, and
+ * anything that turns noticing into work is what ends the streak. It clears
+ * itself and keeps the keyboard up, so three in a row are three sentences
+ * rather than three round trips.
  */
 export function MomentCapture({
-  areas,
   on,
-  isToday,
 }: {
-  areas: CategoryRow[];
   /** The day being written to — today, or an earlier one being filled in. */
   on: string;
-  isToday: boolean;
 }) {
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -46,42 +42,31 @@ export function MomentCapture({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-2">
+    <form onSubmit={submit}>
       <input type="hidden" name="happened_on" value={on} />
-      <input
-        ref={field}
-        name="note"
-        required
-        autoComplete="off"
-        enterKeyHint="done"
-        placeholder={isToday ? "Something good that happened" : "Something good that day"}
-        className={INPUT_CLASS}
-        aria-label="A good thing that happened"
-      />
       <div className="flex gap-2">
-        <select
-          name="category_id"
-          defaultValue=""
-          aria-label="Where it came from"
-          className={`${INPUT_CLASS} min-w-0 flex-1 text-sm`}
-        >
-          <option value="">Where from?</option>
-          {areas.map((area) => (
-            <option key={area.id} value={area.id}>
-              {area.name}
-            </option>
-          ))}
-        </select>
+        <input
+          ref={field}
+          name="note"
+          required
+          autoComplete="off"
+          enterKeyHint="done"
+          // Short enough to read in full in the narrow field a one-row
+          // capture leaves; which day it lands on is already on the screen.
+          placeholder="What went right?"
+          className={`${INPUT_CLASS} min-w-0 flex-1`}
+          aria-label="A good thing that happened"
+        />
         <button
           type="submit"
           disabled={pending}
-          className="pressable min-h-12 shrink-0 rounded-2xl bg-accent px-6 text-sm font-semibold text-accent-fg disabled:opacity-60"
+          className="pressable min-h-12 shrink-0 rounded-2xl bg-accent px-5 text-sm font-semibold text-accent-fg disabled:opacity-60"
         >
           {pending ? "…" : "Add"}
         </button>
       </div>
       {failed ? (
-        <p className="px-1 text-xs text-danger">That didn&apos;t save. Try again.</p>
+        <p className="mt-2 px-1 text-xs text-danger">That didn&apos;t save. Try again.</p>
       ) : null}
     </form>
   );

@@ -12,19 +12,11 @@ function back(n: number): string {
 }
 
 let seq = 0;
-const at = (n: number, area?: [string, number]): Moment => ({
+const at = (n: number): Moment => ({
   id: `m${seq++}`,
   note: `something good ${n}`,
   on: back(n),
-  categoryName: area?.[0] ?? null,
-  categorySlot: area?.[1] ?? null,
 });
-
-const AREAS = [
-  { name: "Fatherhood/Family", color_slot: 1 },
-  { name: "Physical", color_slot: 2 },
-  { name: "Adventure", color_slot: 5 },
-];
 
 test("a run ending today counts today", () => {
   const stats = summariseMoments([0, 1, 2, 3, 4].map((n) => at(n)), TODAY);
@@ -67,35 +59,6 @@ test("marks are read off the best run, never the current one", () => {
   assert.equal(stats.ladder.toGo, 1);
 });
 
-test("sources list every area, including the ones on nothing", () => {
-  const stats = summariseMoments(
-    [
-      ...Array.from({ length: 5 }, (_, i) => at(i, ["Physical", 2])),
-      ...Array.from({ length: 9 }, (_, i) => at(i, ["Fatherhood/Family", 1])),
-      at(3),
-      // Outside the 90-day window, so it must not be counted.
-      at(200, ["Physical", 2]),
-    ],
-    TODAY,
-    AREAS,
-  );
-
-  assert.deepEqual(stats.sources, [
-    { name: "Fatherhood/Family", slot: 1, count: 9 },
-    { name: "Physical", slot: 2, count: 5 },
-    { name: "Unsorted", slot: null, count: 1 },
-    { name: "Adventure", slot: 5, count: 0 },
-  ]);
-});
-
-test("the unsorted row only appears when something is in it", () => {
-  const stats = summariseMoments([at(0, ["Physical", 2])], TODAY, AREAS);
-  assert.equal(
-    stats.sources.some((source) => source.name === "Unsorted"),
-    false,
-  );
-});
-
 test("the ribbon is twelve weeks ending today", () => {
   const stats = summariseMoments([at(0), at(0)], TODAY);
   assert.equal(stats.ribbon.length, 84);
@@ -104,15 +67,14 @@ test("the ribbon is twelve weeks ending today", () => {
 });
 
 test("nothing logged is safe and says so with zeroes", () => {
-  const stats = summariseMoments([], TODAY, AREAS);
+  const stats = summariseMoments([], TODAY);
   assert.equal(stats.streak, 0);
   assert.equal(stats.best, 0);
   assert.equal(stats.total, 0);
   assert.equal(stats.resurfaced, null);
-  assert.deepEqual(
-    stats.sources.map((source) => source.count),
-    [0, 0, 0],
-  );
+  assert.equal(stats.last30, 0);
+  assert.equal(stats.activeLast30, 0);
+  assert.deepEqual(stats.ladder.reached, []);
 });
 
 test("what resurfaces is older than a fortnight and holds still", () => {

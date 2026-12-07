@@ -1,6 +1,5 @@
 import { ConfirmButton } from "@/components/confirm-button";
 import { deleteMoment } from "@/lib/actions";
-import { categoryColor } from "@/lib/category-color";
 import { daysBetween, formatDay } from "@/lib/calendar";
 import { MOMENT_LADDER, type Moment, type MomentStats } from "@/lib/moments";
 
@@ -140,53 +139,6 @@ export function StreakRibbon({ stats, today }: { stats: MomentStats; today: stri
   );
 }
 
-/**
- * Where the good is coming from. Length carries the count and the area's own
- * colour carries identity — the same colour it wears everywhere else — and
- * every bar is named, so nothing is told by colour alone.
- */
-export function StreakSources({ stats }: { stats: MomentStats }) {
-  const total = stats.sources.reduce((sum, source) => sum + source.count, 0);
-  if (stats.sources.length < 2 || total === 0) return null;
-  const busiest = Math.max(...stats.sources.map((source) => source.count));
-
-  return (
-    <figure className="card p-4">
-      <ul className="space-y-2.5">
-        {stats.sources.map((source) => (
-          <li key={source.name} className="flex items-center gap-3">
-            {/* Wide enough for the longest life-area name at this size;
-                anything longer still truncates rather than wrapping the row
-                onto two lines. */}
-            <span className="w-[6.75rem] shrink-0 truncate text-2xs font-medium text-muted">
-              {source.name}
-            </span>
-            <span
-              aria-hidden
-              className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-sunk"
-            >
-              <span
-                className="block h-full rounded-full"
-                style={{
-                  width: source.count === 0 ? 0 : `${Math.max(4, (source.count / busiest) * 100)}%`,
-                  background: categoryColor(source.slot),
-                }}
-              />
-            </span>
-            <span className="w-6 shrink-0 text-right text-xs font-semibold tabular-nums">
-              {source.count}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <figcaption className="mt-3 text-xs text-muted text-pretty">
-        {total} in the last 90 days, by where it came from. An empty bar is not a bad score — it is
-        the part of your life asking for attention.
-      </figcaption>
-    </figure>
-  );
-}
-
 /** One moment on a list. Removable, because a typo should not cost a day. */
 export function MomentRow({
   moment,
@@ -198,20 +150,14 @@ export function MomentRow({
   showDay?: boolean;
 }) {
   const ago = daysBetween(moment.on, today);
-  const when = ago === 0 ? "Today" : ago === 1 ? "Yesterday" : `${ago} days ago`;
 
   return (
-    <li className="card relative flex items-center gap-3 overflow-hidden py-3 pl-4 pr-1">
-      <span
-        aria-hidden
-        className="absolute inset-y-0 left-0 w-1"
-        style={{ background: categoryColor(moment.categorySlot) }}
-      />
-      <span className="min-w-0 flex-1 pl-1">
+    <li className="card flex items-center gap-3 py-3 pl-4 pr-1">
+      <span className="min-w-0 flex-1">
         <span className="block text-sm leading-snug text-pretty">{moment.note}</span>
-        {showDay || moment.categoryName ? (
+        {showDay ? (
           <span className="mt-0.5 block text-2xs text-muted">
-            {[showDay ? when : null, moment.categoryName].filter(Boolean).join(" · ")}
+            {ago === 0 ? "Today" : ago === 1 ? "Yesterday" : `${ago} days ago`}
           </span>
         ) : null}
       </span>
@@ -239,7 +185,6 @@ export function ResurfacedMoment({ moment, today }: { moment: Moment; today: str
       <p className="mt-1.5 leading-snug text-pretty">{moment.note}</p>
       <p className="mt-1.5 text-2xs text-muted">
         {daysBetween(moment.on, today)} days ago
-        {moment.categoryName ? ` · ${moment.categoryName}` : ""}
       </p>
     </div>
   );

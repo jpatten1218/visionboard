@@ -1483,26 +1483,17 @@ export async function getFinishedGoals(timeZone: string): Promise<FinishedGoal[]
  */
 export async function getMoments(limit = 1000): Promise<Moment[]> {
   const db = supabaseAdmin();
-  const [result, categories] = await Promise.all([
-    db
-      .from("moments")
-      .select("*")
-      .order("happened_on", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(limit),
-    getCategories(),
-  ]);
-  fail("Loading the winning streak", result.error);
+  const { data, error } = await db
+    .from("moments")
+    .select("id, note, happened_on")
+    .order("happened_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  fail("Loading the winning streak", error);
 
-  const byId = new Map(categories.map((category) => [category.id, category]));
-  return ((result.data ?? []) as MomentRow[]).map((row) => {
-    const category = row.category_id ? byId.get(row.category_id) : undefined;
-    return {
-      id: row.id,
-      note: row.note,
-      on: row.happened_on,
-      categoryName: category?.name ?? null,
-      categorySlot: category?.color_slot ?? null,
-    };
-  });
+  return ((data ?? []) as Pick<MomentRow, "id" | "note" | "happened_on">[]).map((row) => ({
+    id: row.id,
+    note: row.note,
+    on: row.happened_on,
+  }));
 }

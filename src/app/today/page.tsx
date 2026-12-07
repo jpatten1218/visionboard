@@ -112,7 +112,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
 
   // The streak is always measured against the real today: standing on
   // yesterday to fill it in must not make the counter report yesterday's.
-  const streak = summariseMoments(moments, actualToday, categories);
+  const streak = summariseMoments(moments, actualToday);
   const momentsOnDay = moments.filter((moment) => moment.on === today);
 
   // Coming back after time away is the moment the app either helps or shames.
@@ -882,7 +882,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
         <div className="card p-4">
           <StreakHero stats={streak} compact />
           <div className="mt-4">
-            <MomentCapture areas={categories} on={today} isToday={isToday} />
+            <MomentCapture on={today} />
           </div>
           <p className="mt-2.5 px-1 text-2xs text-muted text-pretty">
             Not goals and not tasks. Good things that happened, including the ones you had no hand

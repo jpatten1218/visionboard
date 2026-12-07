@@ -1856,7 +1856,6 @@ export async function addMoment(formData: FormData) {
   const db = supabaseAdmin();
   const { error } = await db.from("moments").insert({
     note,
-    category_id: text(formData.get("category_id")),
     // The day being filled in, when one was passed. Backdating has to date
     // the moment to that day or the streak counts a day that was empty.
     happened_on: text(formData.get("happened_on")) ?? todayIn(timeZone),
