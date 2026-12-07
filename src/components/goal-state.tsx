@@ -1,4 +1,6 @@
-import { promoteToFocus, undropGoal } from "@/lib/actions";
+import Link from "next/link";
+
+import { undropGoal } from "@/lib/actions";
 import { formatDay, localDateOf } from "@/lib/dates";
 import type { GoalRow } from "@/lib/database.types";
 
@@ -9,16 +11,17 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
 
   if (goal.status === "done") {
     return (
-      <p className="mb-4 rounded-2xl border border-emerald-600/30 bg-emerald-600/5 px-4 py-3 text-sm text-pretty">
-        Finished{goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}.
-        It is on Evidence.
+      <p className="rounded-3xl bg-good-soft px-5 py-4 text-sm font-medium text-pretty">
+        <span className="text-good">Finished</span>
+        {goal.completed_at ? ` ${formatDay(localDateOf(goal.completed_at, timeZone))}` : ""}. It is
+        stacked on Wins.
       </p>
     );
   }
 
   if (dropped) {
     return (
-      <div className="mb-4 rounded-2xl border border-tier-atomic/40 bg-tier-atomic/5 px-4 py-3">
+      <div className="card px-5 py-4">
         <p className="text-sm text-pretty">
           <strong className="font-medium">Dropped</strong>{" "}
           {formatDay(localDateOf(goal.dropped_at!, timeZone))} — {goal.dropped_reason}
@@ -30,7 +33,10 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
           It is off the board and filed under Let go on the dream board.
         </p>
         <form action={undropGoal.bind(null, goal.id)} className="mt-2">
-          <button type="submit" className="min-h-9 text-xs text-muted underline">
+          <button
+            type="submit"
+            className="pressable min-h-11 rounded-full bg-surface-sunk px-4 text-sm font-medium"
+          >
             Pick it back up
           </button>
         </form>
@@ -40,16 +46,19 @@ export function StateBanner({ goal, timeZone }: { goal: GoalRow; timeZone: strin
 
   if (shelved) {
     return (
-      <div className="mb-4 rounded-2xl border border-border bg-surface-sunk px-4 py-3">
+      <div className="card px-5 py-4">
         <p className="text-sm text-pretty">
-          <strong className="font-medium">Shelved.</strong> Off the board, waiting its turn on the
-          dream board.
+          <strong className="font-medium">Set aside.</strong> Off the board, kept on the dream
+          board.
         </p>
-        <form action={promoteToFocus.bind(null, goal.id)} className="mt-2">
-          <button type="submit" className="min-h-9 text-xs text-accent underline">
-            Put it back in focus
-          </button>
-        </form>
+        {/* Back into focus goes through the dream board, like any goal:
+            that is where it is asked for its step, its why and its plan. */}
+        <Link
+          href="/dreams"
+          className="pressable mt-2 inline-flex min-h-11 items-center rounded-full bg-accent px-4 text-sm font-semibold text-accent-fg"
+        >
+          Bring it back from the dream board
+        </Link>
       </div>
     );
   }
@@ -74,7 +83,7 @@ export function ReasonTally({ dropped }: { dropped: GoalRow[] }) {
   const [topReason, topCount] = ranked[0];
 
   return (
-    <div className="rounded-2xl border border-border bg-surface px-4 py-3">
+    <div className="card px-4 py-3.5">
       <ul className="space-y-1.5">
         {ranked.map(([reason, count]) => (
           <li key={reason} className="flex items-baseline gap-3 text-sm">
@@ -86,7 +95,7 @@ export function ReasonTally({ dropped }: { dropped: GoalRow[] }) {
       {/* Said plainly rather than left for you to spot. A list of counts is
           data; the sentence is the thing worth reading. */}
       {topCount > 1 ? (
-        <p className="mt-2.5 border-t border-border pt-2.5 text-sm text-pretty">
+        <p className="mt-2.5 border-t border-hairline pt-2.5 text-sm text-pretty">
           {topCount} of {dropped.length} came down to{" "}
           <strong className="font-medium">{topReason.toLowerCase()}</strong>. Worth asking before
           the next one goes on the board.

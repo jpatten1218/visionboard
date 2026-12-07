@@ -43,8 +43,8 @@ export function StravaLinkSelect({
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wide text-muted">{label}</span>
-        <span className="shrink-0 text-[10px] text-muted">
+        <span className="text-2xs uppercase tracking-wide text-muted">{label}</span>
+        <span className="shrink-0 text-2xs text-muted">
           {pending ? "Saving…" : saved ? "Saved" : ""}
         </span>
       </div>
@@ -53,11 +53,11 @@ export function StravaLinkSelect({
           value={value}
           onChange={(event) => change(event.target.value)}
           aria-label={`What ${label} ticks`}
-          className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
+          className="min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
         >
           <option value="">Nothing</option>
           {goals.length > 0 ? (
-            <optgroup label="Non-negotiables">
+            <optgroup label="Floor">
               {goals.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}

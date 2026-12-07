@@ -28,7 +28,7 @@ export function StravaSettings({
     return (
       <EmptyState
         title="Strava isn't set up on this deployment"
-        body="It needs a Strava API application of its own — a client ID and secret in the environment. Ask Claude to walk you through it; it takes about two minutes."
+        body="Strava is not set up for this app yet, so workouts are ticked by hand for now."
       />
     );
   }
@@ -57,7 +57,7 @@ export function StravaSettings({
       {status ? <StatusNote status={status} /> : null}
 
       {connected ? (
-        <div className="rounded-2xl border border-border bg-surface px-4 py-3">
+        <div className="card px-4 py-3.5">
           <p className="text-sm text-pretty">
             Connected{board.athleteName ? ` as ${board.athleteName}` : ""} since{" "}
             {formatDay(localDateOf(board.connectedOn!, timeZone))}.
@@ -85,7 +85,7 @@ export function StravaSettings({
           </p>
           <ul className="space-y-2">
             {shown.map((sport) => (
-              <li key={sport} className="rounded-2xl border border-border bg-surface px-4 py-2.5">
+              <li key={sport} className="card px-4 py-2.5">
                 <Row sport={sport} board={board} goals={goalOptions} habits={habitOptions} />
               </li>
             ))}
@@ -97,7 +97,7 @@ export function StravaSettings({
               away rather than always on screen. */}
           {rest.length > 0 ? (
             <details className="group mt-2">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-2xl border border-dashed border-border px-4 text-sm text-muted marker:hidden">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-3xl border border-dashed border-border px-4 text-sm text-muted marker:hidden">
                 <svg
                   viewBox="0 0 24 24"
                   className="h-3 w-3 shrink-0 transition-transform group-open:rotate-90"
@@ -114,10 +114,7 @@ export function StravaSettings({
               </summary>
               <ul className="mt-2 space-y-2">
                 {rest.map((sport) => (
-                  <li
-                    key={sport}
-                    className="rounded-2xl border border-border bg-surface px-4 py-2.5"
-                  >
+                  <li key={sport} className="card px-4 py-2.5">
                     <Row sport={sport} board={board} goals={goalOptions} habits={habitOptions} />
                   </li>
                 ))}
@@ -150,7 +147,7 @@ function StatusNote({ status }: { status: string }) {
   return (
     <p
       className={`mb-3 rounded-2xl border px-4 py-3 text-sm text-pretty ${
-        good ? "border-emerald-600/30 bg-emerald-600/5" : "border-tier-atomic/40 bg-tier-atomic/5"
+        good ? "bg-good-soft" : "border-transparent bg-danger/10"
       }`}
     >
       {text}

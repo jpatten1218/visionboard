@@ -34,13 +34,13 @@ export function ProgramGoalSelect({
   return (
     <div>
       <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+        <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
           Which goal does it serve?
         </span>
         <select
           value={value}
           onChange={(event) => change(event.target.value)}
-          className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
+          className="min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
         >
           <option value="">Not attached to a goal</option>
           {goals.map((goal) => (
@@ -50,9 +50,7 @@ export function ProgramGoalSelect({
           ))}
         </select>
       </label>
-      <p className="h-4 text-[11px] text-muted">
-        {pending ? "Saving…" : saved ? "Saved" : ""}
-      </p>
+      <p className="h-4 text-2xs text-muted">{pending ? "Saving…" : saved ? "Saved" : ""}</p>
     </div>
   );
 }

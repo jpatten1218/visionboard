@@ -1,15 +1,11 @@
+import { ConfirmButton } from "@/components/confirm-button";
 import Link from "next/link";
 
 import { HeroFigure, TileRow } from "@/components/capacity";
 import { EmptyState, Screen } from "@/components/screen";
 import { deleteProgram, logProgramEngagement } from "@/lib/actions";
 import { daysBetween, formatDay, getTimezone, todayIn } from "@/lib/dates";
-import {
-  getMacroTitles,
-  getPrograms,
-  type ProgramGroup,
-  type ProgramView,
-} from "@/lib/queries";
+import { getMacroTitles, getPrograms, type ProgramGroup, type ProgramView } from "@/lib/queries";
 import {
   CADENCE_LABEL,
   IDLE_AFTER_DAYS,
@@ -20,6 +16,7 @@ import {
   formatMoneyShort,
 } from "@/lib/programs";
 import { ProgramForm } from "@/components/program-form";
+import { Sheet } from "@/components/sheet";
 import { ProgramGoalSelect } from "@/components/program-goal-select";
 
 export default async function ProgramsPage() {
@@ -35,13 +32,7 @@ export default async function ProgramsPage() {
     parkedInvested,
     idleInvested,
     activeCount,
-    idleCount,
-    monthlyCommitments,
   } = board;
-
-  const unlinked = programs.filter(
-    (program) => program.status === "active" && !program.goal_id,
-  ).length;
 
   const byStatus = new Map(groups.map((group) => [group.status, group]));
   const neverStarted = byStatus.get("not_started");
@@ -49,9 +40,9 @@ export default async function ProgramsPage() {
 
   return (
     <Screen
-      eyebrow="What you've bought"
       title="Programs"
-      quote="Buying it was the easy part. This tracks whether you showed up."
+      back={{ href: "/more", label: "More" }}
+      quote="What you have put money into, and where each one stands."
     >
       {programs.length > 0 ? (
         <section>
@@ -61,15 +52,13 @@ export default async function ProgramsPage() {
             label="invested"
             note={
               parkedInvested > 0
-                ? `${formatMoney(activeInvested)} of it in programs you are running. ${formatMoney(parkedInvested)} is parked.`
+                ? `${formatMoney(activeInvested)} of it in programs you are running. ${formatMoney(parkedInvested)} is in ones not running.`
                 : "All of it is in programs you are running."
             }
           />
 
-          {/* The top row is money by status — running, never opened, stopped.
-              The second is how the active ones are actually going. Keeping
-              them apart stops "$3.5k never started" reading as the same kind
-              of fact as "4 commitments a month". */}
+          {/* Money by status — running, never opened, stopped — and nothing
+              else: three figures are a picture, six were a spreadsheet. */}
           <div className="mt-4">
             <TileRow
               tiles={[
@@ -92,17 +81,8 @@ export default async function ProgramsPage() {
               ]}
             />
           </div>
-          <div className="mt-2">
-            <TileRow
-              tiles={[
-                { label: `Idle ${IDLE_AFTER_DAYS}+ days`, value: idleCount, alert: true },
-                { label: "Not tied to a goal", value: unlinked },
-                { label: "Commitments a month", value: Math.round(monthlyCommitments) },
-              ]}
-            />
-          </div>
           {idleInvested > 0 ? (
-            <p className="mt-3 rounded-2xl border border-border bg-surface-sunk px-4 py-3 text-sm text-pretty">
+            <p className="mt-3 card-sunk px-4 py-3 text-sm text-pretty">
               {formatMoney(idleInvested)} of what you are running has not been touched in{" "}
               {IDLE_AFTER_DAYS}+ days.
             </p>
@@ -111,14 +91,15 @@ export default async function ProgramsPage() {
       ) : null}
 
       <section className="mt-7">
-        <details className="rounded-2xl border border-dashed border-border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center px-4 text-sm text-muted marker:hidden">
-            + Add a program
-          </summary>
-          <div className="border-t border-border px-4 py-3">
+        <Sheet
+          title="Add a program"
+          triggerClassName="pressable flex min-h-13 w-full items-center justify-center rounded-3xl border border-dashed border-border text-sm font-medium text-muted"
+          trigger="+ Add a program"
+        >
+          <div className="pb-2">
             <ProgramForm goals={goals} />
           </div>
-        </details>
+        </Sheet>
       </section>
 
       {programs.length === 0 ? (
@@ -140,8 +121,7 @@ export default async function ProgramsPage() {
 
       {programs.length > 0 ? (
         <p className="mt-8 px-1 text-sm text-muted text-pretty">
-          Log a session every time you actually show up. A program with no sessions and no goal
-          attached isn&apos;t an investment — it&apos;s a receipt.
+          Log a session each time you show up, and point each program at the goal it is for.
         </p>
       ) : null}
     </Screen>
@@ -161,7 +141,7 @@ function StatusSection({
     <section>
       <h2 className="flex items-baseline justify-between gap-3 px-1">
         <span
-          className={`text-[11px] uppercase tracking-[0.16em] ${
+          className={`text-2xs uppercase tracking-[0.16em] ${
             group.status === "active" ? "text-foreground" : "text-muted"
           }`}
         >
@@ -195,13 +175,14 @@ function summarise(program: ProgramView, overrun: number | null): string {
   }
   if (program.status === "active") {
     return program.lastEngagedOn === null
-      ? "Never logged a session"
+      ? "No session logged yet"
       : `${program.idleDays}d since last session`;
   }
-  if (program.status === "not_started") return "Never opened";
-  return program.engagements === 0
-    ? "No sessions logged"
-    : `${program.engagements} ${program.engagements === 1 ? "session" : "sessions"} logged`;
+  if (program.status === "not_started") return "Not opened yet";
+  // Finished or stopped with nothing logged: the status says it; a count of
+  // zero adds nothing.
+  if (program.engagements === 0) return program.status === "completed" ? "Finished" : "Stopped";
+  return `${program.engagements} ${program.engagements === 1 ? "session" : "sessions"} logged`;
 }
 
 /** "Jan 3 – Jun 3", "Evergreen", or whichever half is known. */
@@ -237,31 +218,16 @@ function ProgramCard({
       : null;
 
   return (
-    <details
-      className={`group rounded-2xl border bg-surface ${
-        idle || overrun ? "border-tier-atomic/50" : "border-border"
-      }`}
-    >
+    <details className="card group">
       {/* Collapsed, the summary still carries the two things worth scanning:
           what it cost and how long since you showed up. */}
       <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3.5 marker:hidden">
-        <svg
-          viewBox="0 0 24 24"
-          className="mt-1 h-3.5 w-3.5 shrink-0 text-muted transition-transform group-open:rotate-90"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
-
         <span className="min-w-0 flex-1">
-          <span className="block leading-snug text-pretty">{program.name}</span>
+          <span className="block text-base font-medium leading-snug text-pretty">
+            {program.name}
+          </span>
           <span
-            className={`mt-0.5 block text-xs ${idle || overrun !== null ? "text-tier-atomic" : "text-muted"}`}
+            className={`mt-0.5 block text-xs ${idle || overrun !== null ? "font-medium text-foreground" : "text-muted"}`}
           >
             {program.provider ? `${program.provider} · ` : ""}
             {summarise(program, overrun)}
@@ -271,9 +237,22 @@ function ProgramCard({
         <span className="shrink-0 text-sm tabular-nums text-muted">
           {program.cost !== null ? formatMoney(program.cost) : costTierLabel(program.cost_tier)}
         </span>
+        {/* At the trailing edge, where every other row in the app puts it. */}
+        <svg
+          viewBox="0 0 24 24"
+          className="mt-1 h-4 w-4 shrink-0 text-muted/70 transition-transform group-open:rotate-90"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <path d="M9 5l7 7-7 7" />
+        </svg>
       </summary>
 
-      <div className="border-t border-border px-4 py-3">
+      <div className="border-t border-hairline px-4 py-3">
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
           <div className="flex gap-1.5">
             <dt className="sr-only">Commitment</dt>
@@ -284,15 +263,13 @@ function ProgramCard({
         </dl>
 
         {program.lastEngagedOn !== null ? (
-          <p className={`mt-2 text-xs ${idle ? "text-tier-atomic" : "text-muted"}`}>
+          <p className={`mt-2 text-xs ${idle ? "text-danger" : "text-muted"}`}>
             Last session {formatDay(program.lastEngagedOn)} · {program.engagements} total
           </p>
         ) : null}
 
         {!program.goalTitle ? (
-          <p className="mt-1.5 text-xs text-tier-atomic text-pretty">
-            Not attached to any goal — what is it for?
-          </p>
+          <p className="mt-1.5 text-xs text-muted text-pretty">Not pointed at a goal yet.</p>
         ) : null}
 
         <div className="mt-2.5">
@@ -303,7 +280,7 @@ function ProgramCard({
           <form action={logProgramEngagement.bind(null, program.id, today)} className="flex-1">
             <button
               type="submit"
-              className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
+              className="pressable min-h-12 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
             >
               I showed up today
             </button>
@@ -313,29 +290,32 @@ function ProgramCard({
               href={program.url}
               target="_blank"
               rel="noreferrer noopener"
-              className="flex min-h-11 items-center rounded-xl border border-border px-4 text-sm text-muted"
+              className="pressable flex min-h-12 items-center rounded-2xl bg-surface-sunk px-5 text-sm font-medium"
             >
               Open
             </Link>
           ) : null}
         </div>
 
-        <details className="mt-2">
-          <summary className="inline-flex min-h-9 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-            Edit
-          </summary>
-          <div className="mt-2 space-y-3">
-            <ProgramForm goals={goals} program={program} />
-            <form action={deleteProgram.bind(null, program.id)}>
-              <button
-                type="submit"
-                className="min-h-11 w-full rounded-xl border border-border text-sm text-muted"
-              >
-                Remove program
-              </button>
-            </form>
-          </div>
-        </details>
+        <div className="mt-2">
+          <Sheet
+            title={program.name}
+            triggerClassName="pressable min-h-11 text-sm font-medium text-accent"
+            trigger="Edit"
+          >
+            <div className="space-y-3 pb-2">
+              <ProgramForm goals={goals} program={program} />
+              <form action={deleteProgram.bind(null, program.id)}>
+                <ConfirmButton
+                  data-sheet-close
+                  className="pressable min-h-12 w-full rounded-2xl bg-surface-sunk text-sm font-medium text-danger"
+                >
+                  Remove program
+                </ConfirmButton>
+              </form>
+            </div>
+          </Sheet>
+        </div>
       </div>
     </details>
   );

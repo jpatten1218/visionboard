@@ -1,4 +1,4 @@
-import { DateField, Field } from "@/components/goal-card";
+import { DateField, Field } from "@/components/fields";
 import { addProgram, updateProgram } from "@/lib/actions";
 import type { ProgramCadence, ProgramRow, ProgramStatus } from "@/lib/database.types";
 import { CADENCE_LABEL, STATUS_LABEL } from "@/lib/programs";
@@ -7,7 +7,7 @@ const CADENCES = Object.keys(CADENCE_LABEL) as ProgramCadence[];
 const STATUSES = Object.keys(STATUS_LABEL) as ProgramStatus[];
 
 const SELECT_CLASS =
-  "min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent";
+  "min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent";
 
 /**
  * Cost is asked for twice on purpose: the exact figure when you have it, and
@@ -24,7 +24,13 @@ export function ProgramForm({
 
   return (
     <form action={action} className="space-y-2">
-      <Field name="name" label="Program" required defaultValue={program?.name} placeholder="Social Academy" />
+      <Field
+        name="name"
+        label="Program"
+        required
+        defaultValue={program?.name}
+        placeholder="Social Academy"
+      />
       <Field
         name="provider"
         label="Who runs it"
@@ -40,7 +46,7 @@ export function ProgramForm({
           placeholder="$1,200"
         />
         <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+          <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
             Or how much it stung
           </span>
           <select
@@ -59,10 +65,14 @@ export function ProgramForm({
       </div>
 
       <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+        <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
           What it asks of you
         </span>
-        <select name="cadence" defaultValue={program?.cadence ?? "self_paced"} className={SELECT_CLASS}>
+        <select
+          name="cadence"
+          defaultValue={program?.cadence ?? "self_paced"}
+          className={SELECT_CLASS}
+        >
           {CADENCES.map((cadence) => (
             <option key={cadence} value={cadence}>
               {CADENCE_LABEL[cadence]}
@@ -83,7 +93,7 @@ export function ProgramForm({
           select overwrite it. New programs still pick one up front. */}
       {program ? null : (
         <label className="block">
-          <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">
+          <span className="mb-1.5 block px-1 text-xs font-medium text-muted">
             Which goal does it serve?
           </span>
           <select name="goal_id" defaultValue="" className={SELECT_CLASS}>
@@ -117,7 +127,7 @@ export function ProgramForm({
       </label>
 
       <label className="block">
-        <span className="mb-1 block text-[11px] uppercase tracking-wide text-muted">Status</span>
+        <span className="mb-1.5 block px-1 text-xs font-medium text-muted">Status</span>
         <select name="status" defaultValue={program?.status ?? "active"} className={SELECT_CLASS}>
           {STATUSES.map((status) => (
             <option key={status} value={status}>
@@ -127,12 +137,18 @@ export function ProgramForm({
         </select>
       </label>
 
-      <Field name="url" label="Where to access it" defaultValue={program?.url ?? ""} placeholder="https://" />
+      <Field
+        name="url"
+        label="Where to access it"
+        defaultValue={program?.url ?? ""}
+        placeholder="https://"
+      />
       <Field name="notes" label="Notes" defaultValue={program?.notes ?? ""} />
 
       <button
         type="submit"
-        className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
+        data-sheet-close
+        className="pressable min-h-12 w-full rounded-2xl bg-accent text-sm font-semibold text-accent-fg"
       >
         {program ? "Save changes" : "Add program"}
       </button>

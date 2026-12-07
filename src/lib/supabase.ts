@@ -51,7 +51,7 @@ async function resilientFetch(input: RequestInfo | URL, init?: RequestInit) {
 }
 
 /**
- * The board has no login yet, so nothing reaches Supabase from the browser —
+ * The board has no login, so nothing reaches Supabase from the browser —
  * every read and write goes through a server action holding the service role
  * key, and RLS denies the anon role outright. See `docs/SECURITY.md`.
  */

@@ -6,8 +6,7 @@ import { PULL_QUOTES } from "@/lib/workbook";
 
 /**
  * The door. Opening the app lands here, on one thought, and nothing else
- * competes with it — the board, the day and the evidence are all a tap away
- * on the tab bar, so this screen needs no chrome of its own.
+ * competes with it. Today is one tap behind it.
  */
 export default async function QuotePage() {
   const timeZone = await getTimezone();
@@ -23,7 +22,7 @@ export default async function QuotePage() {
   return (
     <main className="flex-1 overflow-y-auto scroll-touch pad-safe-x">
       <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-6 pad-safe-top">
-        <header className="flex items-baseline justify-between gap-3 pt-6 text-[11px] uppercase tracking-[0.18em] text-muted">
+        <header className="flex items-baseline justify-between gap-3 pt-6 text-2xs uppercase tracking-[0.18em] text-muted">
           <span>{formatDay(today)}</span>
           {quote ? (
             <span className="shrink-0">
@@ -50,17 +49,17 @@ export default async function QuotePage() {
           </blockquote>
 
           {quote ? (
-            <p className="mt-7 text-[11px] uppercase tracking-[0.18em] text-muted">{quote.theme}</p>
+            <p className="mt-7 text-2xs uppercase tracking-[0.18em] text-muted">{quote.theme}</p>
           ) : null}
         </div>
 
-        {/* The tab bar can already reach every screen; this is here so the
-            door has a handle and the board stays the obvious next move. */}
+        {/* The one way on. The tab bar stays off this screen so nothing
+            competes with the thought or sits over the button. */}
         <Link
-          href="/board"
-          className="mb-6 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-border bg-surface text-sm"
+          href="/today"
+          className="pressable mb-[max(1.5rem,calc(env(safe-area-inset-bottom)+0.5rem))] flex min-h-13 items-center justify-center gap-2 rounded-3xl bg-accent text-base font-semibold text-accent-fg"
         >
-          Open the board
+          Open today
           <span aria-hidden>&rarr;</span>
         </Link>
       </div>

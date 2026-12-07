@@ -73,7 +73,7 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
     <div className="space-y-3">
       {CHECKS.map((check) => (
         <fieldset key={check.key}>
-          <legend className="mb-1.5 text-xs text-muted text-pretty">{check.question}</legend>
+          <legend className="mb-1.5 px-1 text-xs text-muted text-pretty">{check.question}</legend>
           <div className="flex gap-1.5">
             {check.options.map(([value, label]) => {
               const active = answers[check.key] === value;
@@ -83,8 +83,8 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
                   type="button"
                   aria-pressed={active}
                   onClick={() => choose(check.key, value)}
-                  className={`min-h-11 flex-1 rounded-xl border text-xs ${
-                    active ? "border-accent bg-accent text-accent-fg" : "border-border text-muted"
+                  className={`pressable min-h-11 flex-1 rounded-2xl text-sm font-medium ${
+                    active ? "bg-accent text-accent-fg" : "bg-surface-sunk text-muted"
                   }`}
                 >
                   {label}
@@ -94,41 +94,10 @@ export function GoalChecks({ goal }: { goal: GoalRow }) {
           </div>
         </fieldset>
       ))}
-      <p className="h-4 text-right text-[11px] text-muted">
+      <p className="h-4 text-right text-2xs text-muted">
         {pending ? "Saving…" : saved ? "Saved" : ""}
       </p>
     </div>
-  );
-}
-
-export function ChecksSummary({ goal }: { goal: GoalRow }) {
-  const answered = [goal.check_alignment, goal.check_energy, goal.check_impact].filter(Boolean);
-  if (answered.length === 0) return null;
-
-  const label: Record<CheckRating, string> = { high: "High", mixed: "Mixed", low: "Low" };
-  const tone: Record<CheckRating, string> = {
-    high: "text-emerald-600",
-    mixed: "text-muted",
-    low: "text-tier-atomic",
-  };
-
-  const rows: [string, CheckRating | null][] = [
-    ["Alignment", goal.check_alignment],
-    ["Energy", goal.check_energy],
-    ["Impact", goal.check_impact],
-  ];
-
-  return (
-    <dl className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-      {rows.map(([name, value]) =>
-        value ? (
-          <div key={name} className="flex gap-1.5">
-            <dt className="text-muted">{name}</dt>
-            <dd className={tone[value]}>{label[value]}</dd>
-          </div>
-        ) : null,
-      )}
-    </dl>
   );
 }
 
@@ -172,7 +141,7 @@ export function BlockedBySelect({
         value={value}
         onChange={(event) => change(event.target.value)}
         aria-label="This goal waits on"
-        className="min-h-11 w-full rounded-xl border border-border bg-surface-sunk px-3 outline-none focus:border-accent"
+        className="min-h-12 w-full rounded-2xl bg-surface-sunk px-4 outline-none focus:ring-2 focus:ring-accent"
       >
         <option value="">Nothing — this can run now</option>
         {options.map((option) => (
@@ -181,8 +150,16 @@ export function BlockedBySelect({
           </option>
         ))}
       </select>
-      <p className="h-4 text-[11px] text-muted">
-        {pending ? "Saving…" : error ? <span className="text-tier-atomic">{error}</span> : saved ? "Saved" : ""}
+      <p className="h-4 text-2xs text-muted">
+        {pending ? (
+          "Saving…"
+        ) : error ? (
+          <span className="text-danger">{error}</span>
+        ) : saved ? (
+          "Saved"
+        ) : (
+          ""
+        )}
       </p>
     </div>
   );

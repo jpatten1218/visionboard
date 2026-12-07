@@ -1,128 +1,351 @@
+import Image from "next/image";
 import Link from "next/link";
 
-import { EmptyState, Screen } from "@/components/screen";
+import { ConfirmButton } from "@/components/confirm-button";
 import {
-  MilestoneRail,
-  ResurfacedWin,
-  StreakHero,
-  WinItem,
-  WinRibbon,
-  WinSources,
-} from "@/components/win-stats";
-import { formatDay, getTimezone, todayIn } from "@/lib/dates";
-import { getCategories, getWins, summariseWins } from "@/lib/queries";
+  CategorySelect,
+  Field,
+  INPUT_CLASS,
+  LABEL_CLASS,
+  PRIMARY_BUTTON,
+} from "@/components/fields";
+import { MilestoneWatcher } from "@/components/milestone-watcher";
+import { PhotoView } from "@/components/photo-view";
+import { PhotoStrip } from "@/components/proof";
+import { ProofPhotoButton } from "@/components/proof-photo";
+import { Badges } from "@/components/badges";
+import { Heatmap, WinsHero } from "@/components/scoreboard";
+import { EmptyState, Screen, Section } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
+import { deleteEvidenceEntry, updateEvidenceEntry } from "@/lib/actions";
+import { areaIcon } from "@/lib/area-icon";
+import { categoryColor } from "@/lib/category-color";
+import { daysBetween, formatDay, getTimezone, todayIn } from "@/lib/dates";
+import type { CategoryRow } from "@/lib/database.types";
+import { getCategories, getEvidence, summariseEvidence, type EvidenceEntry } from "@/lib/queries";
+import { getScoreboard } from "@/lib/scoreboard";
 
-/**
- * The whole picture. Today is where wins are written; this is where they are
- * read back, and it exists for the days when life does not feel good and the
- * record says otherwise.
- */
-export default async function WinsPage() {
+/** How many recent wins are listed. The counts above are never capped. */
+const LISTED = 40;
+
+export default async function WinsPage({ searchParams }: PageProps<"/wins">) {
+  const params = await searchParams;
+  // Highlights are what you finished and what you wrote down. The daily
+  // ticks are counted above and drawn in the heatmap; listing eleven of them
+  // a day buries the things worth reading back.
+  const everything = params.show === "all";
+  const asked = Number(typeof params.n === "string" ? params.n : "");
+  const listed = Number.isFinite(asked) && asked > 0 ? Math.min(asked, 2000) : LISTED;
+
   const timeZone = await getTimezone();
   const today = todayIn(timeZone);
-  const [wins, categories] = await Promise.all([getWins(), getCategories()]);
-  const stats = summariseWins(wins, today, categories);
+  // Two reads of the record. Highlights are everything finished or written
+  // down, however far back. The recent list of every tick is capped — there
+  // are too many to carry, and the counts above already include them all.
+  const [entries, highlights, board, categories] = await Promise.all([
+    getEvidence(timeZone, 400),
+    getEvidence(timeZone, 0, { highlightsOnly: true }),
+    getScoreboard(timeZone),
+    getCategories(),
+  ]);
+  // Photos and the remembered win are drawn from the highlights, so an older
+  // one is never out of reach because of how many ticks came after it.
+  const stats = summariseEvidence(highlights, today);
 
-  // Grouped by day so the list reads as a diary rather than a feed.
-  const days = new Map<string, typeof stats.recent>();
-  for (const win of stats.recent) {
-    days.set(win.on, [...(days.get(win.on) ?? []), win]);
+  // Newest first, bucketed by the day they happened.
+  const byDay = new Map<string, EvidenceEntry[]>();
+  const pool = everything ? entries : highlights;
+  for (const entry of pool.slice(0, listed)) {
+    byDay.set(entry.on, [...(byDay.get(entry.on) ?? []), entry]);
   }
+  const listHref = (show: boolean, count: number) => {
+    const query = new URLSearchParams();
+    if (show) query.set("show", "all");
+    if (count !== LISTED) query.set("n", String(count));
+    const text = query.toString();
+    return text ? `/wins?${text}` : "/wins";
+  };
+
+  const earned = board.milestones.filter((milestone) => milestone.earned);
 
   return (
-    <Screen eyebrow="Winning streak" title="How good it actually is.">
-      <div className="rounded-2xl border border-border bg-surface px-5 py-5">
-        <StreakHero stats={stats} />
-      </div>
+    <Screen title="Wins">
+      {/* Four things and no more: what has been stacked, the shape of the
+          last four months, what has been earned, and the record itself. */}
+      <WinsHero
+        wins={board.wins}
+        level={board.level}
+        last30={board.last30}
+        prior30={board.prior30}
+        momentum={board.momentum}
+      />
+      <MilestoneWatcher
+        level={board.level.level}
+        earned={earned.map((milestone) => ({
+          key: milestone.key,
+          title: milestone.title,
+          detail: milestone.detail,
+        }))}
+      />
 
-      {stats.total === 0 ? (
-        <>
-          <div className="mt-5">
-            <EmptyState
-              title="Nothing written down yet"
-              body="Open Today and add one good thing. Not a goal and not a task — a moment worth keeping."
-            />
-          </div>
-          <p className="mt-5 px-1 text-sm text-muted text-pretty">
-            The idea, from Charlie Rocket: you are already on a winning streak, and the work is
-            noticing it. Write the wins down each day and you start seeing more of them, which is
-            most of the trick.
-          </p>
-          <Link
-            href="/today"
-            className="mt-5 flex min-h-12 items-center justify-center rounded-2xl border border-border bg-surface text-sm"
+      <Section title="Last 17 weeks">
+        <Heatmap heat={board.heat} />
+      </Section>
+
+      <Section title="Milestones" aside={`${earned.length} of ${board.milestones.length}`}>
+        <Badges milestones={board.milestones} />
+      </Section>
+
+      <Section title="The record">
+        <PhotoStrip entries={stats.withPhotos} />
+
+        {/* The long view: the same record, read as a year. */}
+        <Link
+          href="/wins/year"
+          className="card pressable mb-3 flex min-h-14 items-center gap-3.5 px-4 py-2.5"
+        >
+          <span
+            aria-hidden
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-sm font-bold text-white"
+            style={{ background: "linear-gradient(135deg, var(--cat-5), var(--cat-5-b))" }}
           >
-            Start it on Today
-          </Link>
-        </>
-      ) : (
-        <>
-          <Section title="The ladder">
-            <MilestoneRail stats={stats} />
-          </Section>
-
-          {stats.resurfaced ? (
-            <Section title="From the pile">
-              <ResurfacedWin win={stats.resurfaced} today={today} />
-            </Section>
-          ) : null}
-
-          <Section title="The shape of it">
-            <WinRibbon stats={stats} today={today} />
-          </Section>
-
-          {stats.sources.length >= 2 ? (
-            <Section title="Where the good comes from">
-              <WinSources stats={stats} />
-            </Section>
-          ) : null}
-
-          <Section
-            title="Every one of them"
-            note={`${stats.last30} in the last 30 days${
-              stats.prior30 > 0 ? `, ${stats.prior30} the month before` : ""
-            }`}
+            {today.slice(2, 4)}
+          </span>
+          <span className="min-w-0 flex-1 font-medium leading-tight">
+            The year so far, month by month
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4 shrink-0 text-muted"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
           >
-            <div className="space-y-5">
-              {[...days.entries()].map(([day, items]) => (
-                <div key={day}>
-                  <h3 className="mb-1.5 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-                    {day === today ? "Today" : formatDay(day)}
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {items.map((win) => (
-                      <WinItem key={win.id} win={win} today={today} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-            {stats.total > stats.recent.length ? (
-              <p className="mt-4 px-1 text-xs text-muted">
-                Showing the last {stats.recent.length} of {stats.total}.
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
+
+        {entries.length > 0 ? (
+          <nav
+            aria-label="What to list"
+            className="mb-3 flex gap-1 rounded-2xl bg-surface-sunk p-1"
+          >
+            {[
+              { label: "Highlights", on: !everything, href: listHref(false, LISTED) },
+              { label: "Everything", on: everything, href: listHref(true, LISTED) },
+            ].map((tab) => (
+              <Link
+                key={tab.label}
+                href={tab.href}
+                scroll={false}
+                aria-current={tab.on ? "true" : undefined}
+                className={`grid min-h-10 flex-1 place-items-center rounded-xl text-sm font-semibold ${
+                  tab.on ? "bg-surface-raised text-foreground shadow-card" : "text-muted"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+        {entries.length === 0 ? (
+          <EmptyState
+            title="Nothing stacked yet"
+            body="Tick something on Today, finish a step, or add a win with the plus. Every one lands here."
+          />
+        ) : (
+          <div className="space-y-4">
+            {[...byDay.entries()].map(([day, list]) => (
+              <div key={day}>
+                <h3 className="eyebrow mb-1.5 px-1">{relativeDay(day, today)}</h3>
+                <ul className="card divide-y divide-hairline overflow-hidden">
+                  {list.map((entry) => (
+                    <WinRow key={entry.id} entry={entry} categories={categories} today={today} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {pool.length > listed ? (
+              <Link
+                href={listHref(everything, listed + LISTED)}
+                scroll={false}
+                className="pressable flex min-h-12 items-center justify-center rounded-2xl bg-surface-sunk text-sm font-medium"
+              >
+                Show earlier
+              </Link>
+            ) : byDay.size === 0 ? (
+              <p className="px-1 text-sm text-muted text-pretty">
+                Nothing finished or written down yet. Everything you tick is under Everything.
               </p>
             ) : null}
-          </Section>
-        </>
-      )}
+          </div>
+        )}
+      </Section>
     </Screen>
   );
 }
 
-function Section({
-  title,
-  note,
-  children,
+function relativeDay(day: string, today: string): string {
+  const ago = daysBetween(day, today);
+  if (ago === 0) return "Today";
+  if (ago === 1) return "Yesterday";
+  return formatDay(day);
+}
+
+const KIND_LABEL: Record<EvidenceEntry["kind"], string> = {
+  finished: "Finished",
+  logged: "Floor",
+  habit: "Habit",
+  added: "Win",
+};
+
+function WinRow({
+  entry,
+  categories,
+  today,
 }: {
-  title: string;
-  note?: string;
-  children: React.ReactNode;
+  entry: EvidenceEntry;
+  categories: CategoryRow[];
+  today: string;
 }) {
+  const face = (
+    <>
+      {entry.imageUrl ? (
+        <Image
+          src={entry.imageUrl}
+          alt=""
+          width={96}
+          height={96}
+          sizes="48px"
+          className="h-12 w-12 shrink-0 rounded-2xl object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl"
+          style={{
+            background: `color-mix(in srgb, ${categoryColor(entry.categorySlot)} 18%, transparent)`,
+          }}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke={categoryColor(entry.categorySlot)}
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d={areaIcon(entry.categoryName)} />
+          </svg>
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-medium leading-snug text-pretty">{entry.title}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted">
+          {[KIND_LABEL[entry.kind], entry.categoryName, entry.note].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+    </>
+  );
+
+  // A ticked day is a fact with nothing to edit. A finished goal or a win
+  // written by hand can carry a photo, and the hand-written one can be
+  // corrected — so those open a sheet, and everything about them is in it.
+  if (!entry.photoTarget) {
+    return <li className="flex items-center gap-3 px-4 py-2.5">{face}</li>;
+  }
+
+  const entryId = entry.id.replace("added:", "");
+
   return (
-    <section className="mt-7">
-      <h2 className="mb-2.5 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">{title}</h2>
-      {note ? <p className="-mt-1.5 mb-2.5 px-1 text-xs text-muted text-pretty">{note}</p> : null}
-      {children}
-    </section>
+    <li>
+      <Sheet
+        title={entry.kind === "added" ? "Win" : "Finished"}
+        triggerLabel={`Open ${entry.title}`}
+        triggerClassName="pressable flex w-full items-center gap-3 px-4 py-2.5 text-left"
+        trigger={
+          <>
+            {face}
+            {entry.imageUrl ? null : (
+              <svg
+                viewBox="0 0 24 24"
+                className="h-[18px] w-[18px] shrink-0 text-muted/70"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <circle cx="12" cy="12.5" r="3.5" />
+              </svg>
+            )}
+          </>
+        }
+      >
+        <div className="space-y-4 pb-2">
+          {entry.imageUrl ? (
+            <PhotoView
+              src={entry.imageUrl}
+              title={entry.title}
+              width={900}
+              height={675}
+              sizes="(max-width: 42rem) 100vw, 42rem"
+              className="aspect-[4/3] w-full rounded-3xl"
+            />
+          ) : null}
+          <ProofPhotoButton
+            target={entry.photoTarget.target}
+            id={entry.photoTarget.id}
+            hasPhoto={entry.imageUrl !== null}
+            label="Add the photo"
+          />
+
+          {entry.kind === "added" ? (
+            <>
+              <form action={updateEvidenceEntry.bind(null, entryId)} className="space-y-3">
+                <Field name="title" label="What you did" defaultValue={entry.title} required />
+                <Field name="note" label="Note" defaultValue={entry.note ?? ""} />
+                <div className="grid grid-cols-2 gap-2">
+                  <CategorySelect categories={categories} defaultValue={entry.categoryId ?? ""} />
+                  <label className="block">
+                    <span className={LABEL_CLASS}>When</span>
+                    <input
+                      type="date"
+                      name="happened_on"
+                      defaultValue={entry.on}
+                      max={today}
+                      className={INPUT_CLASS}
+                    />
+                  </label>
+                </div>
+                <button type="submit" data-sheet-close className={PRIMARY_BUTTON}>
+                  Save
+                </button>
+              </form>
+              <form action={deleteEvidenceEntry.bind(null, entryId)} className="text-center">
+                <ConfirmButton
+                  data-sheet-close
+                  className="pressable min-h-11 px-3 text-sm font-medium text-muted"
+                >
+                  Remove this win
+                </ConfirmButton>
+              </form>
+            </>
+          ) : (
+            <p className="text-sm text-muted text-pretty">
+              <span className="font-medium text-foreground">{entry.title}</span> —{" "}
+              {formatDay(entry.on)}
+              {entry.categoryName ? ` · ${entry.categoryName}` : ""}.
+            </p>
+          )}
+        </div>
+      </Sheet>
+    </li>
   );
 }

@@ -1,46 +1,57 @@
-import { AddGoalForm } from "@/components/add-goal-form";
-import { CategorySelect, Field, FloorCeilingFields, GoalCard } from "@/components/goal-card";
-import { DayNav } from "@/components/day-nav";
-import { HabitRow } from "@/components/habit-row";
+import Link from "next/link";
+
+import { ConfirmButton } from "@/components/confirm-button";
+import { DayPanel, type DailyItem } from "@/components/day-panel";
+import { GoalCover } from "@/components/goal-cover";
+import { MilestoneWatcher } from "@/components/milestone-watcher";
+import { PhotoView } from "@/components/photo-view";
+import { GiveMoments } from "@/components/give-moments";
+import { RightSize } from "@/components/right-size";
+import { Screen, Section } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
+import { StartHere, setupDone, type Setup } from "@/components/start-here";
 import { StravaStrip } from "@/components/strava-strip";
-import { AddWin } from "@/components/win-log";
-import { StreakHero, WinItem, WinsLink } from "@/components/win-stats";
-import { EmptyState, Screen } from "@/components/screen";
+import { RunChip, WeekStrip } from "@/components/week-strip";
 import {
+  addEvidenceEntry,
   completeGoalOn,
-  deleteGoal,
+  createGoal,
+  deleteEvidenceEntry,
+  endPause,
   planForDay,
-  toggleHabitDay,
   unplanGoal,
-  updateGoal,
 } from "@/lib/actions";
 import { categoryColor } from "@/lib/category-color";
-import type { CategoryRow } from "@/lib/database.types";
 import {
   BACKFILL_DAYS,
-  countdown,
+  dueLabel,
   formatDay,
   getTimezone,
   nextDay,
   recentDays,
   todayIn,
+  weekStartOf,
 } from "@/lib/dates";
+import { SLOT_LABEL } from "@/lib/habits";
+import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
+import { SEASON_KEY, SEASON_WEEKS, parseSeason, seasonStanding } from "@/lib/season";
+import { CUED_KEY, NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
 import {
   getCategories,
   getHabits,
+  getJournal,
+  getPyramid,
   getStravaBoard,
   getStravaDay,
   getToday,
-  getWins,
-  summariseWins,
-  type Labelled,
+  getWinsOn,
 } from "@/lib/queries";
 
-/**
- * Three or four things is a day's work. More than that is a wish list, and
- * the number is here to make over-committing visible rather than to block it.
- */
-const COMMITMENT_GUIDE = 3;
+/** The local hour from which Today offers to close the day. */
+const CLOSE_FROM_HOUR = 17;
+
+/** Three is a day's work. More than that is a wish list. */
+const BIG = 3;
 
 /** The day the screen is showing, kept inside the window you can fill in. */
 function dayOnScreen(requested: string | undefined, actualToday: string): string {
@@ -50,6 +61,18 @@ function dayOnScreen(requested: string | undefined, actualToday: string): string
   return recentDays(actualToday, BACKFILL_DAYS).includes(requested) ? requested : actualToday;
 }
 
+const weekday = (isoDate: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(
+    new Date(`${isoDate}T12:00:00Z`),
+  );
+
+const monthDay = (isoDate: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC",
+    month: "long",
+    day: "numeric",
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+
 export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const params = await searchParams;
   const timeZone = await getTimezone();
@@ -58,467 +81,882 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const isToday = on === actualToday;
 
   const [
-    { today, atomic, oneOffs, committed, carried, candidates, movedToday },
-    categories,
+    { today, atomic, oneOffs, committed, closed, carried, picker, weekOpen, weekPlan, tomorrow },
     habits,
+    momentum,
+    week,
+    journal,
+    focus,
+    categories,
+    wins,
     strava,
     stravaDay,
-    wins,
   ] = await Promise.all([
     getToday(timeZone, on),
-    getCategories(),
     getHabits(timeZone, false, on),
+    getMomentum(timeZone),
+    getWeekReview(timeZone),
+    getJournal(),
+    getPyramid(timeZone),
+    getCategories(),
+    getWinsOn(on),
     getStravaBoard(),
     getStravaDay(on),
-    getWins(),
   ]);
 
-  // The streak is always read against the real today: standing on yesterday
-  // to fill it in must not make the counter report yesterday's streak.
-  const winStats = summariseWins(wins, actualToday, categories);
-  const winsOnDay = wins.filter((win) => win.on === today);
+  // Coming back after time away is the moment the app either helps or shames.
+  const paused = isToday && momentum.pause !== null;
+  const returning = isToday && !paused && !momentum.doneToday && momentum.awayDays >= 3;
+  // Yesterday was missed entirely. Hand over one thing that is already true
+  // before asking for anything new.
+  const missedADay = isToday && !paused && !momentum.doneToday && momentum.awayDays >= 2;
+  const [memory, board] = await Promise.all([
+    missedADay ? getMemory(timeZone) : null,
+    getScoreboard(timeZone),
+  ]);
+  // "Never miss twice" only means something while there is a rhythm to
+  // protect. After a long gap every row would carry it, which is noise.
+  const nudging = isToday && !returning && !paused && !momentum.restedYesterday;
+  // Said once, on the first open row it applies to. Six rows each saying
+  // "skipped yesterday" is a list of failures; one is a way back in.
+  const firstSkipped = nudging
+    ? (atomic.find((goal) => goal.missedYesterday && !goal.doneToday)?.id ??
+      habits.find((habit) => habit.dueToday && habit.missedYesterday && !habit.doneToday)?.id ??
+      null)
+    : null;
+  const secondAsk = (id: string, floor: string | null) =>
+    id !== firstSkipped
+      ? null
+      : floor
+        ? `Skipped yesterday — the small version counts: ${floor}`
+        : "Skipped yesterday — the small version counts";
 
-  // Goal habits sit under the floor: they serve something on the board, and
-  // missing one does not mean the floor gave way.
-  const dueHabits = habits.filter((habit) => habit.dueToday);
-  const habitsDone = dueHabits.filter((habit) => habit.doneToday).length;
+  // One list, three kinds. The floor leads because it is what the day is
+  // judged by; habits follow; anything logged just for today trails.
+  const items: DailyItem[] = [
+    ...atomic.map(
+      (goal): DailyItem => ({
+        key: `floor:${goal.id}`,
+        kind: "floor",
+        id: goal.id,
+        title: goal.title,
+        note: goal.cue ?? (goal.floor ? `Bad day: ${goal.floor}` : null),
+        nudge: secondAsk(goal.id, goal.floor),
+        ceiling: goal.ceiling,
+        hitCeiling: goal.ceilingToday,
+        count: goal.doneToday ? 1 : 0,
+        target: 1,
+        trail: isToday ? goal.record.last7.slice(0, 6).map((entry) => entry.met) : undefined,
+        href: `/non-negotiable/${goal.id}`,
+      }),
+    ),
+    ...habits
+      .filter((habit) => habit.dueToday)
+      // What the day asks for leads; offers follow. A sort that is stable,
+      // so the order set in Daily setup holds within each.
+      .sort((a, b) => Number(a.standing?.needed === false) - Number(b.standing?.needed === false))
+      .map(
+        (habit): DailyItem => ({
+          key: `habit:${habit.id}`,
+          kind: "habit",
+          id: habit.id,
+          title: habit.name,
+          note:
+            [
+              habit.cue ?? (habit.goalTitle ? `For ${habit.goalTitle}` : null),
+              habit.slot !== "anytime" ? SLOT_LABEL[habit.slot] : null,
+              habit.target_per_day > 1 ? `${habit.target_per_day} a day` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ") || null,
+          nudge:
+            habit.standing?.needed && isToday
+              ? habit.standing.reachable
+                ? `Today keeps the week at ${habit.standing.target}`
+                : // Too late for the full number; one today is still one more.
+                  "One today still counts for the week"
+              : secondAsk(habit.id, null),
+          count: habit.todayCount,
+          target: habit.target_per_day,
+          ...(habit.standing
+            ? {
+                week: {
+                  before: habit.standing.done - (habit.standing.doneToday ? 1 : 0),
+                  target: habit.standing.target,
+                },
+                optional: !habit.standing.needed,
+              }
+            : isToday
+              ? { trail: habit.record.last7.slice(0, 6).map((entry) => entry.met) }
+              : {}),
+          href: `/habits/${habit.id}`,
+        }),
+      ),
+    ...oneOffs.map(
+      (goal): DailyItem => ({
+        key: `extra:${goal.id}`,
+        kind: "extra",
+        id: goal.id,
+        title: goal.title,
+        note: goal.categoryName,
+        count: goal.doneToday ? 1 : 0,
+        target: 1,
+        href: `/non-negotiable/${goal.id}`,
+      }),
+    ),
+  ];
 
-  const floorDone = atomic.filter((goal) => goal.doneToday).length;
+  const season = parseSeason(journal.get(SEASON_KEY));
+  const seasonNow = season ? seasonStanding(season, today) : null;
 
-  const earliest = recentDays(actualToday, BACKFILL_DAYS)[0];
-  const previous = recentDays(today, 2)[0];
+  // Habits that ask every single day, until the question has been answered.
+  const oversized = journal.get(RIGHT_SIZED_KEY)
+    ? []
+    : habits.filter((habit) => habit.repeat_kind === "daily" && habit.weekly_target === null);
+
+  const chosen = committed.length + closed.length;
+  // From late afternoon, the day is asked for its best part before it ends.
+  // What is remembered of a day is its peak and its end; this makes the end
+  // a win, written by the person it happened to.
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(
+      new Date(),
+    ),
+  );
+  const closing = isToday && hour >= CLOSE_FROM_HOUR;
+
+  // What a working board needs, each ticked by the thing itself existing.
+  const setup: Setup = {
+    northStar: Boolean(journal.get(NORTH_STAR_KEY)),
+    firstWin: momentum.daysBanked > 0,
+    goalInFocus: focus.length > 0,
+    firstStep: focus.some((goal) => goal.children.length > 0),
+    floor: atomic.length > 0,
+  };
+
+  // Daily items with no "when", until the question has been asked once.
+  const uncued = journal.get(CUED_KEY)
+    ? []
+    : [
+        ...atomic
+          .filter((goal) => !goal.cue || !goal.floor)
+          .map((goal) => ({
+            kind: "floor" as const,
+            id: goal.id,
+            title: goal.title,
+            needsCue: !goal.cue,
+            needsSmall: !goal.floor,
+          })),
+        ...habits
+          .filter((habit) => !habit.cue)
+          .map((habit) => ({
+            kind: "habit" as const,
+            id: habit.id,
+            title: habit.name,
+            needsCue: true,
+            needsSmall: false,
+          })),
+      ];
+
+  // The goal in focus that has gone longest without anything finished under
+  // it, and its next open step.
+  const quietGoal = [...focus]
+    .filter((goal) => goal.stalledDays)
+    .sort((a, b) => (b.stalledDays ?? 0) - (a.stalledDays ?? 0))[0];
+  const quiet = quietGoal
+    ? {
+        goal: quietGoal,
+        step: picker.find((entry) => entry.id === quietGoal.id)?.steps[0] ?? null,
+      }
+    : null;
+
+  // What tomorrow could start with: a commitment still open, the quiet
+  // goal's next step, or failing those the first step on offer.
+  const forTomorrow =
+    weekOpen[0] ?? quiet?.step ?? picker.flatMap((entry) => entry.steps)[0] ?? null;
+
+  // Which goal each step belongs to, so a row can say what it is for.
+  const goalOf = new Map(
+    focus.flatMap((goal) => {
+      const steps = goal.children.flatMap((step) => [step, ...step.children]);
+      // Open steps under the goal: what is left once one more is done.
+      const open = goal.children.filter((step) => step.status === "active").length;
+      return steps.map((step) => [step.id, { title: goal.title, open }] as const);
+    }),
+  );
+
+  const showLog = closing || !isToday || wins.length > 0;
+
+  // One notice at most above the scoreboard, and the most useful one. A
+  // stack of cards is a second list to get through before the first.
+  const notice: "setup" | "paused" | "back" | "rightsize" | "review" | "moments" | null = !isToday
+    ? null
+    : !setupDone(setup)
+      ? "setup"
+      : paused
+        ? "paused"
+        : returning || memory
+          ? "back"
+          : week.due
+            ? "review"
+            : oversized.length > 3
+              ? "rightsize"
+              : uncued.length >= 3
+                ? "moments"
+                : null;
 
   return (
-    <Screen eyebrow={formatDay(today)} title={isToday ? "Run the day." : "Fill in the day."}>
-      <DayNav
-        on={today}
-        previous={previous >= earliest ? previous : null}
-        following={isToday ? null : nextDay(today)}
-        isToday={isToday}
-      />
+    <Screen
+      // The date, and where the day sits in the season when one is running.
+      eyebrow={
+        seasonNow && !seasonNow.over
+          ? `${monthDay(today)} · Week ${seasonNow.week} of ${SEASON_WEEKS}`
+          : monthDay(today)
+      }
+      title={isToday ? weekday(today) : formatDay(today)}
+      // The identity statement, read every morning rather than visited.
+      quote={journal.get(NORTH_STAR_KEY) || undefined}
+      action={
+        <RunChip
+          run={momentum.run}
+          doneToday={momentum.doneToday}
+          reservesLeft={momentum.reservesLeft}
+        />
+      }
+    >
+      <WeekStrip strip={momentum.strip} on={today} today={actualToday} />
 
-      <ol className="space-y-9">
-        <Step
-          n={1}
-          title="Your floor"
-          note={
-            atomic.length === 0
-              ? undefined
-              : `${floorDone} of ${atomic.length} done — this is what saves the bad days`
-          }
+      {notice === "setup" ? (
+        <StartHere
+          setup={setup}
+          categories={categories}
+          focus={focus.map((goal) => ({ id: goal.id, title: goal.title }))}
+          today={actualToday}
+        />
+      ) : null}
+
+      {/* An unmistakable marker that ticking things here does not touch
+          today. Without it a checked box is ambiguous at a glance. */}
+      {isToday ? null : (
+        <div className="mb-4 flex items-center gap-3 rounded-3xl bg-accent-soft px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm font-medium text-pretty">
+            Filling in {formatDay(today)}. Ticks land on this day.
+          </p>
+          <Link href="/today" className="pressable shrink-0 text-sm font-semibold text-accent">
+            Back to today
+          </Link>
+        </div>
+      )}
+
+      {/* Asked once, while the list is asking for more than a day holds: it
+          is the thing most likely to make someone stop opening the app, so
+          it comes before the weekly review. */}
+      {notice === "rightsize" ? (
+        <RightSize habits={oversized.map((habit) => ({ id: habit.id, name: habit.name }))} />
+      ) : notice === "review" ? (
+        <Link
+          href="/review"
+          className="card pressable mb-3 flex min-h-12 items-center gap-3 rounded-full px-4 py-2"
         >
-          {atomic.length === 0 ? (
-            <EmptyState
-              title="No non-negotiables yet"
-              body="Two minutes or less, every day. Add them on Compass."
-            />
-          ) : (
-            <ul className="space-y-2">
-              {atomic.map((goal) => (
-                <FloorRow key={goal.id} goal={goal} today={today} categories={categories} />
-              ))}
-            </ul>
-          )}
+          <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-calm" />
+          <span className="min-w-0 flex-1 truncate text-sm">
+            <span className="font-semibold">Close out the week</span>
+            <span className="text-muted"> · five minutes</span>
+          </span>
+          <svg
+            viewBox="0 0 24 24"
+            className="h-4 w-4 shrink-0 text-muted"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+          >
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </Link>
+      ) : null}
 
-          {/* Goal habits: built and measured, not sworn to, so they are
-              counted separately from the floor rather than folded into it. */}
-          {dueHabits.length > 0 ? (
-            <div className="mt-6">
-              <h3 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-tier-micro">
-                Goal habits — {habitsDone} of {dueHabits.length}
-              </h3>
-              <ul className="space-y-2">
-                {dueHabits.map((habit) => (
-                  <li key={habit.id}>
-                    <HabitRow habit={habit} today={today} />
-                  </li>
-                ))}
-              </ul>
+      {notice === "moments" ? <GiveMoments items={uncued} /> : null}
+
+      {notice === "paused" && momentum.pause ? (
+        <div className="card mb-4 flex items-center gap-3.5 px-4 py-3.5">
+          <span
+            aria-hidden
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white"
+            style={{ background: "linear-gradient(135deg, var(--cat-1), var(--cat-1-b))" }}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.5" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1.5" />
+            </svg>
+          </span>
+          <p className="min-w-0 flex-1 text-sm leading-snug text-pretty">
+            <strong className="font-semibold">Paused until {formatDay(momentum.pause.to)}.</strong>{" "}
+            <span className="text-muted">The run is waiting. Anything you tick still counts.</span>
+          </p>
+          <form action={endPause}>
+            <button
+              type="submit"
+              className="pressable min-h-9 shrink-0 rounded-full bg-surface-sunk px-3.5 text-xs font-semibold"
+            >
+              Resume
+            </button>
+          </form>
+        </div>
+      ) : null}
+
+      {/* Coming back, or the morning after a miss: what is already true comes
+          before anything is asked. One card, so the floor stays in reach. */}
+      {notice === "back" ? (
+        <div className="card animate-rise mb-4 overflow-hidden">
+          {returning ? (
+            <div className="px-5 pb-3.5 pt-4">
+              <p className="font-display text-lg font-semibold">Welcome back.</p>
+              <p className="mt-1 text-sm text-muted text-pretty">
+                {momentum.daysBanked} days banked, none of them gone
+                {momentum.bestRun > 1 ? `; best run ${momentum.bestRun}` : ""}. Skip the catch-up —
+                one tick starts the next run.
+              </p>
             </div>
           ) : null}
-
-          {strava.connectedOn ? (
-            <StravaStrip
-              activities={stravaDay}
-              linked={new Set(strava.links.keys())}
-              day={today}
-              isToday={isToday}
-            />
+          {memory ? (
+            <div
+              className={`flex items-center gap-3.5 p-3 ${returning ? "border-t border-hairline" : ""}`}
+            >
+              {memory.imageUrl ? (
+                <PhotoView
+                  src={memory.imageUrl}
+                  title={memory.title}
+                  width={144}
+                  height={144}
+                  sizes="72px"
+                  className="h-[4.5rem] w-[4.5rem] shrink-0 rounded-2xl"
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-2xl bg-gold/15 text-gold"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-7 w-7"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M8 4h8v5a4 4 0 01-8 0zM8 6H5a3 3 0 003 4M16 6h3a3 3 0 01-3 4M12 13v4M8.500 20h7" />
+                  </svg>
+                </span>
+              )}
+              <div className="min-w-0 flex-1 pr-2">
+                <p className="eyebrow !text-gold">You did this</p>
+                <p className="mt-0.5 font-display text-base font-semibold leading-snug text-pretty">
+                  {memory.title}
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {memory.daysAgo} days ago. Same person, today.
+                </p>
+              </div>
+            </div>
           ) : null}
+        </div>
+      ) : null}
 
-          {/* One-offs. Written here and nowhere else: they stack on Evidence
-              and are gone tomorrow, so they never accumulate on the floor or
-              turn up in Compass asking to be maintained. */}
-          <div className="mt-6">
-            <h3 className="mb-2 px-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-              Anything else that moved the needle
-            </h3>
-            {oneOffs.length > 0 ? (
-              <ul className="mb-2 space-y-2">
-                {oneOffs.map((goal) => (
-                  <FloorRow key={goal.id} goal={goal} today={today} categories={categories} />
-                ))}
-              </ul>
-            ) : null}
-            <AddGoalForm
-              tier="atomic"
-              oneOff
-              label={isToday ? "Log something you did today" : "Log something you did that day"}
-              categories={categories}
-            />
-          </div>
-        </Step>
-
-        <Step
-          n={2}
-          title={isToday ? "Today's work" : "That day's work"}
-          note={
-            committed.length === 0
-              ? isToday
-                ? "Nothing chosen yet — pick from the board below"
-                : "Nothing was chosen for that day"
-              : `${committed.length} chosen${
-                  isToday && committed.length > COMMITMENT_GUIDE
-                    ? " — that's a lot for one day"
-                    : ""
-                }`
-          }
-        >
-          {committed.length > 0 ? (
-            <ul className="space-y-2">
-              {committed.map((goal) => (
-                <li key={goal.id}>
-                  <GoalCard goal={goal} completeOn={isToday ? undefined : today}>
-                    <div className="mt-2 flex items-center justify-between gap-3">
-                      <Meta goal={goal} today={actualToday} />
-                      <form action={unplanGoal.bind(null, goal.id)}>
-                        <button type="submit" className="min-h-8 shrink-0 text-xs text-muted">
-                          Put back
-                        </button>
-                      </form>
-                    </div>
-                  </GoalCard>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {isToday && carried.length > 0 ? (
-            <div className="mt-3 rounded-2xl border border-border bg-surface-sunk px-4 py-3">
-              <p className="text-sm text-pretty">
-                {carried.length} {carried.length === 1 ? "thing" : "things"} you picked earlier and
-                didn&apos;t finish. Not a failure — decide again.
-              </p>
-              <ul className="mt-2 space-y-1.5">
-                {carried.map((goal) => (
-                  <li key={goal.id} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 text-sm text-pretty">{goal.title}</span>
-                    <form action={planForDay.bind(null, goal.id, today)}>
+      <DayPanel
+        // A different day is a different panel: what was folded or ordered
+        // for one day says nothing about another.
+        key={today}
+        items={items}
+        day={today}
+        isToday={isToday}
+        work={[
+          ...[...committed, ...closed].map((goal) => ({ goal, offer: false })),
+          ...weekOpen.map((goal) => ({ goal, offer: true })),
+        ].map(({ goal, offer }) => ({
+          id: goal.id,
+          title: goal.title,
+          goal: goalOf.get(goal.id)?.title ?? null,
+          goalLeft: Math.max(
+            0,
+            (goalOf.get(goal.id)?.open ?? 1) - (goal.status === "done" ? 0 : 1),
+          ),
+          area: goal.categoryName,
+          areaColor: categoryColor(goal.categorySlot),
+          due: goal.target_on ? dueLabel(goal.target_on, actualToday) : null,
+          done: goal.status === "done",
+          committed: goal.committed_week === weekStartOf(today),
+          offer,
+        }))}
+        workHeader={
+          isToday && (week.rule || weekPlan.total > 0) ? (
+            <WeekPlan rule={week.rule} done={weekPlan.done} total={weekPlan.total} />
+          ) : null
+        }
+        extrasTitle={
+          closing
+            ? wins.length > 0
+              ? "Day closed on a win"
+              : "Close the day"
+            : isToday
+              ? "Also today"
+              : "Also that day"
+        }
+        runWithToday={momentum.doneToday ? momentum.run : momentum.run + 1}
+        workFooter={
+          <>
+            {/* A held floor is not a moved goal. When nothing has been picked
+                for today, the goal that has gone longest without moving is
+                put in front of you with its next step one tap away. */}
+            {isToday && chosen === 0 && weekOpen.length === 0 && quiet ? (
+              <div className="card mb-3 px-4 py-3.5">
+                <p className="text-xs font-medium text-muted">
+                  {quiet.goal.title} · quiet {quiet.goal.stalledDays} days
+                </p>
+                {/* The reason, at the moment it is needed: not on a page
+                    about the goal, but beside the step being put off. */}
+                {quiet.goal.why ? (
+                  <p className="mt-1 text-sm italic leading-snug text-muted text-pretty">
+                    &ldquo;{quiet.goal.why}&rdquo;
+                  </p>
+                ) : null}
+                {quiet.step ? (
+                  <div className="mt-1.5 flex items-center gap-3">
+                    <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
+                      {quiet.step.title}
+                    </p>
+                    <form action={planForDay.bind(null, quiet.step.id, today)}>
                       <button
                         type="submit"
-                        className="min-h-9 shrink-0 rounded-lg border border-border px-3 text-xs"
+                        className="pressable min-h-11 shrink-0 rounded-full bg-calm px-4 text-sm font-semibold text-white"
                       >
-                        Today
+                        Do it today
                       </button>
                     </form>
-                    <form action={unplanGoal.bind(null, goal.id)}>
-                      <button type="submit" className="min-h-9 shrink-0 px-2 text-xs text-muted">
-                        Drop
-                      </button>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <details open={committed.length === 0} className="mt-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center rounded-2xl border border-dashed border-border px-4 text-sm text-muted marker:hidden">
-              {isToday ? "+ Pull from the board" : "+ Mark something you finished that day"}
-            </summary>
-            <div className="mt-3 space-y-5">
-              {candidates.length === 0 ? (
-                <p className="px-1 text-sm text-muted text-pretty">
-                  Nothing to pull. Add micro and mini goals under a macro goal on the board and
-                  they show up here.
-                </p>
-              ) : (
-                candidates.map((group) => (
-                  <div key={group.key}>
-                    <h3
-                      className={`mb-2 px-1 text-[11px] uppercase tracking-[0.16em] ${
-                        group.key === "overdue" ? "text-tier-atomic" : "text-muted"
-                      }`}
-                    >
-                      {group.label}
-                    </h3>
-                    <ul className="space-y-1.5">
-                      {group.goals.map((goal) => (
-                        <li
-                          key={goal.id}
-                          className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2"
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm leading-snug text-pretty">
-                              {goal.title}
-                            </span>
-                            <Meta goal={goal} today={actualToday} />
-                          </span>
-                          {/* On today this is a commitment; on a day already
-                              gone it can only be a record of what happened,
-                              so it finishes the goal dated to that day. */}
-                          <form
-                            action={
-                              isToday
-                                ? planForDay.bind(null, goal.id, today)
-                                : completeGoalOn.bind(null, goal.id, today)
-                            }
-                          >
-                            <button
-                              type="submit"
-                              aria-label={
-                                isToday
-                                  ? `Pull ${goal.title} onto today`
-                                  : `Mark ${goal.title} finished on ${formatDay(today)}`
-                              }
-                              className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-xs font-medium text-accent-fg"
-                            >
-                              {isToday ? "Today" : "Did it"}
-                            </button>
-                          </form>
-                        </li>
-                      ))}
-                    </ul>
                   </div>
-                ))
-              )}
-            </div>
-          </details>
-        </Step>
+                ) : (
+                  <Link
+                    href={`/goal/${quiet.goal.id}`}
+                    className="pressable mt-1.5 flex min-h-11 items-center text-base font-medium text-accent"
+                  >
+                    Write its next step
+                  </Link>
+                )}
+              </div>
+            ) : null}
+            {/* Closing the day includes opening the next: one thing lined up
+                tonight is a decision tomorrow morning does not have to make. */}
+            {closing && (tomorrow.length > 0 || forTomorrow) ? (
+              <div className="mb-3 rounded-2xl bg-calm/10 px-4 py-3">
+                <p className="eyebrow !text-calm">Tomorrow starts with</p>
+                {tomorrow.length > 0 ? (
+                  <div className="mt-1 flex items-center gap-3">
+                    <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
+                      {tomorrow.map((goal) => goal.title).join(" · ")}
+                    </p>
+                    <form action={unplanGoal.bind(null, tomorrow[0].id)}>
+                      <button
+                        type="submit"
+                        className="pressable min-h-11 shrink-0 px-2 text-xs font-semibold text-muted"
+                      >
+                        Change
+                      </button>
+                    </form>
+                  </div>
+                ) : forTomorrow ? (
+                  <div className="mt-1 flex items-center gap-3">
+                    <p className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
+                      {forTomorrow.title}
+                    </p>
+                    <form action={planForDay.bind(null, forTomorrow.id, nextDay(actualToday))}>
+                      <button
+                        type="submit"
+                        className="pressable min-h-11 shrink-0 rounded-full bg-calm px-4 text-sm font-semibold text-white"
+                      >
+                        Line it up
+                      </button>
+                    </form>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {isToday && carried.length > 0 ? (
+              <div className="card mt-3 px-4 py-3.5">
+                <p className="text-sm font-medium text-pretty">
+                  {carried.length} picked earlier, still open. Decide again.
+                </p>
+                <ul className="mt-2 space-y-1.5">
+                  {carried.map((goal) => (
+                    <li key={goal.id} className="flex items-center gap-2">
+                      <span className="min-w-0 flex-1 text-sm text-pretty">{goal.title}</span>
+                      {/* Offered only while there is a slot for it. */}
+                      {chosen < BIG ? (
+                        <form action={planForDay.bind(null, goal.id, today)}>
+                          <button
+                            type="submit"
+                            className="pressable min-h-9 shrink-0 rounded-full bg-accent-soft px-3.5 text-xs font-semibold text-accent"
+                          >
+                            Today
+                          </button>
+                        </form>
+                      ) : null}
+                      <form action={unplanGoal.bind(null, goal.id)}>
+                        <button
+                          type="submit"
+                          className="pressable min-h-9 shrink-0 px-2 text-xs text-muted"
+                        >
+                          Drop
+                        </button>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
 
-        <Step
-          n={3}
-          title={isToday ? "Close the day" : "What moved that day"}
-          note={
-            movedToday.length === 0
-              ? isToday
-                ? "Nothing logged yet"
-                : "Nothing logged for that day"
-              : `${movedToday.length} ${movedToday.length === 1 ? "thing" : "things"} moved`
-          }
-        >
-          {movedToday.length === 0 ? (
-            <p className="px-1 text-sm text-muted text-pretty">
-              {isToday
-                ? "Bad day? You still move. One sticky worth of effort. Some days, not making things worse is a win."
-                : "Nothing on the record for that day. Tick what you actually did above and it lands where it should have."}
-            </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {movedToday.map((entry) => (
-                <li
-                  key={`${entry.kind}-${entry.id}`}
-                  className="flex items-center gap-2.5 rounded-xl border border-emerald-600/30 bg-emerald-600/5 px-4 py-2.5"
+            {chosen < BIG || !isToday ? (
+              <Sheet
+                title={isToday ? "Pick today's work" : `Finished on ${formatDay(today)}`}
+                triggerClassName={`pressable block w-full text-left ${chosen > 0 ? "mt-3" : ""}`}
+                triggerLabel={isToday ? "Pick today's work" : "Mark something finished that day"}
+                trigger={
+                  isToday ? (
+                    // One row, with the open slots drawn in it: three is the
+                    // shape of the day and what is not yet chosen is visibly
+                    // missing, without three empty rows pushing the rest of
+                    // the list off the screen.
+                    <span className="flex min-h-14 items-center gap-3 rounded-3xl border border-dashed border-border px-4 text-muted">
+                      <span className="flex shrink-0 gap-1.5" aria-hidden>
+                        {Array.from({ length: BIG - chosen }, (_, index) => (
+                          <span
+                            key={index}
+                            className="grid h-8 w-8 place-items-center rounded-[0.7rem] border-[2.5px] border-dashed border-calm/50 font-display text-sm font-bold text-calm"
+                          >
+                            {chosen + index + 1}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="min-w-0 flex-1 text-sm font-medium">
+                        {chosen === 0 ? "Pick what moves a goal today" : "Pick another"}
+                      </span>
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-4 w-4 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.6"
+                        strokeLinecap="round"
+                        aria-hidden
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                    </span>
+                  ) : (
+                    <span className="flex min-h-13 items-center justify-center rounded-3xl border border-dashed border-border text-sm font-medium text-muted">
+                      Mark something you finished that day
+                    </span>
+                  )
+                }
+              >
+                {picker.length === 0 ? (
+                  <p className="pb-4 text-sm text-muted text-pretty">
+                    Nothing is in focus yet. Put a goal on Vision and its next step shows up here.
+                  </p>
+                ) : (
+                  <ul className="space-y-5 pb-2">
+                    {picker.map((goal) => (
+                      <li key={goal.id}>
+                        <p className="mb-1.5 flex items-center gap-2 px-1 text-xs font-semibold text-muted">
+                          <span
+                            aria-hidden
+                            className="h-2.5 w-2.5 shrink-0 rounded-full"
+                            style={{
+                              background: categoryColor(goal.categorySlot),
+                            }}
+                          />
+                          <span className="min-w-0 truncate">{goal.title}</span>
+                        </p>
+                        <div className="divide-y divide-hairline overflow-hidden rounded-3xl bg-surface">
+                          {goal.steps.map((step) => {
+                            const clock = step.target_on
+                              ? dueLabel(step.target_on, actualToday)
+                              : null;
+                            return (
+                              <form
+                                key={step.id}
+                                // On today this is a commitment; on a day already
+                                // gone it can only be a record of what happened,
+                                // so it finishes the step dated to that day.
+                                action={
+                                  isToday
+                                    ? planForDay.bind(null, step.id, today)
+                                    : completeGoalOn.bind(null, step.id, today)
+                                }
+                              >
+                                <button
+                                  type="submit"
+                                  data-sheet-close={chosen + 1 >= BIG && isToday ? "" : undefined}
+                                  className="pressable flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left"
+                                >
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block text-base font-medium leading-snug text-pretty">
+                                      {step.title}
+                                    </span>
+                                    {clock ? (
+                                      <span
+                                        className={`mt-0.5 block text-xs ${clock.overdue ? "text-danger" : "text-muted"}`}
+                                      >
+                                        {clock.label}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                  <span className="shrink-0 rounded-full bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg">
+                                    {isToday ? "Pick" : "Did it"}
+                                  </span>
+                                </button>
+                              </form>
+                            );
+                          })}
+                          {isToday ? (
+                            // A goal with nothing to pick is asked for its next
+                            // step right here, and that step arrives picked.
+                            <form action={createGoal} className="flex items-center gap-2 p-2">
+                              <input type="hidden" name="tier" value="micro" />
+                              <input type="hidden" name="parent_id" value={goal.id} />
+                              <input type="hidden" name="planned_on" value={today} />
+                              <input
+                                name="title"
+                                required
+                                enterKeyHint="done"
+                                placeholder={
+                                  goal.steps.length === 0
+                                    ? "What's the first step?"
+                                    : "Or write a new step"
+                                }
+                                aria-label={`New step for ${goal.title}`}
+                                className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-3.5 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+                              />
+                              <button
+                                type="submit"
+                                aria-label="Add and pick"
+                                className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"
+                              >
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  className="h-5 w-5"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2.6"
+                                  strokeLinecap="round"
+                                  aria-hidden
+                                >
+                                  <path d="M12 5v14M5 12h14" />
+                                </svg>
+                              </button>
+                            </form>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Sheet>
+            ) : null}
+          </>
+        }
+      >
+        {/* A win written down here is the same thing as a win added with the
+            plus: one kind of entry, on the stack, dated to this day. During
+            the day the plus is the one way in; this field appears when it has
+            a job of its own — closing the day, or filling in one gone by. */}
+        {showLog ? (
+          <>
+            {wins.map((win) => (
+              <div key={win.id} className="flex items-center gap-3.5 py-2 pl-4 pr-1">
+                <span
+                  aria-hidden
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold text-(--background)"
                 >
-                  <Tick on />
-                  <span className="min-w-0 flex-1 text-sm text-pretty">{entry.title}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="mt-3 px-1 text-xs text-muted text-pretty">
-            Everything here is already stacked on Evidence{isToday ? "" : ", dated to that day"}.
-            Add anything else that happened there.
-          </p>
-        </Step>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-[18px] w-[18px]"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                </span>
+                <span className="min-w-0 flex-1 text-base font-medium leading-snug text-pretty">
+                  {win.title}
+                </span>
+                <form action={deleteEvidenceEntry.bind(null, win.id)}>
+                  <ConfirmButton
+                    confirm="Remove?"
+                    aria-label={`Remove ${win.title}`}
+                    className="pressable grid h-11 w-11 place-items-center text-muted/60"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-4 w-4"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      aria-hidden
+                    >
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </ConfirmButton>
+                </form>
+              </div>
+            ))}
+            <form action={addEvidenceEntry} className="flex items-center gap-2 p-2.5">
+              <input type="hidden" name="happened_on" value={today} />
+              <input
+                name="title"
+                required
+                enterKeyHint="done"
+                placeholder={
+                  closing
+                    ? wins.length > 0
+                      ? "Anything else that went right?"
+                      : "What went right today?"
+                    : isToday
+                      ? "Did something else? Stack it"
+                      : "A win from that day"
+                }
+                aria-label="Log something you did"
+                className="min-h-11 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
+              />
+              <button
+                type="submit"
+                aria-label="Log it"
+                className="pressable grid h-11 w-11 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="h-5 w-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  aria-hidden
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
+            </form>
+          </>
+        ) : null}
+      </DayPanel>
 
-        {/* Last, on purpose. The first three steps are the day's work; this
-            one is the day's weather, and it is the better note to end on. */}
-        <Step
-          n={4}
-          title="Your winning streak"
-          note={
-            winsOnDay.length === 0
-              ? isToday
-                ? "Not goals, not tasks — good things that happened"
-                : "Nothing noticed that day"
-              : `${winsOnDay.length} ${winsOnDay.length === 1 ? "win" : "wins"} ${
-                  isToday ? "today" : "that day"
-                }`
-          }
-        >
-          <div className="rounded-2xl border border-border bg-surface px-4 py-4">
-            <StreakHero stats={winStats} compact />
-            <div className="mt-4">
-              <AddWin categories={categories} on={today} isToday={isToday} />
-            </div>
-          </div>
+      {/* What all of this is for. The board is one tap away, but a picture
+          you have to go and look at is a picture you stop seeing. */}
+      {isToday && focus.length > 0 ? (
+        <Section title="What it's for">
+          <ul className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-2.5 overflow-x-auto px-4">
+            {/* The big one leads; each cover says how far along it is. */}
+            {[...focus]
+              .sort((x, y) => Number(y.keystone) - Number(x.keystone))
+              .map((goal) => {
+                const next = goal.children
+                  .filter((step) => step.status === "active")
+                  .sort((x, y) => (x.target_on ?? "9999").localeCompare(y.target_on ?? "9999"))[0];
+                const stepsDone = goal.children.filter((step) => step.status === "done").length;
+                const along = goal.measure
+                  ? goal.measure.fraction
+                  : goal.children.length > 0
+                    ? stepsDone / goal.children.length
+                    : null;
+                return (
+                  <li key={goal.id} className="w-[11.5rem] shrink-0 snap-start">
+                    <Link href={`/goal/${goal.id}`} className="pressable block">
+                      <GoalCover
+                        seed={goal.id}
+                        imageUrl={goal.imageUrl}
+                        slot={goal.category?.color_slot}
+                        area={goal.category?.name}
+                        sizes="184px"
+                        className="aspect-[4/3] rounded-3xl"
+                      >
+                        <div className="flex h-full flex-col justify-end p-3.5">
+                          <p className="font-display text-base font-bold leading-tight text-white text-balance">
+                            {goal.title}
+                          </p>
+                          <p className="mt-1 truncate text-xs font-medium text-white/80">
+                            {next ? `Next: ${next.title}` : "Needs a first step"}
+                          </p>
+                          {along !== null ? (
+                            <span
+                              className="mt-2 block h-1 overflow-hidden rounded-full bg-white/25"
+                              role="img"
+                              aria-label={
+                                goal.measure
+                                  ? `${goal.measure.value} of ${goal.measure.target} ${goal.measure.label}`
+                                  : `${stepsDone} of ${goal.children.length} steps`
+                              }
+                            >
+                              <span
+                                className="block h-full rounded-full bg-white"
+                                style={{ width: `${Math.max(3, along * 100)}%` }}
+                              />
+                            </span>
+                          ) : null}
+                        </div>
+                      </GoalCover>
+                    </Link>
+                  </li>
+                );
+              })}
+          </ul>
+        </Section>
+      ) : null}
 
-          {winsOnDay.length > 0 ? (
-            <ul className="mt-2 space-y-1.5">
-              {winsOnDay.map((win) => (
-                <WinItem key={win.id} win={win} today={actualToday} />
-              ))}
-            </ul>
-          ) : null}
+      <MilestoneWatcher
+        level={board.level.level}
+        earned={board.milestones
+          .filter((milestone) => milestone.earned)
+          .map((milestone) => ({
+            key: milestone.key,
+            title: milestone.title,
+            detail: milestone.detail,
+          }))}
+      />
 
-          <div className="mt-1 px-1">
-            <WinsLink
-              label={
-                winStats.total === 0
-                  ? "What this is for"
-                  : `All ${winStats.total} wins and the numbers`
-              }
-            />
-          </div>
-        </Step>
-      </ol>
+      {strava.connectedOn ? (
+        <StravaStrip
+          activities={stravaDay}
+          linked={new Set(strava.links.keys())}
+          day={today}
+          isToday={isToday}
+        />
+      ) : null}
     </Screen>
   );
 }
 
-function Step({
-  n,
-  title,
-  note,
-  children,
-}: {
-  n: number;
-  title: string;
-  note?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <li>
-      <div className="mb-3 flex items-baseline gap-2.5">
-        <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-sunk text-xs tabular-nums text-muted">
-          {n}
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-serif text-xl leading-none">{title}</h2>
-          {note ? <p className="mt-1 text-xs text-muted text-pretty">{note}</p> : null}
-        </div>
-      </div>
-      {children}
-    </li>
-  );
-}
-
-function Meta({ goal, today }: { goal: Labelled; today: string }) {
-  const clock = goal.target_on ? countdown(goal.target_on, today) : null;
-  if (!goal.categoryName && !clock) return null;
-
-  return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-      {goal.categoryName ? (
-        <span className="inline-flex items-center gap-1.5">
-          <span
-            aria-hidden
-            className="h-2 w-2 rounded-full"
-            style={{ background: categoryColor(goal.categorySlot) }}
-          />
-          {goal.categoryName}
-        </span>
-      ) : null}
-      {clock ? <span className={clock.overdue ? "text-tier-atomic" : ""}>{clock.label}</span> : null}
-    </span>
-  );
-}
-
-function Tick({ on, size = "sm" }: { on: boolean; size?: "sm" | "lg" }) {
-  const box = size === "lg" ? "h-7 w-7" : "h-5 w-5";
-  return (
-    <span
-      aria-hidden
-      className={`grid ${box} shrink-0 place-items-center rounded-full border-2 ${
-        on ? "border-emerald-600 bg-emerald-600 text-white" : "border-border"
-      }`}
-    >
-      {on ? (
-        <svg
-          viewBox="0 0 24 24"
-          className={size === "lg" ? "h-4 w-4" : "h-3 w-3"}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M5 12l4 4L19 7" />
-        </svg>
-      ) : null}
-    </span>
-  );
-}
-
-
 /**
- * One tickable thing on the floor. Shared by the non-negotiables and the
- * one-offs, which look alike and behave alike for the day they exist — the
- * difference is which list they are in and whether they come back tomorrow.
+ * What the week is being run on: the plan written when last week was closed,
+ * and how its commitments stand.
  */
-function FloorRow({
-  goal,
-  today,
-  categories,
-}: {
-  goal: Labelled & { doneToday: boolean; streak: number };
-  today: string;
-  categories: CategoryRow[];
-}) {
+function WeekPlan({ rule, done, total }: { rule: string | null; done: number; total: number }) {
   return (
-    <li>
-      <form action={toggleHabitDay.bind(null, goal.id, today, false)}>
-        <button
-          type="submit"
-          aria-pressed={goal.doneToday}
-          className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
-            goal.doneToday
-              ? "border-emerald-600/40 bg-emerald-600/10"
-              : "border-border bg-surface"
-          }`}
-        >
-          <Tick on={goal.doneToday} size="lg" />
-          <span className="min-w-0 flex-1">
-            <span className="block leading-snug text-pretty">{goal.title}</span>
-            {goal.floor ? (
-              <span className="mt-0.5 block text-xs text-muted">Floor: {goal.floor}</span>
-            ) : null}
+    <div className="mb-2.5 rounded-2xl bg-calm/10 px-4 py-3">
+      <p className="flex items-baseline justify-between gap-3">
+        <span className="eyebrow !text-calm">This week</span>
+        {total > 0 ? (
+          <span className="font-display text-sm font-semibold tabular-nums text-calm">
+            {`${done} of ${total} done`}
           </span>
-          {goal.streak > 0 && !goal.one_off_on ? (
-            <span className="shrink-0 text-xs tabular-nums text-muted">{goal.streak}d</span>
-          ) : null}
-        </button>
-      </form>
-
-      <details className="px-2">
-        <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-          Edit
-        </summary>
-        <form action={updateGoal} className="mt-2 space-y-2 pb-2">
-          <input type="hidden" name="id" value={goal.id} />
-          <Field name="title" label="Habit" defaultValue={goal.title} required />
-          <Field name="detail" label="Detail" defaultValue={goal.detail ?? ""} />
-          <CategorySelect categories={categories} defaultValue={goal.category_id ?? ""} />
-          <FloorCeilingFields floor={goal.floor} ceiling={goal.ceiling} />
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              className="min-h-11 flex-1 rounded-xl bg-accent text-sm font-medium text-accent-fg"
-            >
-              Save
-            </button>
-            <button
-              type="submit"
-              formNoValidate
-              formAction={deleteGoal.bind(null, goal.id)}
-              className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
-            >
-              Delete
-            </button>
-          </div>
-        </form>
-      </details>
-    </li>
+        ) : null}
+      </p>
+      {rule ? <p className="mt-1 text-sm font-medium leading-snug text-pretty">{rule}</p> : null}
+    </div>
   );
 }

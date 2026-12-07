@@ -3,8 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { saveJournalEntry } from "@/lib/actions";
-
-export const NORTH_STAR_KEY = "north_star";
+import { NORTH_STAR_KEY } from "@/lib/workbook";
 
 /**
  * The identity statement everything on the board is supposed to serve. It sits
@@ -25,22 +24,21 @@ export function NorthStar({ initial }: { initial: string }) {
   }
 
   return (
-    <section
-      aria-label="North star"
-      className="relative overflow-hidden rounded-2xl border border-accent/30 bg-accent/5 px-5 py-5"
-    >
-      {/* A soft bloom behind the type, so the card reads as lit rather than
-          just tinted. Purely decorative. */}
+    <section aria-label="North star" className="card relative overflow-hidden px-5 py-5">
+      {/* A soft ember bloom behind the type, so the card reads as lit. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full bg-accent/15 blur-3xl"
+        className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-accent/25 blur-3xl"
       />
 
-      <p className="relative flex items-center gap-1.5 text-[10px] uppercase tracking-[0.2em] text-accent">
-        <svg viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor" aria-hidden>
-          <path d="M12 2c.5 4.5 2.9 7 7.5 8-4.6 1-7 3.5-7.5 8-.5-4.5-2.9-7-7.5-8 4.6-1 7-3.5 7.5-8z" />
+      <p className="eyebrow relative flex items-center gap-1.5 !text-accent">
+        <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden>
+          <path d="M12 2c.5 4.500 2.900 7 7.500 8-4.600 1-7 3.500-7.500 8-.500-4.500-2.900-7-7.500-8 4.600-1 7-3.500 7.500-8z" />
         </svg>
         North star
+        {pending ? (
+          <span className="font-normal normal-case tracking-normal text-muted">· saving</span>
+        ) : null}
       </p>
 
       {editing ? (
@@ -49,22 +47,22 @@ export function NorthStar({ initial }: { initial: string }) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onBlur={commit}
-          rows={4}
-          className="relative mt-2.5 w-full resize-y rounded-xl border border-border bg-surface px-3 py-2 font-serif text-lg leading-snug outline-none focus:border-accent"
+          rows={3}
+          enterKeyHint="done"
+          className="relative mt-2.5 w-full resize-none rounded-2xl bg-surface-sunk px-3.5 py-2.5 font-display text-xl font-semibold leading-snug outline-none focus:ring-2 focus:ring-accent"
         />
       ) : (
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="relative mt-2.5 block w-full text-left font-serif text-[1.35rem] leading-snug text-balance"
+          aria-label="Edit your north star"
+          className={`relative mt-2 block w-full text-left font-display text-2xl font-semibold leading-[1.15] tracking-tight text-balance ${
+            value ? "" : "text-muted"
+          }`}
         >
-          {value || "Name who you're becoming."}
+          {value || "Who are you becoming? Tap to write it."}
         </button>
       )}
-
-      <p className="relative mt-2 h-4 text-[11px] text-muted">
-        {pending ? "Saving…" : editing ? "Tap away to save" : "Tap to edit"}
-      </p>
     </section>
   );
 }

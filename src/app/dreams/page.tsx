@@ -1,232 +1,293 @@
 import Link from "next/link";
 
+import { QUIET_BUTTON } from "@/components/fields";
+import { FocusGate } from "@/components/focus-gate";
 import { GoalChecks } from "@/components/goal-checks";
+import { GoalCover } from "@/components/goal-cover";
 import { ReasonTally } from "@/components/goal-state";
-import { EmptyState, Screen } from "@/components/screen";
-import { HeroFigure, TileRow } from "@/components/capacity";
-import { createGoal, promoteToFocus, shelveGoal, undropGoal } from "@/lib/actions";
-import { getMacroStages, getPyramid, getToday } from "@/lib/queries";
+import { ParkedSection } from "@/components/parked-section";
+import { EmptyState, Screen, Section } from "@/components/screen";
+import { Sheet } from "@/components/sheet";
+import { createGoal, shelveGoal, undropGoal } from "@/lib/actions";
+import { categoryColor } from "@/lib/category-color";
+import type { CategoryRow, GoalRow } from "@/lib/database.types";
 import { formatDay, getTimezone, localDateOf } from "@/lib/dates";
-import type { GoalRow } from "@/lib/database.types";
+import {
+  getAvoidanceBoard,
+  getCategories,
+  getGoalsWithSteps,
+  getMacroStages,
+  getPyramid,
+  type GoalNode,
+} from "@/lib/queries";
+import { FOCUS_CAP } from "@/lib/workbook";
 
+/**
+ * Where goals wait. Capturing is frictionless; committing is a decision —
+ * and once focus is full, a trade.
+ */
 export default async function DreamBoardPage() {
   const timeZone = await getTimezone();
-  const [focus, { dreams, shelved, dropped }, { atomic }] = await Promise.all([
+  const [focus, { dreams, shelved, dropped }, parked, categories] = await Promise.all([
     getPyramid(timeZone),
     getMacroStages(),
-    getToday(timeZone),
+    getAvoidanceBoard(),
+    getCategories(),
   ]);
-
-  const micros = focus.flatMap((macro) => macro.children);
-  const microOpen = micros.filter((micro) => micro.status === "active").length;
-  const miniOpen = micros
-    .flatMap((micro) => micro.children)
-    .filter((mini) => mini.status === "active").length;
-  const stalled = focus.filter((macro) => macro.stalledDays).length;
-  const waiting = focus.filter((macro) => macro.blocked_by).length;
-  const dailyLoad = atomic.length;
+  const full = focus.length >= FOCUS_CAP;
+  const withSteps = await getGoalsWithSteps([...dreams, ...shelved].map((goal) => goal.id));
+  const waiting = [
+    ...dreams.map((goal) => ({ goal, shelved: false })),
+    ...shelved.map((goal) => ({ goal, shelved: true })),
+  ];
+  const areaOf = (goal: GoalRow) =>
+    categories.find((category) => category.id === goal.category_id) ?? null;
 
   return (
-    <Screen
-      eyebrow="Choosing the right goals"
-      title="Dream board"
-      quote="If you try to halfway do all ten, you will be frustrated, and failure will win."
-    >
+    <Screen title="Dream board" back={{ href: "/vision", label: "Vision" }}>
       {/* Capture first, evaluate later — so the input sits at the top and asks
           for nothing but the idea. */}
-      <form action={createGoal} className="flex gap-2">
+      <form action={createGoal} className="card flex items-center gap-2 p-2.5">
         <input type="hidden" name="tier" value="macro" />
         <input
           name="title"
           required
+          enterKeyHint="done"
+          autoComplete="off"
           placeholder="What else do you want?"
           aria-label="New dream"
-          className="min-h-12 min-w-0 flex-1 rounded-xl border border-border bg-surface-sunk px-4 outline-none focus:border-accent"
+          className="min-h-12 min-w-0 flex-1 rounded-2xl bg-surface-sunk px-4 outline-none placeholder:text-muted focus:ring-2 focus:ring-accent"
         />
         <button
           type="submit"
-          className="min-h-12 shrink-0 rounded-xl bg-accent px-5 text-sm font-medium text-accent-fg"
+          aria-label="Add dream"
+          className="pressable grid h-12 w-12 shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
         >
-          Add
+          <svg
+            viewBox="0 0 24 24"
+            className="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
         </button>
       </form>
-      <p className="mt-2 text-xs text-muted text-pretty">
-        Dream freely and unreasonably. Nothing here is a commitment until you move it into focus.
-      </p>
 
-      <section className="mt-7">
-        <HeroFigure
-          value={focus.length}
-          label={focus.length === 1 ? "goal in focus" : "goals in focus"}
-          note={`${microOpen + miniOpen} open steps underneath, and ${dailyLoad} ${
-            dailyLoad === 1 ? "thing" : "things"
-          } to do every single day.`}
-        />
-        <div className="mt-4">
-          <TileRow
-            tiles={[
-              { label: "Micro goals open", value: microOpen },
-              { label: "Mini goals open", value: miniOpen },
-              { label: "Daily non-negotiables", value: dailyLoad },
-              { label: "Stalled 30+ days", value: stalled, alert: true },
-              { label: "Waiting on another", value: waiting },
-              { label: "Dreams unevaluated", value: dreams.length },
-            ]}
-          />
-        </div>
-      </section>
+      {/* Focus as the covers that hold it, so "full" is something you can
+          see: three places, and what is in each. */}
+      <Section title={`${focus.length} in focus`} aside={`room for ${FOCUS_CAP}`}>
+        <ul className="grid grid-cols-3 gap-2">
+          {focus.map((goal, index) => (
+            <li key={goal.id}>
+              <Link href={`/goal/${goal.id}`} className="pressable block">
+                <GoalCover
+                  seed={goal.id}
+                  imageUrl={goal.imageUrl}
+                  slot={goal.category?.color_slot}
+                  area={goal.category?.name}
+                  sizes="130px"
+                  className={`aspect-square rounded-2xl ${
+                    index >= FOCUS_CAP
+                      ? "ring-2 ring-foreground/45 ring-offset-2 ring-offset-background"
+                      : ""
+                  }`}
+                >
+                  <span className="flex h-full items-end p-2.5">
+                    <span className="line-clamp-2 font-display text-xs font-bold leading-tight text-white">
+                      {goal.title}
+                    </span>
+                  </span>
+                </GoalCover>
+              </Link>
+            </li>
+          ))}
+          {/* An open place is drawn, so room reads as room. */}
+          {Array.from({ length: Math.max(0, FOCUS_CAP - focus.length) }, (_, index) => (
+            <li
+              key={`open-${index}`}
+              aria-hidden
+              className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-hairline text-xs font-medium text-muted"
+            >
+              Open
+            </li>
+          ))}
+        </ul>
+        {focus.length > FOCUS_CAP ? (
+          <p className="mt-2.5 px-1 text-sm text-muted text-pretty">
+            That is {focus.length - FOCUS_CAP} more than fits. Halfway on all of them is how none
+            get finished — set one aside from its page and the rest speed up.
+          </p>
+        ) : null}
+      </Section>
 
-      <section className="mt-7">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
-          In focus now
-        </h2>
-        {focus.length === 0 ? (
-          <EmptyState
-            title="Nothing in focus"
-            body="Promote a dream below and it lands on the board."
-          />
-        ) : (
-          <ul className="space-y-2">
-            {focus.map((goal) => (
-              <li key={goal.id} className="rounded-2xl border border-border bg-surface px-4 py-3">
-                <div className="flex items-start gap-3">
-                  <Link href={`/goal/${goal.id}`} className="min-w-0 flex-1 leading-snug text-pretty">
-                    {goal.title}
-                  </Link>
-                  <form action={shelveGoal.bind(null, goal.id)}>
-                    <button
-                      type="submit"
-                      className="min-h-9 shrink-0 rounded-lg border border-border px-3 text-xs text-muted"
-                    >
-                      Shelve
-                    </button>
-                  </form>
-                </div>
-                {goal.blockedByTitle ? (
-                  <p className="mt-1.5 text-xs text-tier-atomic text-pretty">
-                    Waiting on: {goal.blockedByTitle}
-                  </p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="mt-8">
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
-          Dreams to evaluate
-        </h2>
-        {dreams.length === 0 ? (
+      {/* One wall of dreams: the ones not yet weighed and the ones set
+          aside sit together, each tile saying which it is. */}
+      <Section title="Dreams" aside={waiting.length > 0 ? `${waiting.length}` : undefined}>
+        {waiting.length === 0 ? (
           <EmptyState
             title="Nothing waiting"
-            body="New macro goals land here first. Dream freely — you decide what moves into focus afterwards."
+            body="Dream freely and unreasonably. Nothing here is a commitment until you move it into focus."
           />
         ) : (
-          <ul className="space-y-3">
-            {dreams.map((goal) => (
-              <Candidate key={goal.id} goal={goal} />
+          <ul className="grid grid-cols-2 gap-2.5">
+            {waiting.map(({ goal, shelved: aside }, index) => (
+              <Candidate
+                key={goal.id}
+                goal={goal}
+                area={areaOf(goal)}
+                focus={focus}
+                full={full}
+                shelved={aside}
+                hasSteps={withSteps.has(goal.id)}
+                wide={waiting.length % 2 === 1 && index === waiting.length - 1}
+              />
             ))}
           </ul>
         )}
-      </section>
+      </Section>
 
-      {shelved.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-2 text-[11px] uppercase tracking-[0.16em] text-muted">
-            Shelved — waiting their turn
-          </h2>
-          <ul className="space-y-3">
-            {shelved.map((goal) => (
-              <Candidate key={goal.id} goal={goal} shelved />
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <ParkedSection board={parked} />
 
       {dropped.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-1 text-[11px] uppercase tracking-[0.16em] text-muted">
-            Let go — {dropped.length}
-          </h2>
-          <p className="mb-3 px-1 text-xs text-muted text-pretty">
-            Kept on purpose. Dropping something is a decision worth being able to read back, and
-            what you drop says as much about you as what you keep.
-          </p>
-
+        <Section title="Let go" aside={`${dropped.length}`}>
           <ReasonTally dropped={dropped} />
-
-          <ul className="mt-3 space-y-2">
-            {dropped.map((goal) => (
-              <li
-                key={goal.id}
-                className="rounded-2xl border border-border bg-surface-sunk px-4 py-3"
-              >
-                <p className="leading-snug text-muted text-pretty">{goal.title}</p>
-                <p className="mt-1 text-xs text-muted text-pretty">
-                  {goal.dropped_at ? formatDay(localDateOf(goal.dropped_at, timeZone)) : ""}
-                  {goal.dropped_reason ? ` · ${goal.dropped_reason}` : ""}
-                </p>
-                {goal.dropped_note ? (
-                  <p className="mt-1.5 border-l-2 border-border pl-2.5 text-sm text-pretty">
-                    {goal.dropped_note}
+          <details className="group mt-2.5">
+            <summary
+              className={`${QUIET_BUTTON} flex cursor-pointer list-none items-center justify-center`}
+            >
+              <span className="group-open:hidden">Show what you let go</span>
+              <span className="hidden group-open:inline">Hide</span>
+            </summary>
+            <ul className="card mt-2.5 divide-y divide-hairline">
+              {dropped.map((goal) => (
+                <li key={goal.id} className="px-4 py-3">
+                  <p className="font-medium leading-snug text-pretty">{goal.title}</p>
+                  <p className="mt-0.5 text-xs text-muted text-pretty">
+                    {goal.dropped_at ? formatDay(localDateOf(goal.dropped_at, timeZone)) : ""}
+                    {goal.dropped_reason ? ` · ${goal.dropped_reason}` : ""}
                   </p>
-                ) : null}
-                <form action={undropGoal.bind(null, goal.id)} className="mt-2">
-                  <button type="submit" className="min-h-9 text-xs text-muted underline">
-                    Pick it back up
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </section>
+                  {goal.dropped_note ? (
+                    <p className="mt-1.5 text-sm text-pretty">&ldquo;{goal.dropped_note}&rdquo;</p>
+                  ) : null}
+                  <form action={undropGoal.bind(null, goal.id)} className="mt-1">
+                    <button
+                      type="submit"
+                      className="pressable min-h-9 text-sm font-medium text-accent"
+                    >
+                      Pick it back up
+                    </button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </Section>
       ) : null}
-
-      <p className="mt-8 px-1 text-sm text-muted text-pretty">
-        Don&apos;t organise your dreams from the start. Dream first, then decide which earn your
-        attention now. Focus yields progress — the numbers above are there so you can see what
-        you&apos;re already carrying before you add another.
-      </p>
     </Screen>
   );
 }
 
-function Candidate({ goal, shelved }: { goal: GoalRow; shelved?: boolean }) {
+/**
+ * A dream as a tile: a picture and a name. Everything that can be done with
+ * it — weigh it, bring it in, set it aside — is one tap away in its sheet,
+ * rather than three buttons on every card.
+ */
+function Candidate({
+  goal,
+  area,
+  focus,
+  full,
+  shelved,
+  hasSteps,
+  wide = false,
+}: {
+  goal: GoalRow;
+  /** It already has an open step, so a first one is not asked for. */
+  hasSteps: boolean;
+  area: CategoryRow | null;
+  focus: GoalNode[];
+  full: boolean;
+  shelved?: boolean;
+  /** The odd one out takes its row, so the grid never ends beside a hole. */
+  wide?: boolean;
+}) {
+  const answers = [goal.check_alignment, goal.check_energy, goal.check_impact];
+  const answered = answers.filter(Boolean).length;
+  const strong = answers.filter((value) => value === "high").length;
+
   return (
-    <li className="rounded-2xl border border-border bg-surface px-4 py-3">
-      <p className="leading-snug text-pretty">{goal.title}</p>
-      {goal.detail ? <p className="mt-1 text-sm text-muted text-pretty">{goal.detail}</p> : null}
-
-      <details className="mt-2">
-        <summary className="inline-flex min-h-8 cursor-pointer list-none items-center text-xs text-muted marker:hidden">
-          Run the three checks
-        </summary>
-        <div className="mt-2">
-          <GoalChecks goal={goal} />
-        </div>
-      </details>
-
-      <div className="mt-3 flex gap-2">
-        <form action={promoteToFocus.bind(null, goal.id)} className="flex-1">
-          <button
-            type="submit"
-            className="min-h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-fg"
+    <li className={wide ? "col-span-2" : ""}>
+      <Sheet
+        title={goal.title}
+        triggerLabel={`Open ${goal.title}`}
+        triggerClassName="pressable block w-full text-left"
+        trigger={
+          <GoalCover
+            seed={goal.id}
+            // A dream with no life area yet still gets a colour of its own —
+            // a board of grey tiles is not much of a dream board.
+            slot={area?.color_slot ?? (hueOf(goal.id) % 8) + 1}
+            area={area?.name}
+            sizes="200px"
+            className={`rounded-3xl ${wide ? "aspect-[16/7]" : "aspect-[4/5]"}`}
           >
-            Move into focus
-          </button>
-        </form>
-        {shelved ? null : (
-          <form action={shelveGoal.bind(null, goal.id)}>
-            <button
-              type="submit"
-              className="min-h-11 rounded-xl border border-border px-4 text-sm text-muted"
+            <span className="flex h-full flex-col justify-between p-3.5">
+              <span className="self-start rounded-full bg-black/35 px-2.5 py-1 text-2xs font-semibold text-white backdrop-blur-md">
+                {shelved ? "Set aside" : answered === 0 ? "Weigh it" : `${strong}/3 strong`}
+              </span>
+              <span className="font-display text-base font-bold leading-tight text-white text-balance">
+                {goal.title}
+              </span>
+            </span>
+          </GoalCover>
+        }
+      >
+        <div className="space-y-5 pb-2">
+          <GoalChecks goal={goal} />
+
+          <FocusGate
+            goalId={goal.id}
+            has={{
+              step: hasSteps,
+              why: Boolean(goal.why),
+              plan: Boolean(goal.obstacle && goal.obstacle_plan),
+            }}
+            full={full}
+            focus={focus.map((current) => ({
+              id: current.id,
+              title: current.title,
+              color: categoryColor(current.category?.color_slot),
+            }))}
+          />
+
+          <div className="flex gap-2">
+            {shelved ? null : (
+              <form action={shelveGoal.bind(null, goal.id)} className="flex-1">
+                <button type="submit" data-sheet-close className={QUIET_BUTTON}>
+                  Set aside
+                </button>
+              </form>
+            )}
+            <Link
+              href={`/goal/${goal.id}`}
+              className={`${QUIET_BUTTON} grid flex-1 place-items-center`}
             >
-              Not now
-            </button>
-          </form>
-        )}
-      </div>
+              Open it
+            </Link>
+          </div>
+        </div>
+      </Sheet>
     </li>
   );
+}
+
+/** A small stable number from an id, to give each dream a colour that stays put. */
+function hueOf(id: string): number {
+  let sum = 0;
+  for (const char of id) sum += char.charCodeAt(0);
+  return sum;
 }

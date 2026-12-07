@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 import { PALETTE_SLOTS } from "@/lib/category-color";
 import type {
@@ -22,9 +23,21 @@ import {
   todayIn,
   weekStartOf,
 } from "@/lib/dates";
-import { getAvoidanceBoard } from "@/lib/queries";
+import { getAvoidanceBoard, getToday } from "@/lib/queries";
+import { getSeasonReport } from "@/lib/scoreboard";
+import { PAST_SEASONS_KEY, SEASON_KEY, type PastSeason, type Season } from "@/lib/season";
 import { listActivitiesBetween, stravaConfigured } from "@/lib/strava";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
+import { MAX_PAUSE_DAYS, PAUSES_KEY, parsePauses } from "@/lib/pause";
+import { pushConfigured, sendPush } from "@/lib/push";
+import {
+  CUED_KEY,
+  NORTH_STAR_KEY,
+  PARTNER_NAME_KEY,
+  PARTNER_PHONE_KEY,
+  RIGHT_SIZED_KEY,
+  WEEK_COMMITMENTS,
+} from "@/lib/workbook";
 
 const A_YEAR = 60 * 60 * 24 * 365;
 
@@ -80,10 +93,21 @@ export async function createGoal(formData: FormData) {
   // worth logging, but it is not a vow, and tomorrow it should not be on the
   // floor asking again. It is stamped with the day and written down already
   // done, because you only reach for this after the thing happened.
-  const oneOffOn =
-    tier === "atomic" && formData.get("recurrence") === "one_off"
-      ? todayIn(await getTimezone())
-      : null;
+  let oneOffOn: string | null = null;
+  if (tier === "atomic" && formData.get("recurrence") === "one_off") {
+    const today = todayIn(await getTimezone());
+    // Filling in a past day logs it on that day. Anything malformed, or in
+    // the future, falls back to today rather than being trusted.
+    const asked = text(formData.get("one_off_on"));
+    oneOffOn = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : today;
+  }
+
+  // A step written from Today is written because it is today's work, so it
+  // can arrive already picked.
+  const plannedRaw = text(formData.get("planned_on"));
+  const plannedAsked = plannedRaw && /^\d{4}-\d{2}-\d{2}$/.test(plannedRaw) ? plannedRaw : null;
+  // A step that asks for a full day is still created — just not picked.
+  const plannedOn = plannedAsked && (await chosenFor(plannedAsked)) < BIG_3 ? plannedAsked : null;
 
   const { data: created, error } = await db
     .from("goals")
@@ -91,14 +115,17 @@ export async function createGoal(formData: FormData) {
       tier,
       title,
       parent_id: parentId,
+      planned_on: tier === "micro" || tier === "mini" ? plannedOn : null,
       category_id: text(formData.get("category_id")),
       target_on: targetOn,
       // A new macro goal is a dream until it has been evaluated. Capturing must
-      // be frictionless; committing must not be.
-      stage: tier === "macro" ? "dream" : "focus",
+      // be frictionless; committing must not be. The one exception is the
+      // very first goal, set up from the start-here guide, which says so.
+      stage: tier === "macro" && formData.get("stage") !== "focus" ? "dream" : "focus",
       detail: text(formData.get("detail")),
       floor: text(formData.get("floor")),
       ceiling: text(formData.get("ceiling")),
+      cue: tier === "atomic" ? text(formData.get("cue")) : null,
       domain: (text(formData.get("domain")) as GoalDomain | null) ?? "general",
       // Atomic goals are habits: they are logged per day, never finished once.
       is_recurring: tier === "atomic",
@@ -132,6 +159,7 @@ export async function updateGoal(formData: FormData) {
       detail: text(formData.get("detail")),
       floor: text(formData.get("floor")),
       ceiling: text(formData.get("ceiling")),
+      cue: text(formData.get("cue")),
     })
     .eq("id", id);
   assertOk("Updating the goal", error);
@@ -139,13 +167,137 @@ export async function updateGoal(formData: FormData) {
 }
 
 /**
- * No cap. The counts on the dream board show what you are carrying and you
- * make the call — a tool that refuses is a tool you route around.
+ * The way into focus from the dream board. A goal comes in with a first
+ * step, a why, and a plan for its likeliest obstacle — whichever of those it
+ * does not already have arrives with the form. If focus is full, the form
+ * also names the goal that makes room.
  */
-export async function promoteToFocus(id: string) {
+export async function bringIntoFocus(formData: FormData) {
+  const id = text(formData.get("id"));
+  if (!id || !UUID.test(id)) return;
   const db = supabaseAdmin();
-  const { error } = await db.from("goals").update({ stage: "focus" }).eq("id", id);
+
+  const [{ data: goal, error: readError }, { data: openSteps, error: stepsError }] =
+    await Promise.all([
+      db
+        .from("goals")
+        .select("category_id, target_on, why, obstacle, obstacle_plan, stage")
+        .eq("id", id)
+        .eq("tier", "macro")
+        .maybeSingle(),
+      db.from("goals").select("id").eq("parent_id", id).eq("status", "active").limit(1),
+    ]);
+  assertOk("Finding the goal", readError);
+  assertOk("Counting its steps", stepsError);
+  // Already in: a second submit must not add a second first step.
+  if (!goal || goal.stage === "focus") return;
+
+  const firstStep = text(formData.get("first_step"));
+  const why = text(formData.get("why")) ?? goal.why;
+  const obstacle = text(formData.get("obstacle")) ?? goal.obstacle;
+  const plan = text(formData.get("obstacle_plan")) ?? goal.obstacle_plan;
+  // The form requires these; this is the same rule for anything that
+  // arrives without having been through the form.
+  if (!why || !obstacle || !plan || ((openSteps ?? []).length === 0 && !firstStep)) return;
+
+  if (firstStep) {
+    const { error } = await db.from("goals").insert({
+      tier: "micro",
+      title: firstStep,
+      parent_id: id,
+      category_id: goal.category_id,
+      target_on: goal.target_on,
+    });
+    assertOk("Adding the first step", error);
+  }
+
+  const { error } = await db
+    .from("goals")
+    .update({ stage: "focus", why, obstacle, obstacle_plan: plan })
+    .eq("id", id);
   assertOk("Moving the goal into focus", error);
+
+  // Brought in first, room made second: if the second write fails the
+  // board carries one too many for a moment, rather than one too few.
+  const makeRoom = text(formData.get("make_room"));
+  if (makeRoom && UUID.test(makeRoom)) {
+    const { error } = await db
+      .from("goals")
+      .update({ stage: "shelved" })
+      .eq("id", makeRoom)
+      .eq("tier", "macro");
+    assertOk("Setting aside the goal that makes room", error);
+  }
+  refresh();
+}
+
+/**
+ * Names the big one — the single goal that would define the year. Setting it
+ * clears any other, so there is only ever one; calling it on the goal that
+ * already holds the title takes it away.
+ */
+export async function setKeystone(id: string, on: boolean) {
+  const db = supabaseAdmin();
+  // Set first, clear the others second: if the second write fails there are
+  // briefly two, which the next change repairs — rather than none.
+  const { error } = await db.from("goals").update({ keystone: on }).eq("id", id);
+  assertOk("Naming the big one", error);
+  if (on) {
+    const { error: clearError } = await db
+      .from("goals")
+      .update({ keystone: false })
+      .eq("tier", "macro")
+      .eq("keystone", true)
+      .neq("id", id);
+    assertOk("Clearing the previous big one", clearError);
+  }
+  refresh();
+}
+
+/**
+ * Moves a daily item one place up or down its list. Order on Today is the
+ * order the day happens in, so it is yours to set. The whole list is
+ * renumbered each time, which also repairs any ties left by rows that were
+ * created with the same default position.
+ */
+export async function moveDailyItem(kind: "floor" | "habit", id: string, direction: -1 | 1) {
+  const db = supabaseAdmin();
+  const { data, error } =
+    kind === "floor"
+      ? await db
+          .from("goals")
+          .select("id, sort_order, created_at")
+          .eq("tier", "atomic")
+          .eq("status", "active")
+          .is("one_off_on", null)
+          .order("sort_order")
+          .order("created_at")
+      : await db
+          .from("habits")
+          .select("id, sort_order, created_at")
+          .is("archived_at", null)
+          .order("sort_order")
+          .order("created_at");
+  assertOk("Reading the order", error);
+
+  const rows = (data ?? []) as { id: string; sort_order: number }[];
+  const before = new Map(rows.map((row) => [row.id, row.sort_order]));
+  const ids = rows.map((row) => row.id);
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (from === -1 || to < 0 || to >= ids.length) return;
+  [ids[from], ids[to]] = [ids[to], ids[from]];
+
+  const table = kind === "floor" ? "goals" : "habits";
+  for (const [index, rowId] of ids.entries()) {
+    // Usually two rows; more only when earlier rows shared a position.
+    if (before.get(rowId) === index + 1) continue;
+    const { error: writeError } = await db
+      .from(table)
+      .update({ sort_order: index + 1 })
+      .eq("id", rowId);
+    assertOk("Saving the order", writeError);
+  }
   refresh();
 }
 
@@ -153,6 +305,25 @@ export async function shelveGoal(id: string) {
   const db = supabaseAdmin();
   const { error } = await db.from("goals").update({ stage: "shelved" }).eq("id", id);
   assertOk("Shelving the goal", error);
+  refresh();
+}
+
+/**
+ * Why it matters, what will get in the way, and what you will do when it
+ * does. The outcome picture alone is the weakest form of a goal; these three
+ * sentences are what turn it into a plan.
+ */
+export async function saveGoalPlan(id: string, formData: FormData) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goals")
+    .update({
+      why: text(formData.get("why")),
+      obstacle: text(formData.get("obstacle")),
+      obstacle_plan: text(formData.get("obstacle_plan")),
+    })
+    .eq("id", id);
+  assertOk("Saving the plan", error);
   refresh();
 }
 
@@ -281,7 +452,12 @@ export async function completeGoalOn(id: string, day: string) {
   const db = supabaseAdmin();
   const { error } = await db
     .from("goals")
-    .update({ status: "done", completed_at: localNoonOf(day, await getTimezone()) })
+    .update({
+      status: "done",
+      completed_at: localNoonOf(day, await getTimezone()),
+      // Filed under the day it happened, so it shows there as closed work.
+      planned_on: day,
+    })
     .eq("id", id)
     .eq("is_recurring", false);
   assertOk("Completing the goal", error);
@@ -289,10 +465,123 @@ export async function completeGoalOn(id: string, day: string) {
 }
 
 /** Pulls a goal onto a given day — the digital version of moving the sticky. */
+/** How many steps a day holds. */
+const BIG_3 = 3;
+
+/**
+ * Steps chosen for a day, finished or not — counted exactly as Today shows
+ * them. A step under a goal that has since left focus is not on the screen,
+ * so it must not hold a slot either.
+ */
+async function chosenFor(day: string): Promise<number> {
+  const board = await getToday(await getTimezone(), day);
+  return board.committed.length + board.closed.length;
+}
+
+/** Pulls a step onto a given day — the digital version of moving the sticky. */
 export async function planForDay(id: string, day: string) {
+  if (!UUID.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(day))) return;
+  // The cap is held here rather than in each screen that can pick.
+  if ((await chosenFor(day)) >= BIG_3) return;
   const db = supabaseAdmin();
-  const { error } = await db.from("goals").update({ planned_on: day }).eq("id", id);
+  const { error } = await db
+    .from("goals")
+    .update({ planned_on: day })
+    .eq("id", id)
+    // Only a step is something to do on a day.
+    .in("tier", ["micro", "mini"]);
   assertOk("Committing to the goal", error);
+  refresh();
+}
+
+/**
+ * Gives a goal its number: what is counted, the target, and whether it is
+ * counted by hand or from the days the goal's habits are done. An empty
+ * target takes the measure off again.
+ */
+export async function saveMeasure(formData: FormData) {
+  const id = text(formData.get("id"));
+  if (!id || !UUID.test(id)) return;
+  // "1,000" and "1 000" are numbers to the person typing them.
+  const typed = (text(formData.get("measure_target")) ?? "").replace(/[,\s]/g, "");
+  const target = typed === "" ? Number.NaN : Number(typed);
+  // Something was typed that is not a number: change nothing, rather than
+  // read it as "take the measure off".
+  if (typed !== "" && !(Number.isFinite(target) && target >= 1)) return;
+  const source = formData.get("measure_source") === "habits" ? "habits" : "manual";
+  const db = supabaseAdmin();
+
+  const { data: goal, error: readError } = await db
+    .from("goals")
+    .select("measure_source, measure_since")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the goal", readError);
+  if (!goal) return;
+
+  const valid = Number.isFinite(target) && target >= 1;
+  const { error } = await db
+    .from("goals")
+    .update(
+      valid
+        ? {
+            measure_label: text(formData.get("measure_label")),
+            measure_target: Math.min(1_000_000, Math.round(target)),
+            measure_source: source,
+            // Counting from habits starts the day it is switched on, so the
+            // number is about this goal and not the habit's whole past —
+            // unless it was already counting.
+            measure_since:
+              source === "habits"
+                ? goal.measure_source === "habits" && goal.measure_since
+                  ? goal.measure_since
+                  : (text(formData.get("measure_since")) ?? todayIn(await getTimezone()))
+                : null,
+          }
+        : {
+            measure_label: null,
+            measure_target: null,
+            measure_source: "manual",
+            measure_since: null,
+            // A measure added later starts from nothing, not the old count.
+            measure_value: 0,
+          },
+    )
+    .eq("id", id);
+  assertOk("Saving the measure", error);
+  refresh();
+}
+
+/** Moves a hand-counted measure by one, up or down, never below zero. */
+export async function bumpMeasure(id: string, by: 1 | -1) {
+  // Whatever arrives, it moves by one.
+  if (!UUID.test(id) || (by !== 1 && by !== -1)) return;
+  const db = supabaseAdmin();
+  const { data: goal, error: readError } = await db
+    .from("goals")
+    .select("measure_value")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the goal", readError);
+  if (!goal) return;
+  const { error } = await db
+    .from("goals")
+    .update({
+      measure_value: Math.max(0, (goal.measure_value ?? 0) + by),
+      // Counting one more is the goal moving: it restarts the "quiet" clock,
+      // the same way finishing a step does.
+      ...(by === 1 ? { recommitted_at: new Date().toISOString() } : {}),
+    })
+    .eq("id", id);
+  assertOk("Counting", error);
+  refresh();
+}
+
+/** Takes a step off the week it was committed to. The step itself stays. */
+export async function uncommitGoal(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("goals").update({ committed_week: null }).eq("id", id);
+  assertOk("Taking it off the week", error);
   refresh();
 }
 
@@ -305,9 +594,27 @@ export async function unplanGoal(id: string) {
 
 export async function reopenGoal(id: string) {
   const db = supabaseAdmin();
+  const today = todayIn(await getTimezone());
+  const { data: goal, error: readError } = await db
+    .from("goals")
+    .select("planned_on, committed_week")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding the goal", readError);
+
   const { error } = await db
     .from("goals")
-    .update({ status: "active", completed_at: null })
+    .update({
+      status: "active",
+      completed_at: null,
+      // A step marked done on a past day was filed under that day. Reopened,
+      // it goes back to the pool rather than turning up as "picked earlier".
+      // A week's commitment was filed under the day it was done; un-ticked,
+      // it goes back to being the week's offer rather than a pick for today.
+      ...(goal?.planned_on && (goal.planned_on < today || goal.committed_week)
+        ? { planned_on: null }
+        : {}),
+    })
     .eq("id", id);
   assertOk("Reopening the goal", error);
   refresh();
@@ -320,6 +627,15 @@ export async function deleteGoal(id: string) {
   const { error } = await db.from("goals").delete().eq("id", id);
   assertOk("Deleting the goal", error);
   refresh();
+}
+
+/**
+ * Deleting a goal from its own screen. The screen no longer exists once the
+ * row is gone, so this leaves for the board rather than a not-found page.
+ */
+export async function deleteGoalAndLeave(id: string) {
+  await deleteGoal(id);
+  redirect("/vision");
 }
 
 /**
@@ -356,6 +672,24 @@ export async function toggleHabitDay(goalId: string, day: string, hitCeiling = f
   refresh();
 }
 
+/**
+ * Marks a logged day as having reached the ceiling, or takes that back. A
+ * separate action from the toggle so that un-marking the ceiling can never
+ * clear the day itself — the floor was still held.
+ */
+export async function setCeiling(goalId: string, day: string, hit: boolean) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goal_completions")
+    .update({ hit_ceiling: hit })
+    .eq("goal_id", goalId)
+    .eq("completed_on", day);
+  assertOk("Marking the ceiling", error);
+  refresh();
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -373,6 +707,7 @@ function assertImage(file: File) {
 }
 
 export async function uploadGoalImage(goalId: string, formData: FormData) {
+  if (!UUID.test(goalId)) return;
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -384,6 +719,8 @@ export async function uploadGoalImage(goalId: string, formData: FormData) {
     .eq("id", goalId)
     .maybeSingle();
   assertOk("Finding the goal", readError);
+  // Nothing is stored for a goal that does not exist.
+  if (!existing) return;
 
   const extension = file.type.split("/")[1]?.replace("jpeg", "jpg") ?? "jpg";
   // Randomised name so replacing an image never collides with a cached URL.
@@ -428,6 +765,17 @@ async function readProofPath(target: "goal" | "entry", id: string): Promise<stri
   return data?.image_path ?? null;
 }
 
+async function proofTargetExists(target: "goal" | "entry", id: string): Promise<boolean> {
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from(target === "goal" ? "goals" : "evidence_entries")
+    .select("id")
+    .eq("id", id)
+    .maybeSingle();
+  assertOk("Finding what the photo belongs to", error);
+  return data !== null;
+}
+
 async function writeProofPath(target: "goal" | "entry", id: string, path: string | null) {
   const db = supabaseAdmin();
   const { error } =
@@ -443,11 +791,10 @@ async function writeProofPath(target: "goal" | "entry", id: string, path: string
  * can carry both. Evidence entries take the same treatment, so a win that was
  * never on the board can carry a picture too.
  */
-export async function attachProofPhoto(
-  target: "goal" | "entry",
-  id: string,
-  formData: FormData,
-) {
+export async function attachProofPhoto(target: "goal" | "entry", id: string, formData: FormData) {
+  if (!UUID.test(id)) return;
+  // Nothing is stored for a win or goal that does not exist.
+  if (!(await proofTargetExists(target, id))) return;
   const file = formData.get("image");
   if (!(file instanceof File) || file.size === 0) return;
   assertImage(file);
@@ -521,36 +868,34 @@ export async function addEvidenceEntry(formData: FormData) {
   if (created && file instanceof File && file.size > 0) {
     // The win is already saved, so a photo that fails to upload costs the
     // picture rather than the entry.
-    await attachProofPhoto("entry", created.id, formData);
+    try {
+      await attachProofPhoto("entry", created.id, formData);
+    } catch {
+      // Swallowed on purpose: reporting it would invite a retry that
+      // stacks the same win twice. The photo can be added from the win.
+    }
   }
   refresh();
 }
 
-/**
- * A win. Not a goal and not a task — there is nothing to finish, so it goes
- * straight down with the day it happened on and never comes back as work.
- */
-export async function addWin(formData: FormData) {
-  const body = text(formData.get("text"));
-  if (!body) return;
+/** Corrects a hand-written win: what it was, when, and where it belongs. */
+export async function updateEvidenceEntry(id: string, formData: FormData) {
+  const title = text(formData.get("title"));
+  if (!title) return;
 
-  const timeZone = await getTimezone();
+  const happenedOn = text(formData.get("happened_on"));
   const db = supabaseAdmin();
-  const { error } = await db.from("wins").insert({
-    text: body,
-    category_id: text(formData.get("category_id")),
-    // The day being filled in, when one was passed. Backfilling yesterday has
-    // to date the win to yesterday or the streak counts a day that was empty.
-    happened_on: text(formData.get("happened_on")) ?? todayIn(timeZone),
-  });
-  assertOk("Logging the win", error);
-  refresh();
-}
-
-export async function deleteWin(id: string) {
-  const db = supabaseAdmin();
-  const { error } = await db.from("wins").delete().eq("id", id);
-  assertOk("Removing the win", error);
+  const { error } = await db
+    .from("evidence_entries")
+    .update({
+      title,
+      note: text(formData.get("note")),
+      category_id: text(formData.get("category_id")),
+      // A cleared date keeps the one it had rather than failing the save.
+      ...(happenedOn && /^\d{4}-\d{2}-\d{2}$/.test(happenedOn) ? { happened_on: happenedOn } : {}),
+    })
+    .eq("id", id);
+  assertOk("Updating the win", error);
   refresh();
 }
 
@@ -650,59 +995,155 @@ export async function logProgramEngagement(id: string, day: string) {
 }
 
 function habitFields(formData: FormData) {
-  const repeatKind = (text(formData.get("repeat_kind")) as HabitRepeat | null) ?? "daily";
-  // Checkbox group: only the ticked days come through.
-  const weekdays = formData
-    .getAll("weekdays")
-    .map((value) => Number(value))
-    .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6);
+  // Day chips: only the ticked days come through.
+  const weekdays = [
+    ...new Set(
+      formData
+        .getAll("weekdays")
+        .map((value) => Number(value))
+        .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+    ),
+  ].sort((a, b) => a - b);
+  // Some days chosen is a schedule; none, or all seven, is simply every day.
+  // (The database rejects a "chosen days" habit with no days.)
+  // The form says which of the three rhythms was picked; the day chips and
+  // the weekly number are both submitted regardless, so only the one that
+  // belongs to the answer is read.
+  const rhythm = text(formData.get("rhythm"));
+  const chosenDays =
+    rhythm !== "daily" && rhythm !== "week" && weekdays.length > 0 && weekdays.length < 7;
+  const perWeek = Number(text(formData.get("weekly_target")) ?? "");
+  const weeklyTarget =
+    rhythm === "week" && Number.isInteger(perWeek) ? Math.max(1, Math.min(6, perWeek)) : null;
 
   const target = Number(text(formData.get("target_per_day")) ?? "1");
 
   return {
     name: text(formData.get("name")),
     detail: text(formData.get("detail")),
+    cue: text(formData.get("cue")),
     category_id: text(formData.get("category_id")),
     goal_id: text(formData.get("goal_id")),
-    repeat_kind: repeatKind,
-    // A weekday habit with no days chosen is rejected by the database, so
-    // fall back to every day rather than failing the save.
-    weekdays: repeatKind === "weekdays" && weekdays.length > 0 ? weekdays : [],
-    repeat_fallback: repeatKind === "weekdays" && weekdays.length === 0,
+    repeat_kind: (chosenDays ? "weekdays" : "daily") as HabitRepeat,
+    weekdays: chosenDays ? weekdays : [],
+    weekly_target: weeklyTarget,
     target_per_day: Number.isFinite(target) ? Math.max(1, Math.min(50, Math.round(target))) : 1,
     slot: (text(formData.get("slot")) as HabitSlot | null) ?? "anytime",
     ends_on: text(formData.get("ends_on")),
   };
 }
 
+/**
+ * Sets the rhythm of several habits at once: each is either every day or a
+ * number of times a week. The fields are `rhythm:<habit id>`.
+ */
+export async function setHabitRhythms(formData: FormData) {
+  const db = supabaseAdmin();
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("rhythm:")) continue;
+    const id = field.slice("rhythm:".length);
+    if (!UUID.test(id)) continue;
+    const perWeek = Number(value);
+    const weekly = Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= 6 ? perWeek : null;
+    const { error } = await db
+      .from("habits")
+      .update(
+        weekly === null
+          ? { weekly_target: null }
+          : // A weekly number replaces any set days: it is one or the other.
+            { weekly_target: weekly, repeat_kind: "daily" as HabitRepeat, weekdays: [] },
+      )
+      .eq("id", id);
+    assertOk("Setting how often", error);
+  }
+  await saveJournalEntry(RIGHT_SIZED_KEY, todayIn(await getTimezone()));
+  refresh();
+}
+
+/**
+ * Ties several daily items to their moments at once. The fields are
+ * `cue:<floor|habit>:<id>`; an item with nothing picked is left as it was.
+ */
+export async function setCues(formData: FormData) {
+  const db = supabaseAdmin();
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("cue:")) continue;
+    const [, kind, id] = field.split(":");
+    const cue = text(value);
+    if (!cue || !UUID.test(id ?? "")) continue;
+    const { error } =
+      kind === "habit"
+        ? await db
+            .from("habits")
+            .update({ cue: cue.slice(0, 80) })
+            .eq("id", id)
+        : await db
+            .from("goals")
+            .update({ cue: cue.slice(0, 80) })
+            .eq("id", id)
+            .eq("tier", "atomic");
+    assertOk("Saving the moment", error);
+  }
+  // A floor item's bad-day version, where one was written.
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("small:")) continue;
+    const id = field.slice("small:".length);
+    const small = text(value);
+    if (!small || !UUID.test(id)) continue;
+    const { error } = await db
+      .from("goals")
+      .update({ floor: small.slice(0, 120) })
+      .eq("id", id)
+      .eq("tier", "atomic");
+    assertOk("Saving the bad-day version", error);
+  }
+  // Asked once: whatever was skipped was skipped on purpose.
+  await saveJournalEntry(CUED_KEY, todayIn(await getTimezone()));
+  refresh();
+}
+
 export async function addHabit(formData: FormData) {
-  const { name, repeat_fallback, ...fields } = habitFields(formData);
+  const { name, ...fields } = habitFields(formData);
   if (!name) return;
 
   const db = supabaseAdmin();
   const { error } = await db.from("habits").insert({
     ...fields,
     name,
-    repeat_kind: repeat_fallback ? "daily" : fields.repeat_kind,
+    // The database's own "today" is UTC, which in the Americas is tomorrow
+    // by early evening — and a habit added then would not be due until then.
+    started_on: todayIn(await getTimezone()),
   });
   assertOk("Adding the habit", error);
   refresh();
 }
 
 export async function updateHabit(id: string, formData: FormData) {
-  const { name, repeat_fallback, ...fields } = habitFields(formData);
+  const { name, ...fields } = habitFields(formData);
   if (!name) return;
 
   const db = supabaseAdmin();
   const { error } = await db
     .from("habits")
-    .update({ ...fields, name, repeat_kind: repeat_fallback ? "daily" : fields.repeat_kind })
+    .update({ ...fields, name })
     .eq("id", id);
   assertOk("Updating the habit", error);
   refresh();
 }
 
 /** Archiving keeps the history; deleting would throw away the streak. */
+/** Puts a floor item that was let go back on the floor. */
+export async function restoreFloorItem(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db
+    .from("goals")
+    .update({ status: "active" })
+    .eq("id", id)
+    .eq("tier", "atomic");
+  assertOk("Bringing the floor item back", error);
+  refresh();
+}
+
 export async function archiveHabit(id: string, archived: boolean) {
   const db = supabaseAdmin();
   const { error } = await db
@@ -847,7 +1288,11 @@ export async function syncStravaDay(day: string): Promise<number> {
       await ensureGoalDayLogged(link.goal_id, activity.localDate);
       logged += 1;
     } else if (link?.habit_id) {
-      await ensureHabitDayLogged(link.habit_id, activity.localDate, targets.get(link.habit_id) ?? 1);
+      await ensureHabitDayLogged(
+        link.habit_id,
+        activity.localDate,
+        targets.get(link.habit_id) ?? 1,
+      );
       logged += 1;
     }
 
@@ -1021,48 +1466,379 @@ export async function saveJournalEntry(promptKey: string, response: string) {
   const db = supabaseAdmin();
   const { error } = await db
     .from("journal_entries")
-    .upsert({ prompt_key: promptKey, response: response.trim() || null }, { onConflict: "owner_id,prompt_key" });
+    .upsert(
+      { prompt_key: promptKey, response: response.trim() || null },
+      { onConflict: "owner_id,prompt_key" },
+    );
   assertOk("Saving the journal entry", error);
   refresh();
 }
 
+/**
+ * Starts a twelve-week season from this week's Monday. A season already
+ * standing is closed first and what it came to is kept, so starting the next
+ * one never throws the last one away.
+ */
+export async function startSeason(formData: FormData) {
+  const timeZone = await getTimezone();
+  const report = await getSeasonReport(timeZone);
+  const start = weekStartOf(todayIn(timeZone));
+  // Restarted in the week it began, there is nothing behind it to file.
+  if (report && report.season.start < start) {
+    const lastDay = new Date(`${start}T00:00:00Z`);
+    lastDay.setUTCDate(lastDay.getUTCDate() - 1);
+    const closed: PastSeason = {
+      ...report.season,
+      // Filed for the days it actually ran, not the twelve weeks it planned.
+      end: report.standing.over ? report.standing.end : lastDay.toISOString().slice(0, 10),
+      wins: report.wins,
+      daysShownUp: report.daysShownUp,
+      commitmentsKept: report.commitmentsKept,
+      commitmentsMade: report.commitmentsMade,
+      finished: report.finished,
+    };
+    // Oldest first in storage; a couple of years of seasons is plenty.
+    const past = [...report.past].reverse();
+    await saveJournalEntry(PAST_SEASONS_KEY, JSON.stringify([...past, closed].slice(-8)));
+  }
+  const season: Season = {
+    start,
+    name: (text(formData.get("season_name")) ?? "").slice(0, 60) || null,
+  };
+  await saveJournalEntry(SEASON_KEY, JSON.stringify(season));
+}
+
+/**
+ * Names the one person the week is sent to. A phone number is optional: with
+ * one, "send" opens a message already addressed to them.
+ */
+export async function saveWeekPartner(formData: FormData) {
+  const name = (text(formData.get("partner_name")) ?? "").slice(0, 60);
+  // Digits and a leading plus only — it ends up in a link.
+  const phone = (text(formData.get("partner_phone")) ?? "").replace(/[^\d+]/g, "").slice(0, 20);
+  await saveJournalEntry(PARTNER_NAME_KEY, name);
+  await saveJournalEntry(PARTNER_PHONE_KEY, name ? phone : "");
+}
+
+/** The identity statement, saved from a form rather than on blur. */
+export async function saveNorthStar(formData: FormData) {
+  await saveJournalEntry(NORTH_STAR_KEY, String(formData.get("north_star") ?? ""));
+}
+
 export async function saveWeeklyReview(formData: FormData) {
   const timeZone = await getTimezone();
-  const weekStart = text(formData.get("week_start")) ?? weekStartOf(todayIn(timeZone));
+  const asked = text(formData.get("week_start"));
+  // Whatever arrives is snapped to its Monday, so a week has one review.
+  const weekStart = weekStartOf(
+    asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : todayIn(timeZone),
+  );
+  const sunday = new Date(`${weekStart}T00:00:00Z`);
+  sunday.setUTCDate(sunday.getUTCDate() + 6);
+  const weekOver = sunday.toISOString().slice(0, 10) < todayIn(timeZone);
+  const rawScore = text(formData.get("consistency_pct"));
+  const score = rawScore === null ? Number.NaN : Number(rawScore);
 
   const db = supabaseAdmin();
-  const { error } = await db
-    .from("weekly_reviews")
-    .upsert({ week_start: weekStart, note: text(formData.get("note")) }, { onConflict: "owner_id,week_start" });
+  const { error } = await db.from("weekly_reviews").upsert(
+    {
+      week_start: weekStart,
+      biggest_win: text(formData.get("biggest_win")),
+      lesson: text(formData.get("lesson")),
+      next_change: text(formData.get("next_change")),
+      // Kept only once the week is over: closed on a Saturday, the figure
+      // would be six days' worth, frozen. Until then the live count is shown.
+      consistency_pct:
+        Number.isFinite(score) && weekOver ? Math.max(0, Math.min(100, Math.round(score))) : null,
+    },
+    { onConflict: "owner_id,week_start" },
+  );
   assertOk("Saving the weekly review", error);
+
+  // An item that kept slipping got one question, and this is its answer.
+  for (const [field, value] of formData.entries()) {
+    if (!field.startsWith("fix:")) continue;
+    const [, kind, id] = field.split(":");
+    if (!UUID.test(id ?? "")) continue;
+    const answer = String(value);
+    if (kind === "floor") {
+      const small = text(formData.get(`small:${id}`));
+      if (answer === "smaller" && small) {
+        const { error: fixError } = await db.from("goals").update({ floor: small }).eq("id", id);
+        assertOk("Saving the smaller version", fixError);
+      } else if (answer === "drop") {
+        const { error: fixError } = await db
+          .from("goals")
+          .update({ status: "archived" })
+          .eq("id", id)
+          .eq("tier", "atomic");
+        assertOk("Letting the floor item go", fixError);
+      }
+    } else if (kind === "habit") {
+      const perWeek = Number(answer);
+      if (Number.isInteger(perWeek) && perWeek >= 1 && perWeek <= 6) {
+        const { error: fixError } = await db
+          .from("habits")
+          .update({ weekly_target: perWeek, repeat_kind: "daily" as HabitRepeat, weekdays: [] })
+          .eq("id", id);
+        assertOk("Making the habit smaller", fixError);
+      } else if (answer === "drop") {
+        const { error: fixError } = await db
+          .from("habits")
+          .update({ archived_at: new Date().toISOString() })
+          .eq("id", id);
+        assertOk("Letting the habit go", fixError);
+      }
+    }
+  }
+
+  // The review ends in next week's commitments: at most three steps, each
+  // either picked from a goal's open steps or written on the spot. Only a
+  // form that asked the question changes them.
+  if (formData.get("plans") !== null) {
+    const planDate = new Date(`${weekStart}T00:00:00Z`);
+    planDate.setUTCDate(planDate.getUTCDate() + 7);
+    const planWeek = planDate.toISOString().slice(0, 10);
+
+    // "Still want it?" answered no: the goal goes back to waiting its turn.
+    const shelved = formData
+      .getAll("shelve")
+      .map(String)
+      .filter((id) => UUID.test(id));
+    if (shelved.length > 0) {
+      const { error: shelveError } = await db
+        .from("goals")
+        .update({ stage: "shelved" })
+        .in("id", shelved)
+        .eq("tier", "macro");
+      assertOk("Setting the goal down", shelveError);
+    }
+
+    const picked = formData
+      .getAll("commit")
+      .map(String)
+      .filter((id) => UUID.test(id));
+
+    for (const [field, value] of formData.entries()) {
+      if (!field.startsWith("new_step:")) continue;
+      const parentId = field.slice("new_step:".length);
+      const title = text(value);
+      if (!title || !UUID.test(parentId)) continue;
+      const { data: parent, error: parentError } = await db
+        .from("goals")
+        .select("category_id, target_on")
+        .eq("id", parentId)
+        // A step is written under a goal, never under another step.
+        .eq("tier", "macro")
+        .maybeSingle();
+      assertOk("Reading the goal", parentError);
+      if (!parent) continue;
+      const { data: created, error: createError } = await db
+        .from("goals")
+        .insert({
+          tier: "micro",
+          title,
+          parent_id: parentId,
+          category_id: parent.category_id,
+          target_on: parent.target_on,
+        })
+        .select("id")
+        .single();
+      assertOk("Adding the step", createError);
+      if (created) picked.push(created.id);
+    }
+
+    // A commitment already kept stays kept: only open ones are replaced by
+    // what the form says, and the kept ones count toward the three.
+    const { data: keptRows, error: keptError } = await db
+      .from("goals")
+      .select("id")
+      .eq("committed_week", planWeek)
+      .eq("status", "done");
+    assertOk("Counting commitments already kept", keptError);
+    const kept = (keptRows ?? []).length;
+    const commitments = [...new Set(picked)].slice(0, Math.max(0, WEEK_COMMITMENTS - kept));
+    // Clear first, so un-ticking one in an edited review takes it off the week.
+    const { error: clearError } = await db
+      .from("goals")
+      .update({ committed_week: null })
+      .eq("committed_week", planWeek)
+      .eq("status", "active");
+    assertOk("Clearing the week's commitments", clearError);
+    if (commitments.length > 0) {
+      const { error: commitError } = await db
+        .from("goals")
+        .update({ committed_week: planWeek })
+        .in("id", commitments)
+        // Only a step can be committed to, whatever id arrives.
+        .in("tier", ["micro", "mini"]);
+      assertOk("Committing to the week", commitError);
+    }
+  }
+
   refresh();
+  // Closing last week's review moves the default on to the new week, so the
+  // screen is pointed back at the one just closed — where "Week closed" and
+  // the share button are.
+  redirect(`/review?week=${weekStart}`);
 }
 
-export async function addBook(formData: FormData) {
-  const title = text(formData.get("title"));
-  if (!title) return;
-
+/**
+ * Sends one notification to the device asking for it, straight away. The
+ * evening reminder only arrives when there is something to say, which makes
+ * it hard to tell "nothing to say" from "not working"; this settles it.
+ */
+export async function sendTestReminder(endpoint: string): Promise<"sent" | "gone" | "failed"> {
+  if (!pushConfigured() || typeof endpoint !== "string") return "failed";
   const db = supabaseAdmin();
-  const { error } = await db
-    .from("reading_list")
-    .insert({ title, why_it_matters: text(formData.get("why_it_matters")) });
-  assertOk("Adding the book", error);
-  refresh();
+  const { data: subscription, error } = await db
+    .from("push_subscriptions")
+    .select("id, endpoint, p256dh, auth")
+    .eq("endpoint", endpoint)
+    .maybeSingle();
+  assertOk("Finding this device", error);
+  if (!subscription) return "gone";
+  const origin = (await headers()).get("origin") ?? `https://${(await headers()).get("host")}`;
+  try {
+    const delivered = await sendPush(
+      subscription,
+      {
+        title: "Reminders are working",
+        body: "This is where the evening reminder will arrive.",
+        url: "/more",
+      },
+      origin,
+    );
+    if (!delivered) {
+      await db.from("push_subscriptions").delete().eq("id", subscription.id);
+      return "gone";
+    }
+    return "sent";
+  } catch {
+    return "failed";
+  }
 }
 
-export async function toggleBookFinished(id: string, finished: boolean) {
+const PUSH_HOSTS = [
+  "push.apple.com",
+  "fcm.googleapis.com",
+  "push.services.mozilla.com",
+  "notify.windows.com",
+];
+const MAX_DEVICES = 5;
+
+/**
+ * Remembers a device for the evening reminder. Keyed by the endpoint the
+ * browser was given, so turning reminders on twice is the same as once.
+ */
+export async function savePushSubscription(
+  subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
+  timeZone: string,
+) {
+  // Only the push services browsers actually use. The reminder run posts to
+  // whatever is stored here, so it must not be an address of someone's choosing.
+  let host: string;
+  try {
+    host = new URL(subscription.endpoint).hostname;
+  } catch {
+    return;
+  }
+  if (
+    !subscription.endpoint.startsWith("https://") ||
+    !PUSH_HOSTS.some((ok) => host === ok || host.endsWith(`.${ok}`))
+  ) {
+    return;
+  }
+  if (!subscription.keys?.p256dh || !subscription.keys.auth) return;
+
   const db = supabaseAdmin();
-  const { error } = await db
-    .from("reading_list")
-    .update({ finished_at: finished ? new Date().toISOString() : null })
-    .eq("id", id);
-  assertOk("Updating the book", error);
-  refresh();
+  // A handful of devices at most. Past that, the oldest are let go.
+  const { data: existing } = await db
+    .from("push_subscriptions")
+    .select("id, endpoint")
+    .order("created_at", { ascending: false });
+  const stale = (existing ?? [])
+    .filter((row) => row.endpoint !== subscription.endpoint)
+    .slice(MAX_DEVICES - 1);
+  for (const row of stale) await db.from("push_subscriptions").delete().eq("id", row.id);
+
+  const { error } = await db.from("push_subscriptions").upsert(
+    {
+      endpoint: subscription.endpoint,
+      p256dh: subscription.keys.p256dh,
+      auth: subscription.keys.auth,
+      time_zone: isValidTimezone(timeZone) ? timeZone : "UTC",
+    },
+    { onConflict: "endpoint" },
+  );
+  assertOk("Turning reminders on", error);
 }
 
-export async function deleteBook(id: string) {
+export async function removePushSubscription(endpoint: string) {
   const db = supabaseAdmin();
-  const { error } = await db.from("reading_list").delete().eq("id", id);
-  assertOk("Removing the book", error);
-  refresh();
+  const { error } = await db.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  assertOk("Turning reminders off", error);
+}
+
+/**
+ * Takes days off on purpose — sick, travelling, resting. A paused day is not
+ * asked for: it neither spends a reserve nor ends the run. Pauses are kept as
+ * a list so that past ones go on being honoured when the run is recounted.
+ */
+export async function startPause(formData: FormData) {
+  const today = todayIn(await getTimezone());
+  const asked = text(formData.get("until"));
+  // No date, or one that makes no sense, means "tomorrow too": the tap was
+  // still a request to pause, and doing nothing would look like a failure.
+  const tomorrow = new Date(`${today}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const until =
+    asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked >= today
+      ? asked
+      : tomorrow.toISOString().slice(0, 10);
+
+  // Capped: past a month this is not a pause, and the run should say so.
+  const limit = new Date(`${today}T00:00:00Z`);
+  limit.setUTCDate(limit.getUTCDate() + MAX_PAUSE_DAYS - 1);
+  const to = until > limit.toISOString().slice(0, 10) ? limit.toISOString().slice(0, 10) : until;
+
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("journal_entries")
+    .select("response")
+    .eq("prompt_key", PAUSES_KEY)
+    .maybeSingle();
+  assertOk("Reading pauses", error);
+
+  // A new pause takes over from one already running. The days that one has
+  // already covered are kept — dropping them would turn rest into misses.
+  const dayBefore = new Date(`${today}T00:00:00Z`);
+  dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+  const yesterday = dayBefore.toISOString().slice(0, 10);
+  const earlier = parsePauses(data?.response)
+    .map((pause) => (pause.to >= today ? { ...pause, to: yesterday } : pause))
+    .filter((pause) => pause.from <= pause.to);
+  const pauses = [...earlier, { from: today, to, why: text(formData.get("why")) }];
+  await saveJournalEntry(PAUSES_KEY, JSON.stringify(pauses));
+}
+
+/** Ends the running pause as of yesterday, so today is asked for again. */
+export async function endPause() {
+  const today = todayIn(await getTimezone());
+  const db = supabaseAdmin();
+  const { data, error } = await db
+    .from("journal_entries")
+    .select("response")
+    .eq("prompt_key", PAUSES_KEY)
+    .maybeSingle();
+  assertOk("Reading pauses", error);
+
+  const yesterday = new Date(`${today}T00:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const until = yesterday.toISOString().slice(0, 10);
+
+  const pauses = parsePauses(data?.response)
+    .map((pause) => (pause.from <= today && today <= pause.to ? { ...pause, to: until } : pause))
+    // A pause started and ended on the same day never covered a full day.
+    .filter((pause) => pause.from <= pause.to);
+  await saveJournalEntry(PAUSES_KEY, JSON.stringify(pauses));
 }

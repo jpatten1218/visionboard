@@ -21,24 +21,19 @@ export function StravaStrip({
   return (
     <div className="mt-5">
       <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
-        <h3 className="text-[11px] uppercase tracking-[0.16em] text-muted">From Strava</h3>
+        <h3 className="eyebrow">From Strava</h3>
         <StravaSync day={day} isToday={isToday} />
       </div>
 
       {activities.length === 0 ? (
-        <p className="px-1 text-xs text-muted text-pretty">
-          Nothing on Strava for this day yet.
-        </p>
+        <p className="px-1 text-xs text-muted text-pretty">Nothing on Strava for this day yet.</p>
       ) : (
         <ul className="space-y-1.5">
           {activities.map((activity) => {
             const ticked = linked.has(activity.sport_type);
             const detail = describeActivity(activity);
             return (
-              <li
-                key={activity.id}
-                className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2"
-              >
+              <li key={activity.id} className="flex items-center gap-3 card px-3 py-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm leading-snug text-pretty">
                     {activity.name ?? sportLabel(activity.sport_type)}
@@ -49,8 +44,8 @@ export function StravaStrip({
                   </span>
                 </span>
                 <span
-                  className={`shrink-0 text-[10px] uppercase tracking-wider ${
-                    ticked ? "text-emerald-600" : "text-muted"
+                  className={`shrink-0 text-xs font-semibold ${
+                    ticked ? "text-good" : "text-muted"
                   }`}
                 >
                   {ticked ? "Logged" : "Not linked"}

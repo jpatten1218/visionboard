@@ -35,12 +35,16 @@ export type HabitRow = {
   owner_id: string;
   name: string;
   detail: string | null;
+  /** The moment that triggers it: "After school drop-off". */
+  cue: string | null;
   category_id: string | null;
   /** The macro goal this habit serves, if any. */
   goal_id: string | null;
   repeat_kind: HabitRepeat;
   /** 0 = Sunday. Only meaningful when repeat_kind is "weekdays". */
   weekdays: number[];
+  /** "N times a week, any days" (1–6). Null when the habit is tied to days. */
+  weekly_target: number | null;
   target_per_day: number;
   slot: HabitSlot;
   started_on: string;
@@ -112,6 +116,17 @@ export type GoalRow = {
   target_on: string | null;
   /** The day you committed to doing it, which is not the day it is due. */
   planned_on: string | null;
+  /** The Monday of the week this step was committed to in the weekly review. */
+  committed_week: string | null;
+  /** The one number the goal is measured by: "workouts", out of a target. */
+  measure_label: string | null;
+  measure_target: number | null;
+  /** The count, when it is kept by hand. */
+  measure_value: number;
+  /** "manual", or "habits" to count the days the goal's habits were done. */
+  measure_source: string;
+  /** The day counting began, for a habit-fed measure. */
+  measure_since: string | null;
   title: string;
   detail: string | null;
   domain: GoalDomain;
@@ -121,6 +136,8 @@ export type GoalRow = {
   check_alignment: CheckRating | null;
   check_energy: CheckRating | null;
   check_impact: CheckRating | null;
+  /** Macro goals: the one marked as the year's big one. At most one. */
+  keystone: boolean;
   /** Another goal that has to happen first. */
   blocked_by: string | null;
   recommitted_at: string | null;
@@ -130,6 +147,12 @@ export type GoalRow = {
   dropped_at: string | null;
   floor: string | null;
   ceiling: string | null;
+  /** Atomic goals: the moment that triggers it — "After I pour coffee". */
+  cue: string | null;
+  /** Macro goals: why it matters, the likeliest obstacle, and the plan for it. */
+  why: string | null;
+  obstacle: string | null;
+  obstacle_plan: string | null;
   is_recurring: boolean;
   /**
    * Atomic goals only. Set to a date, the habit belongs to that one day: it
@@ -189,6 +212,10 @@ export type WeeklyReviewRow = {
   week_start: string;
   note: string | null;
   consistency_pct: number | null;
+  /** The three answers the review asks for. */
+  biggest_win: string | null;
+  lesson: string | null;
+  next_change: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -240,6 +267,17 @@ export type StravaActivityRow = {
   created_at: string;
 };
 
+/** A device that has asked for the evening reminder. */
+export type PushSubscriptionRow = {
+  id: string;
+  owner_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  time_zone: string;
+  created_at: string;
+};
+
 export type ReadingListRow = {
   id: string;
   owner_id: string;
@@ -261,17 +299,6 @@ export type DailyQuoteRow = {
   /** Where it is from, or how it is attributed. Shown small, under the name. */
   source: string | null;
   theme: QuoteTheme;
-  created_at: string;
-};
-
-export type WinRow = {
-  id: string;
-  owner_id: string;
-  /** The win in the user's own words. No status: it already happened. */
-  text: string;
-  category_id: string | null;
-  /** The day it happened in the user's zone, so yesterday can be filled in. */
-  happened_on: string;
   created_at: string;
 };
 
@@ -298,9 +325,12 @@ export type Database = {
       journal_entries: TableShape<JournalEntryRow, "prompt_key">;
       reading_list: TableShape<ReadingListRow, "title">;
       daily_quotes: TableShape<DailyQuoteRow, "sort_order" | "text" | "theme">;
-      wins: TableShape<WinRow, "text" | "happened_on">;
-      strava_accounts: TableShape<StravaAccountRow, "athlete_id" | "access_token" | "refresh_token" | "expires_at">;
+      strava_accounts: TableShape<
+        StravaAccountRow,
+        "athlete_id" | "access_token" | "refresh_token" | "expires_at"
+      >;
       strava_links: TableShape<StravaLinkRow, "sport_type">;
+      push_subscriptions: TableShape<PushSubscriptionRow, "endpoint" | "p256dh" | "auth">;
       strava_activities: TableShape<StravaActivityRow, "id" | "sport_type" | "local_date">;
     };
     Views: Record<never, never>;
