@@ -14,6 +14,7 @@ import type {
 import { askedOn, flexTarget, isDueOn } from "@/lib/habits";
 import { levelFor, milestonesFor, type Level, type Milestone } from "@/lib/milestones";
 import { computeMomentum, countComebacks, type Momentum } from "@/lib/momentum";
+import { longestRun } from "@/lib/moments";
 import { allRows } from "@/lib/paging";
 import { getHabitLogs } from "@/lib/queries";
 import { PAUSES_KEY, activePause, parsePauses, restDaysOf, type Pause } from "@/lib/pause";
@@ -61,7 +62,8 @@ type GoalBit = Pick<
  */
 const loadHistory = cache(async function loadHistory() {
   const db = supabaseAdmin();
-  const [completions, logs, goalsResult, habitsResult, wins, pausesResult] = await Promise.all([
+  const [completions, logs, goalsResult, habitsResult, wins, pausesResult, moments] =
+    await Promise.all([
     allRows<Completion>("Loading logged days", (from, to) =>
       db
         .from("goal_completions")
@@ -89,6 +91,11 @@ const loadHistory = cache(async function loadHistory() {
         .range(from, to),
     ),
     db.from("journal_entries").select("response").eq("prompt_key", PAUSES_KEY).maybeSingle(),
+    // Only the days, which is all the streak ladder needs; the notes
+    // themselves are read by the winning-streak screen.
+    allRows<{ happened_on: string }>("Loading the winning streak", (from, to) =>
+      db.from("moments").select("happened_on").order("happened_on").order("id").range(from, to),
+    ),
   ]);
   fail("Loading goals", goalsResult.error);
   fail("Loading habits", habitsResult.error);
@@ -101,6 +108,7 @@ const loadHistory = cache(async function loadHistory() {
     goals: (goalsResult.data ?? []) as GoalBit[],
     habits: (habitsResult.data ?? []) as HabitRow[],
     pauses: parsePauses(pausesResult.data?.response),
+    momentDays: new Set(moments.map((moment) => moment.happened_on)),
   };
 });
 
@@ -280,6 +288,7 @@ export async function getScoreboard(timeZone: string): Promise<Scoreboard> {
       daysBanked: momentum.daysBanked,
       goalsFinished,
       photos,
+      bestNoticed: longestRun([...history.momentDays]),
       comebacks: countComebacks(
         [
           ...history.completions.map((row) => row.completed_on),

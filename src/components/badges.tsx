@@ -15,6 +15,8 @@ const KIND_ICON: Record<MilestoneKind, string> = {
   proof:
     "M3 8a2 2 0 012-2h2l1.500-2h7L17 6h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM12 16a3.500 3.500 0 100-7 3.500 3.500 0 000 7z",
   return: "M9 14l-4-4 4-4M5 10h9a5 5 0 010 10h-3",
+  // A sunrise: the good noticed before anything else is asked of you.
+  notice: "M4 18h16M6.5 18a5.5 5.5 0 0111 0M12 4v2.5M5 7l1.5 1.5M19 7l-1.5 1.5",
 };
 
 const KIND_TINT: Record<MilestoneKind, [string, string]> = {
@@ -23,17 +25,20 @@ const KIND_TINT: Record<MilestoneKind, [string, string]> = {
   goals: ["var(--cat-3)", "var(--cat-3-b)"],
   proof: ["var(--cat-5)", "var(--cat-5-b)"],
   return: ["var(--cat-7)", "var(--cat-7-b)"],
+  notice: ["var(--cat-4)", "var(--cat-4-b)"],
 };
 
 /** One silhouette per ladder, so a badge is recognised before it is read. */
 const SHAPES: Record<MilestoneKind, string> = {
   // A hexagon for runs, a shield for finished goals, a tile for days, a
-  // lens for photos, a disc for coming back.
+  // lens for photos, a disc for coming back, and a rounded arch for the
+  // winning streak — the shape of the sunrise it carries.
   run: "M32 6 55 19v26L32 58 9 45V19z",
   goals: "M32 6l22 7v20c0 12-9 20-22 25C19 53 10 45 10 33V13z",
   days: "M18 9h28a9 9 0 019 9v28a9 9 0 01-9 9H18a9 9 0 01-9-9V18a9 9 0 019-9z",
   proof: "M32 7a25 25 0 110 50 25 25 0 010-50z",
   return: "M32 7a25 25 0 110 50 25 25 0 010-50z",
+  notice: "M32 6c14 0 23 10 23 23v20a5 5 0 01-5 5H14a5 5 0 01-5-5V29C9 16 18 6 32 6z",
 };
 
 /** 1000 → "1k", so four digits never have to fit on a badge. */

@@ -1842,3 +1842,32 @@ export async function endPause() {
     .filter((pause) => pause.from <= pause.to);
   await saveJournalEntry(PAUSES_KEY, JSON.stringify(pauses));
 }
+
+/**
+ * A moment on the winning streak. Not a goal and not a task — there is
+ * nothing to finish, so it goes straight down against the day it happened
+ * and never comes back as work.
+ */
+export async function addMoment(formData: FormData) {
+  const note = text(formData.get("note"));
+  if (!note) return;
+
+  const timeZone = await getTimezone();
+  const db = supabaseAdmin();
+  const { error } = await db.from("moments").insert({
+    note,
+    category_id: text(formData.get("category_id")),
+    // The day being filled in, when one was passed. Backdating has to date
+    // the moment to that day or the streak counts a day that was empty.
+    happened_on: text(formData.get("happened_on")) ?? todayIn(timeZone),
+  });
+  assertOk("Writing the moment down", error);
+  refresh();
+}
+
+export async function deleteMoment(id: string) {
+  const db = supabaseAdmin();
+  const { error } = await db.from("moments").delete().eq("id", id);
+  assertOk("Removing the moment", error);
+  refresh();
+}

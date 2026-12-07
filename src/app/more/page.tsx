@@ -3,8 +3,9 @@ import Link from "next/link";
 import { PauseSetting } from "@/components/pause-setting";
 import { ReminderSetting } from "@/components/reminder-setting";
 import { Screen } from "@/components/screen";
-import { getTimezone } from "@/lib/dates";
-import { getHabits, getPrograms, getToday } from "@/lib/queries";
+import { getTimezone, todayIn } from "@/lib/dates";
+import { summariseMoments } from "@/lib/moments";
+import { getHabits, getMoments, getPrograms, getToday } from "@/lib/queries";
 import { getMomentum } from "@/lib/scoreboard";
 
 /**
@@ -14,12 +15,16 @@ import { getMomentum } from "@/lib/scoreboard";
  */
 export default async function MorePage() {
   const timeZone = await getTimezone();
-  const [{ atomic }, habits, programs, momentum] = await Promise.all([
+  const today = todayIn(timeZone);
+  const [{ atomic }, habits, programs, momentum, moments] = await Promise.all([
     getToday(timeZone),
     getHabits(timeZone),
     getPrograms(timeZone),
     getMomentum(timeZone, 1),
+    getMoments(),
   ]);
+
+  const streak = summariseMoments(moments, today);
 
   const rows: Row[] = [
     {
@@ -35,6 +40,16 @@ export default async function MorePage() {
       note: `${atomic.length} on the floor · ${habits.length} habits`,
       tint: "var(--cat-3)",
       icon: "M5 12.5l4.500 4.500L19 7.500",
+    },
+    {
+      href: "/streak",
+      title: "Winning streak",
+      note:
+        streak.streak > 0
+          ? `${streak.streak} days · ${streak.total} noticed`
+          : "Good things, written down",
+      tint: "var(--cat-4)",
+      icon: "M4 18h16M6.5 18a5.5 5.5 0 0111 0M12 4v2.5M5 7l1.5 1.5M19 7l-1.5 1.5",
     },
     {
       href: "/compass",

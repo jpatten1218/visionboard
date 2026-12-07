@@ -26,6 +26,7 @@ import { allRows } from "@/lib/paging";
 import { PAUSES_KEY, parsePauses, restDaysOf } from "@/lib/pause";
 import { getStravaAccount, stravaConfigured } from "@/lib/strava";
 import { CADENCE_PER_MONTH, IDLE_AFTER_DAYS, STATUS_ORDER } from "@/lib/programs";
+import type { Moment } from "@/lib/moments";
 import { IMAGE_BUCKET, supabaseAdmin } from "@/lib/supabase";
 import type {
   AvoidanceItemRow,
@@ -37,6 +38,7 @@ import type {
   HabitLogRow,
   HabitRow,
   JournalEntryRow,
+  MomentRow,
   ProgramEngagementRow,
   ProgramRow,
   ProgramStatus,
@@ -1470,6 +1472,37 @@ export async function getFinishedGoals(timeZone: string): Promise<FinishedGoal[]
       categoryName: category?.name ?? null,
       categorySlot: category?.color_slot ?? null,
       imageUrl: path ? (signed.get(path) ?? null) : null,
+    };
+  });
+}
+
+/**
+ * The winning streak's raw material. Separate from the evidence stack on
+ * purpose: that is proof of work done, and these are good things that
+ * happened, including the ones you had no hand in.
+ */
+export async function getMoments(limit = 1000): Promise<Moment[]> {
+  const db = supabaseAdmin();
+  const [result, categories] = await Promise.all([
+    db
+      .from("moments")
+      .select("*")
+      .order("happened_on", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    getCategories(),
+  ]);
+  fail("Loading the winning streak", result.error);
+
+  const byId = new Map(categories.map((category) => [category.id, category]));
+  return ((result.data ?? []) as MomentRow[]).map((row) => {
+    const category = row.category_id ? byId.get(row.category_id) : undefined;
+    return {
+      id: row.id,
+      note: row.note,
+      on: row.happened_on,
+      categoryName: category?.name ?? null,
+      categorySlot: category?.color_slot ?? null,
     };
   });
 }

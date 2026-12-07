@@ -302,6 +302,17 @@ export type DailyQuoteRow = {
   created_at: string;
 };
 
+export type MomentRow = {
+  id: string;
+  owner_id: string;
+  /** The good thing, in the user's own words. No status: it already happened. */
+  note: string;
+  category_id: string | null;
+  /** The day it happened in the user's zone, so yesterday can be filled in. */
+  happened_on: string;
+  created_at: string;
+};
+
 type TableShape<Row, Required extends keyof Row> = {
   Row: Row;
   Insert: Partial<Row> & Pick<Row, Required>;
@@ -324,6 +335,7 @@ export type Database = {
       weekly_reviews: TableShape<WeeklyReviewRow, "week_start">;
       journal_entries: TableShape<JournalEntryRow, "prompt_key">;
       reading_list: TableShape<ReadingListRow, "title">;
+      moments: TableShape<MomentRow, "note" | "happened_on">;
       daily_quotes: TableShape<DailyQuoteRow, "sort_order" | "text" | "theme">;
       strava_accounts: TableShape<
         StravaAccountRow,

@@ -42,7 +42,7 @@ export function levelFor(wins: number): Level {
   };
 }
 
-export type MilestoneKind = "run" | "days" | "goals" | "proof" | "return";
+export type MilestoneKind = "run" | "days" | "goals" | "proof" | "return" | "notice";
 
 export type Milestone = {
   key: string;
@@ -65,6 +65,8 @@ export type Record = {
   photos: number;
   /** Times you came back after a week or more away. */
   comebacks: number;
+  /** The best run of consecutive days on the winning streak. */
+  bestNoticed?: number;
   /**
    * The dates behind three of the counts, oldest first: days anything was
    * done, goals finished, wins with a photo. With them a badge can say when
@@ -134,6 +136,13 @@ export function milestonesFor(record: Record): Milestone[] {
       ],
       record.dates?.photos,
     ),
+    // The winning streak: days in a row with a good thing written down.
+    // Separate from the run, which counts days you did something.
+    ...ladder("notice", record.bestNoticed ?? 0, [
+      [7, "A week of good", "7 days noticing"],
+      [30, "A month of good", "30 days noticing"],
+      [100, "A hundred days of good", "100 days noticing"],
+    ]),
     // The one that matters most on the day it is earned: stopping is common,
     // starting again is the skill.
     ...ladder("return", record.comebacks, [[1, "Came back", "Returned after a week away"]]),

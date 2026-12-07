@@ -4,12 +4,14 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { DayPanel, type DailyItem } from "@/components/day-panel";
 import { GoalCover } from "@/components/goal-cover";
 import { MilestoneWatcher } from "@/components/milestone-watcher";
+import { MomentRow, StreakHero } from "@/components/streak";
 import { PhotoView } from "@/components/photo-view";
 import { GiveMoments } from "@/components/give-moments";
 import { RightSize } from "@/components/right-size";
 import { Screen, Section } from "@/components/screen";
 import { Sheet } from "@/components/sheet";
 import { StartHere, setupDone, type Setup } from "@/components/start-here";
+import { MomentCapture } from "@/components/moment-capture";
 import { StravaStrip } from "@/components/strava-strip";
 import { RunChip, WeekStrip } from "@/components/week-strip";
 import {
@@ -34,12 +36,14 @@ import {
 } from "@/lib/dates";
 import { SLOT_LABEL } from "@/lib/habits";
 import { getMemory, getMomentum, getScoreboard, getWeekReview } from "@/lib/scoreboard";
+import { summariseMoments } from "@/lib/moments";
 import { SEASON_KEY, SEASON_WEEKS, parseSeason, seasonStanding } from "@/lib/season";
 import { CUED_KEY, NORTH_STAR_KEY, RIGHT_SIZED_KEY } from "@/lib/workbook";
 import {
   getCategories,
   getHabits,
   getJournal,
+  getMoments,
   getPyramid,
   getStravaBoard,
   getStravaDay,
@@ -91,6 +95,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     wins,
     strava,
     stravaDay,
+    moments,
   ] = await Promise.all([
     getToday(timeZone, on),
     getHabits(timeZone, false, on),
@@ -102,7 +107,13 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     getWinsOn(on),
     getStravaBoard(),
     getStravaDay(on),
+    getMoments(),
   ]);
+
+  // The streak is always measured against the real today: standing on
+  // yesterday to fill it in must not make the counter report yesterday's.
+  const streak = summariseMoments(moments, actualToday, categories);
+  const momentsOnDay = moments.filter((moment) => moment.on === today);
 
   // Coming back after time away is the moment the app either helps or shames.
   const paused = isToday && momentum.pause !== null;
@@ -855,6 +866,46 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
           </>
         ) : null}
       </DayPanel>
+
+      {/* The winning streak. Deliberately after the work and before the
+          vision: the first part of this screen is what you owe the day, and
+          this is what the day gave back. Charlie Rocket's practice — you are
+          already on one, and the job is noticing. */}
+      <Section
+        title="Winning streak"
+        aside={
+          momentsOnDay.length > 0
+            ? `${momentsOnDay.length} ${isToday ? "today" : "that day"}`
+            : undefined
+        }
+      >
+        <div className="card p-4">
+          <StreakHero stats={streak} compact />
+          <div className="mt-4">
+            <MomentCapture areas={categories} on={today} isToday={isToday} />
+          </div>
+          <p className="mt-2.5 px-1 text-2xs text-muted text-pretty">
+            Not goals and not tasks. Good things that happened, including the ones you had no hand
+            in.
+          </p>
+        </div>
+
+        {momentsOnDay.length > 0 ? (
+          <ul className="mt-2.5 space-y-2">
+            {momentsOnDay.map((moment) => (
+              <MomentRow key={moment.id} moment={moment} today={actualToday} />
+            ))}
+          </ul>
+        ) : null}
+
+        <Link
+          href="/streak"
+          className="pressable mt-2.5 flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-surface-sunk text-sm font-medium"
+        >
+          {streak.total === 0 ? "What this is for" : `All ${streak.total} and the numbers`}
+          <span aria-hidden>→</span>
+        </Link>
+      </Section>
 
       {/* What all of this is for. The board is one tap away, but a picture
           you have to go and look at is a picture you stop seeing. */}
